@@ -35,10 +35,17 @@ export interface PersonView {
 	popularity: number | null;
 	alsoKnownAs: string[];
 	knownForMovies: PersonCreditView[];
+	/** TMDB was searched and has no match for this name (retried after 7 days). */
+	notFound?: boolean;
 }
 
 export const peopleService = {
 	get(key: string): Promise<{ person: PersonView }> {
 		return api.get<{ person: PersonView }>(`/people/${encodeURIComponent(key)}`);
+	},
+
+	/** Admin background job: TMDB ids for library directors + retry of not-found names. */
+	resolveMissing(): Promise<{ ok: boolean; jobId: string }> {
+		return api.post('/people/admin/resolve-missing', {});
 	},
 };

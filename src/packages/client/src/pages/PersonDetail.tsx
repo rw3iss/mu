@@ -308,6 +308,15 @@ export function PersonDetail({ id }: PersonDetailProps) {
 				</div>
 			</header>
 
+			{person.notFound && (
+				<section class={styles.section}>
+					<p class={styles.bio}>
+						No information was found for this person on TMDB. Mu searches again later,
+						and Settings → Admin → "Resolve Missing People" retries now.
+					</p>
+				</section>
+			)}
+
 			{bio && (
 				<section class={styles.section}>
 					<h2 class={styles.sectionTitle}>Biography</h2>

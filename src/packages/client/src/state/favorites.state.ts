@@ -1,3 +1,4 @@
+import { slugifyPersonName } from '@mu/shared';
 import { signal } from '@preact/signals';
 import {
 	type AddFavoriteInput,
@@ -178,14 +179,8 @@ export async function removeFavorite(input: RemoveFavoriteInput): Promise<void> 
 	}
 }
 
-export function slugifyName(name: string): string {
-	return name
-		.toLowerCase()
-		.trim()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '')
-		.slice(0, 80);
-}
+/** Person-name slug for `name:` keys (shared with the server). */
+export const slugifyName = slugifyPersonName;
 
 export function personKeyFor(opts: { tmdbId?: number | null; name?: string | null }): string {
 	if (opts.tmdbId) return `tmdb:${opts.tmdbId}`;

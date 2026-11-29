@@ -62,3 +62,34 @@ export function paginationDefaults(query: { page?: number; pageSize?: number }) 
 	const offset = (page - 1) * pageSize;
 	return { page, pageSize, offset };
 }
+
+/** Letters that NFKD does not split into base + accent. */
+const SLUG_FOLD: Record<string, string> = {
+	ø: 'o',
+	æ: 'ae',
+	œ: 'oe',
+	ß: 'ss',
+	đ: 'd',
+	ð: 'd',
+	ł: 'l',
+	þ: 'th',
+	ı: 'i',
+};
+
+/**
+ * URL slug for a person name (`name:<slug>` person keys). Accents are
+ * folded to their base letter — "Alejandro G. Iñárritu" →
+ * "alejandro-g-inarritu" — so non-ASCII names keep every letter.
+ * Server and client must share this function: the key is built on both.
+ */
+export function slugifyPersonName(name: string): string {
+	return name
+		.toLowerCase()
+		.normalize('NFKD')
+		.replace(/\p{M}+/gu, '')
+		.replace(/[øæœßđðłþı]/g, (c) => SLUG_FOLD[c] ?? c)
+		.trim()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '')
+		.slice(0, 80);
+}

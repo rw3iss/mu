@@ -1,5 +1,5 @@
-import { nowISO } from '@mu/shared';
-import { Injectable } from '@nestjs/common';
+import { nowISO, slugifyPersonName } from '@mu/shared';
+import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import {
@@ -9,11 +9,13 @@ import {
 	type Person,
 	people,
 } from '../database/schema/index.js';
+import { JobManagerService } from '../jobs/job-manager.service.js';
 import {
 	type TmdbPersonCombinedCredits,
 	type TmdbPersonDetails,
 	TmdbProvider,
 } from '../metadata/providers/tmdb.provider.js';
+import { directorStubsFromTmdb, seedPersonStubs } from './person-stubs.js';
 
 /**
  * Namespaced person key — the stable identifier used by URLs, cast
@@ -47,6 +49,8 @@ export interface PersonView {
 	popularity: number | null;
 	alsoKnownAs: string[];
 	knownForMovies: PersonCreditView[];
+	/** True when TMDB was searched and has no match for this name. */
+	notFound: boolean;
 }
 
 export interface PersonCreditView {
@@ -87,14 +91,11 @@ const KNOWN_FOR_LIMIT = 250;
  */
 const CREDITS_VERSION = 2;
 
-export function slugifyName(name: string): string {
-	return name
-		.toLowerCase()
-		.trim()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '')
-		.slice(0, 80);
-}
+/** Person-name slug for `name:` keys; shared with the client (accents folded). */
+export const slugifyName = slugifyPersonName;
+
+/** How long a "not found on TMDB" result is trusted before a new search. */
+const NOT_FOUND_RETRY_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function personKey(opts: { tmdbId?: number | null; name?: string | null }): PersonKey {
 	if (opts.tmdbId) return `tmdb:${opts.tmdbId}`;
@@ -112,12 +113,32 @@ export function parsePersonKey(key: string): ParsedKey | null {
 	return { source, id };
 }
 
+/** Background job: TMDB ids for library directors + retry of not-found names. */
+export const RESOLVE_MISSING_PEOPLE_JOB = 'people-resolve-missing';
+
 @Injectable()
-export class PeopleService {
+export class PeopleService implements OnModuleInit {
 	constructor(
 		private readonly database: DatabaseService,
 		private readonly tmdb: TmdbProvider,
+		private readonly jobs: JobManagerService,
 	) {}
+
+	onModuleInit(): void {
+		this.jobs.registerHandler(RESOLVE_MISSING_PEOPLE_JOB, async (_job, helpers) =>
+			this.resolveMissing((pct) => helpers.reportProgress(pct)),
+		);
+	}
+
+	enqueueResolveMissing(): { jobId: string } {
+		const jobId = this.jobs.enqueue({
+			type: RESOLVE_MISSING_PEOPLE_JOB,
+			label: 'Resolve missing people info',
+			payload: {},
+			priority: 40,
+		});
+		return { jobId };
+	}
 
 	/**
 	 * Resolve a person by their namespaced key. Returns a cached DB
@@ -134,6 +155,12 @@ export class PeopleService {
 		if (existing && !this.isStale(existing)) {
 			return this.toView(existing);
 		}
+		// A row that already knows its TMDB id (ingest stub, or a stale cache)
+		// refreshes by id — no name guessing.
+		if (existing?.tmdbId) {
+			const upserted = await this.fetchAndUpsertFromTmdb(existing.tmdbId, key);
+			return this.toView(upserted ?? existing);
+		}
 
 		if (parsed.source === 'tmdb') {
 			const tmdbId = Number.parseInt(parsed.id, 10);
@@ -142,16 +169,185 @@ export class PeopleService {
 			return upserted ? this.toView(upserted) : existing ? this.toView(existing) : null;
 		}
 
-		// name:<slug> — try to resolve via TMDB search, otherwise minimal row.
-		const guess = parsed.id.replace(/-/g, ' ');
-		const search = await this.tmdb.searchPerson(guess);
-		const top = search?.[0];
-		if (top && slugifyName(top.name) === parsed.id) {
-			const upserted = await this.fetchAndUpsertFromTmdb(top.id, key);
+		// name:<slug> without a TMDB id. A recent "not found" is trusted.
+		if (existing && this.notFoundAt(existing) > Date.now() - NOT_FOUND_RETRY_MS) {
+			return this.toView(existing);
+		}
+		const resolved = await this.resolveNameKey(parsed.id, existing?.name ?? null);
+		if (resolved.tmdbId) {
+			const upserted = await this.fetchAndUpsertFromTmdb(resolved.tmdbId, key);
 			if (upserted) return this.toView(upserted);
 		}
-		// No TMDB match — create / return minimal row.
-		return this.toView(this.upsertMinimal({ externalId: key, name: guess }));
+		return this.toView(this.markNotFound(key, resolved.name));
+	}
+
+	/**
+	 * Find the TMDB id for a `name:<slug>` key. Order:
+	 *  1. the library — a cast credit carries its TMDB id; a director or
+	 *     writer credit is matched in that movie's TMDB crew (cached);
+	 *  2. TMDB person search with the real name (from the library when
+	 *     known), accepting only a result whose slug is the same.
+	 * Returns the best display name found, even without an id.
+	 */
+	async resolveNameKey(
+		slug: string,
+		knownName: string | null,
+	): Promise<{ tmdbId: number | null; name: string }> {
+		const credit = this.findLibraryCredit(slug);
+		const name = credit?.name ?? knownName ?? slug.replace(/-/g, ' ');
+		if (credit?.tmdbId) return { tmdbId: credit.tmdbId, name };
+		if (credit?.movieTmdbId) {
+			const details = await this.tmdb.getMovieDetails(credit.movieTmdbId);
+			const crew = details?.credits?.crew ?? [];
+			const hit = crew.find((c) => slugifyName(c.name ?? '') === slug);
+			if (hit?.id) return { tmdbId: hit.id, name: hit.name ?? name };
+		}
+		const results = (await this.tmdb.searchPerson(name)) ?? [];
+		const hit = results.find((r) => slugifyName(r.name) === slug);
+		return { tmdbId: hit?.id ?? null, name: hit?.name ?? name };
+	}
+
+	/**
+	 * A library credit whose name slugs to `slug`: cast (with its TMDB id),
+	 * else a director / writer (with the movie's TMDB id). The name LIKE
+	 * pre-filter uses the longest slug word, so the JSON scan stays small.
+	 */
+	private findLibraryCredit(
+		slug: string,
+	): { name: string; tmdbId: number | null; movieTmdbId: number | null } | null {
+		const word = slug.split('-').sort((a, b) => b.length - a.length)[0];
+		if (!word || word.length < 2) return null;
+		const like = `%${word}%`;
+		const rows = this.database.db
+			.select({
+				movieTmdbId: movies.tmdbId,
+				directors: movieMetadata.directors,
+				writers: movieMetadata.writers,
+				cast: movieMetadata.cast,
+			})
+			.from(movieMetadata)
+			.innerJoin(movies, eq(movies.id, movieMetadata.movieId))
+			.where(
+				sql`(${movieMetadata.directors} LIKE ${like} OR ${movieMetadata.writers} LIKE ${like} OR ${movieMetadata.cast} LIKE ${like})`,
+			)
+			.limit(50)
+			.all();
+		const parse = (v: string | null): unknown[] => {
+			try {
+				const a = JSON.parse(v ?? '[]');
+				return Array.isArray(a) ? a : [];
+			} catch {
+				return [];
+			}
+		};
+		let crewHit: { name: string; tmdbId: null; movieTmdbId: number | null } | null = null;
+		for (const r of rows) {
+			for (const c of parse(r.cast) as { name?: string; tmdbId?: number }[]) {
+				if (c?.name && slugifyName(c.name) === slug) {
+					return { name: c.name, tmdbId: c.tmdbId ?? null, movieTmdbId: r.movieTmdbId };
+				}
+			}
+			if (crewHit?.movieTmdbId) continue;
+			for (const n of [...parse(r.directors), ...parse(r.writers)]) {
+				const nm = typeof n === 'string' ? n : (n as { name?: string })?.name;
+				if (nm && slugifyName(nm) === slug) {
+					crewHit = { name: nm, tmdbId: null, movieTmdbId: r.movieTmdbId };
+					break;
+				}
+			}
+		}
+		return crewHit;
+	}
+
+	/** When the last TMDB search for this row found nothing (0 = never). */
+	private notFoundAt(row: Person): number {
+		if (row.tmdbId || !row.metadata) return 0;
+		try {
+			const t = Date.parse(JSON.parse(row.metadata)?.notFoundAt ?? '');
+			return Number.isFinite(t) ? t : 0;
+		} catch {
+			return 0;
+		}
+	}
+
+	/** Store / update a name-only row and stamp it "not found on TMDB". */
+	private markNotFound(key: string, name: string): Person {
+		const row = this.upsertMinimal({ externalId: key, name });
+		const now = nowISO();
+		this.database.db
+			.update(people)
+			.set({ name, metadata: JSON.stringify({ notFoundAt: now }), updatedAt: now })
+			.where(eq(people.id, row.id))
+			.run();
+		return this.findByExternalId(key) ?? row;
+	}
+
+	/**
+	 * Admin repair: record TMDB ids for every library director that has no
+	 * person row with an id yet (from each movie's TMDB crew — cached, no
+	 * person calls), then retry every "not found" name row. Full person
+	 * records are still fetched lazily when a page opens.
+	 */
+	async resolveMissing(onProgress?: (pct: number) => void): Promise<{
+		moviesChecked: number;
+		stubsAdded: number;
+		retried: number;
+		stillMissing: number;
+	}> {
+		const known = new Set(
+			this.database.db
+				.select({ key: people.externalId })
+				.from(people)
+				.where(sql`${people.tmdbId} IS NOT NULL`)
+				.all()
+				.map((r) => r.key),
+		);
+		const rows = this.database.db
+			.select({ movieTmdbId: movies.tmdbId, directors: movieMetadata.directors })
+			.from(movieMetadata)
+			.innerJoin(movies, eq(movies.id, movieMetadata.movieId))
+			.where(sql`${movies.tmdbId} IS NOT NULL AND ${movieMetadata.directors} IS NOT NULL`)
+			.all();
+		const todo = rows.filter((r) => {
+			try {
+				const names = JSON.parse(r.directors ?? '[]') as unknown[];
+				return names.some((n) => {
+					const nm = typeof n === 'string' ? n : (n as { name?: string })?.name;
+					return !!nm && !known.has(`name:${slugifyName(nm)}`);
+				});
+			} catch {
+				return false;
+			}
+		});
+		let stubsAdded = 0;
+		for (let i = 0; i < todo.length; i++) {
+			const details = await this.tmdb.getMovieDetails(todo[i]!.movieTmdbId!);
+			const stubs = directorStubsFromTmdb(details);
+			stubsAdded += seedPersonStubs(this.database, stubs);
+			for (const s of stubs) known.add(`name:${slugifyName(s.name)}`);
+			onProgress?.(((i + 1) / Math.max(1, todo.length)) * 80);
+		}
+
+		const missing = this.database.db
+			.select()
+			.from(people)
+			.where(sql`${people.tmdbId} IS NULL AND ${people.source} = 'name'`)
+			.all();
+		let stillMissing = 0;
+		for (let i = 0; i < missing.length; i++) {
+			const row = missing[i]!;
+			const parsed = parsePersonKey(row.externalId);
+			if (!parsed || parsed.id === 'unknown') continue;
+			const resolved = await this.resolveNameKey(parsed.id, row.name);
+			if (resolved.tmdbId) {
+				await this.fetchAndUpsertFromTmdb(resolved.tmdbId, row.externalId);
+			} else {
+				this.markNotFound(row.externalId, resolved.name);
+				stillMissing++;
+			}
+			onProgress?.(80 + ((i + 1) / Math.max(1, missing.length)) * 20);
+		}
+		return { moviesChecked: todo.length, stubsAdded, retried: missing.length, stillMissing };
 	}
 
 	/**
@@ -300,6 +496,7 @@ export class PeopleService {
 			popularity: row.popularity,
 			alsoKnownAs,
 			knownForMovies: knownFor,
+			notFound: this.notFoundAt(row) > 0,
 		};
 	}
 

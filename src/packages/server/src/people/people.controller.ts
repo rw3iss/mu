@@ -1,6 +1,7 @@
-import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, Post } from '@nestjs/common';
 import { inArray } from 'drizzle-orm';
 import { RequireAction } from '../common/decorators/require-action.decorator.js';
+import { Roles } from '../common/decorators/roles.decorator.js';
 import { DatabaseService } from '../database/database.service.js';
 import { movies } from '../database/schema/index.js';
 import { PeopleService } from './people.service.js';
@@ -11,6 +12,13 @@ export class PeopleController {
 		private readonly people: PeopleService,
 		private readonly database: DatabaseService,
 	) {}
+
+	@Post('admin/resolve-missing')
+	@Roles('admin')
+	@RequireAction('edit:app-settings')
+	resolveMissing() {
+		return { ok: true, ...this.people.enqueueResolveMissing() };
+	}
 
 	@RequireAction('view:library')
 	@Get(':key')

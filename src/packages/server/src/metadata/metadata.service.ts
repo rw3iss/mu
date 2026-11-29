@@ -11,6 +11,7 @@ import { DatabaseService } from '../database/database.service.js';
 import { movieFiles, movieGroups, movieMetadata, movies } from '../database/schema/index.js';
 import { EventsService } from '../events/events.service.js';
 import { LocalImdbSearchService } from '../imdb-datasets/local-imdb-search.service.js';
+import { directorStubsFromTmdb, seedPersonStubs } from '../people/person-stubs.js';
 import { MovieIdentityService } from '../providers/identity/movie-identity.service.js';
 import { MovieSourcePayloadsService } from '../providers/identity/movie-source-payloads.service.js';
 import { MergeEngine } from '../providers/merge/merge-engine.js';
@@ -744,6 +745,13 @@ export class MetadataService {
 				}),
 			);
 			void this.payloadsService.store({ movieId, source: 'tmdb', payload: tmdbDetails });
+			// Remember each director's TMDB id so the person page resolves by
+			// id (names alone fail for "Iñárritu"-style names).
+			try {
+				seedPersonStubs(this.database, directorStubsFromTmdb(tmdbDetails));
+			} catch (err: any) {
+				this.logger.warn(`Director stubs failed for ${movieId}: ${err?.message}`);
+			}
 		}
 		if (omdbData) {
 			contributions.push(omdbToContribution(omdbData, imdbId));

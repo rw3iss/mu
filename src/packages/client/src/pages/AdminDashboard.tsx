@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Spinner } from '@/components/common/Spinner';
 import { api } from '@/services/api';
 import { groupsService } from '@/services/groups.service';
+import { peopleService } from '@/services/people.service';
 import type { ActiveSession, SessionHistoryEntry } from '@/services/stream.service';
 import { streamService } from '@/services/stream.service';
 import { subtitlesService } from '@/services/subtitles.service';
@@ -262,6 +263,15 @@ export function AdminDashboard(_props: AdminDashboardProps) {
 			notifyInfo('Series repair started.', 6000, [jobAction(jobId)]);
 		} catch {
 			notifyError('Could not start the series repair.');
+		}
+	}, []);
+
+	const handleResolvePeople = useCallback(async () => {
+		try {
+			const { jobId } = await peopleService.resolveMissing();
+			notifyInfo('Resolving missing people info.', 6000, [jobAction(jobId)]);
+		} catch {
+			notifyError('Could not start the people lookup.');
 		}
 	}, []);
 
@@ -764,6 +774,18 @@ export function AdminDashboard(_props: AdminDashboardProps) {
 							confirmLabel: 'Repair',
 							started: 'Series repair started.',
 							run: handleRepairSeries,
+						})}
+					/>
+					<ActionRow
+						label="Resolve Missing People"
+						description="Find TMDB records for directors in your library that have none yet, and search again for people marked not found."
+						onClick={confirmThen({
+							title: 'Resolve Missing People',
+							message:
+								'Reads the TMDB credits of every movie whose director has no TMDB record, then searches again for people marked not found.',
+							confirmLabel: 'Resolve',
+							started: 'People lookup started.',
+							run: handleResolvePeople,
 						})}
 					/>
 					<ActionRow
