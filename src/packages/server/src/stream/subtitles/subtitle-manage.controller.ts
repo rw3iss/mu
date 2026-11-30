@@ -69,11 +69,26 @@ export class SubtitleManageController {
 			}
 		}
 
+		// Heal sidecars saved before language names were parsed
+		// (`Subs/English.srt` was stored as "und").
+		const healed = tracks.map((t) => {
+			if (!t.external || !t.fileName || (t.language && t.language !== 'und')) return t;
+			const parsed = this.subtitleService.parseSubtitleFilename(t.fileName);
+			return parsed.language === 'und'
+				? t
+				: { ...t, language: parsed.language, title: parsed.title };
+		});
+		if (healed.some((t, i) => t !== tracks[i])) {
+			await this.tracksRepo.setTracks(file.id, healed);
+			tracks = healed;
+		}
+
+		const labels = uniqueSubtitleLabels(tracks);
 		return {
-			subtitles: tracks.map((t) => ({
+			subtitles: tracks.map((t, i) => ({
 				index: t.index,
 				language: t.language || 'und',
-				label: t.title || t.language || `Track ${t.index}`,
+				label: labels[i]!,
 				codec: t.codec,
 				forced: t.forced ?? false,
 				external: t.external ?? false,
@@ -441,4 +456,22 @@ export class SubtitleManageController {
 			return false;
 		}
 	}
+}
+
+/**
+ * One label per track. Tracks that would show the same text (e.g. five
+ * "UND" sidecars) get their file name, or failing that a "#n" suffix.
+ */
+export function uniqueSubtitleLabels(
+	tracks: { index: number; language?: string; title?: string; fileName?: string }[],
+): string[] {
+	const base = tracks.map((t) => t.title || t.language || `Track ${t.index + 1}`);
+	const count = new Map<string, number>();
+	for (const b of base) count.set(b.toLowerCase(), (count.get(b.toLowerCase()) ?? 0) + 1);
+	return base.map((b, i) => {
+		if ((count.get(b.toLowerCase()) ?? 0) < 2) return b;
+		const t = tracks[i]!;
+		const name = t.fileName?.replace(/\.[^.]+$/, '');
+		return name ? `${b} · ${name}` : `${b} · #${t.index + 1}`;
+	});
 }

@@ -19,6 +19,69 @@ interface SubtitleTrack {
 	fileName?: string;
 }
 
+/** Folders next to a video that hold its subtitle files. */
+const SUBTITLE_SUBDIRS = ['Subs', 'Subtitles', 'subs', 'subtitles'];
+
+/** Language names used as sidecar file names (`Subs/English.srt`) → ISO 639-2. */
+const LANGUAGE_NAME_CODES: Record<string, string> = {
+	english: 'eng',
+	spanish: 'spa',
+	espanol: 'spa',
+	french: 'fre',
+	francais: 'fre',
+	german: 'ger',
+	deutsch: 'ger',
+	italian: 'ita',
+	portuguese: 'por',
+	brazilian: 'por',
+	russian: 'rus',
+	japanese: 'jpn',
+	korean: 'kor',
+	chinese: 'chi',
+	mandarin: 'chi',
+	cantonese: 'chi',
+	arabic: 'ara',
+	hindi: 'hin',
+	dutch: 'dut',
+	swedish: 'swe',
+	danish: 'dan',
+	norwegian: 'nor',
+	finnish: 'fin',
+	polish: 'pol',
+	turkish: 'tur',
+	czech: 'cze',
+	hungarian: 'hun',
+	romanian: 'rum',
+	greek: 'gre',
+	hebrew: 'heb',
+	thai: 'tha',
+	vietnamese: 'vie',
+	ukrainian: 'ukr',
+	bulgarian: 'bul',
+	croatian: 'hrv',
+	serbian: 'srp',
+	indonesian: 'ind',
+	malay: 'may',
+};
+
+/**
+ * Match a file-name segment that is a language name, with an optional
+ * qualifier: "English", "English(SDH)", "English_SDH", "Spanish (Latin)".
+ * Returns the ISO code and the qualifier ("SDH", "Latin"), or null.
+ */
+export function matchLanguageName(segment: string): { code: string; qualifier: string } | null {
+	const m = /^\s*([a-z]+)\s*(?:[\s_-]*\(([^)]*)\)|[\s_-]+(.+))?\s*$/i.exec(
+		segment.normalize('NFKD').replace(/\p{M}/gu, ''),
+	);
+	if (!m) return null;
+	const code = LANGUAGE_NAME_CODES[m[1]!.toLowerCase()];
+	if (!code) return null;
+	// Without parentheses only a known tag may follow, so a movie named
+	// "French Kiss" is not read as French subtitles.
+	if (m[3] && !/^(sdh|hi|cc|forced|full|signs)$/i.test(m[3].trim())) return null;
+	return { code, qualifier: (m[2] ?? m[3] ?? '').trim() };
+}
+
 @Injectable()
 export class SubtitleService {
 	private readonly logger = new Logger(SubtitleService.name);
@@ -223,8 +286,7 @@ export class SubtitleService {
 		}
 
 		// Also search in common subtitle subdirectories
-		const subDirs = ['Subs', 'Subtitles', 'subs', 'subtitles'];
-		for (const subDir of subDirs) {
+		for (const subDir of SUBTITLE_SUBDIRS) {
 			const subDirPath = path.join(dir, subDir);
 			let subFiles: string[];
 			try {
@@ -324,11 +386,23 @@ export class SubtitleService {
 
 		let language = 'und';
 		let langIdx = -1;
-		for (let i = parts.length - 1; i >= 1; i--) {
-			const part = parts[i]!.toLowerCase();
+		// Qualifier in parentheses on the language segment, e.g. "English(SDH)".
+		let qualifier = '';
+		// Scan right-to-left. Segment 0 counts only when it is a language NAME
+		// (e.g. `Subs/English.srt`) — a bare code there is the movie name.
+		for (let i = parts.length - 1; i >= 0; i--) {
+			const raw = parts[i]!.trim();
+			const part = raw.toLowerCase();
 			if (part === 'forced') continue;
-			if (langCodes.has(part)) {
+			if (i >= 1 && langCodes.has(part)) {
 				language = part;
+				langIdx = i;
+				break;
+			}
+			const named = matchLanguageName(raw);
+			if (named) {
+				language = named.code;
+				qualifier = named.qualifier;
 				langIdx = i;
 				break;
 			}
@@ -341,6 +415,7 @@ export class SubtitleService {
 			langIdx >= 0
 				? parts.slice(langIdx + 1).filter((p) => p && p.toLowerCase() !== 'forced')
 				: [];
+		if (qualifier) extras.unshift(qualifier);
 		let title = language.toUpperCase();
 		if (forced) title += ' (Forced)';
 		if (extras.length) title += ` · ${extras.join('.')}`;
@@ -357,8 +432,12 @@ export class SubtitleService {
 	): string | null {
 		const dir = path.dirname(videoFilePath);
 		if (track.fileName) {
-			const p = path.join(dir, track.fileName);
-			return existsSync(p) ? p : null;
+			// Sidecars found in a `Subs/` style folder are stored by base name.
+			for (const sub of ['', ...SUBTITLE_SUBDIRS]) {
+				const p = path.join(dir, sub, track.fileName);
+				if (existsSync(p)) return p;
+			}
+			return null;
 		}
 		const base = path.basename(videoFilePath, path.extname(videoFilePath));
 		const lang = track.language || 'en';

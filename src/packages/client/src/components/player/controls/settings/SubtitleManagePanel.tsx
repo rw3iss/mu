@@ -57,13 +57,10 @@ export function SubtitleManagePanel({ session, openPanel }: SettingsMenuApi) {
 							language: t.language,
 							label: t.label,
 						}))}
-						activeLabel={
-							(session?.subtitles ?? []).find((t) => t.id === subtitleTrack.value)
-								?.label
-						}
-						activeLanguage={
-							(session?.subtitles ?? []).find((t) => t.id === subtitleTrack.value)
-								?.language
+						activeIndex={
+							subtitleTrack.value != null && subtitleTrack.value !== ''
+								? Number(subtitleTrack.value)
+								: null
 						}
 						onTrackDeleted={(track) => {
 							const s = currentSession.value;
@@ -71,11 +68,7 @@ export function SubtitleManagePanel({ session, openPanel }: SettingsMenuApi) {
 							const activeId = subtitleTrack.value;
 							if (activeId) {
 								const activeSub = s.subtitles.find((st) => st.id === activeId);
-								if (
-									activeSub &&
-									activeSub.label === track.label &&
-									activeSub.language === track.language
-								) {
+								if (activeSub && activeSub.id === String(track.index)) {
 									subtitleTrack.value = null;
 									const mid = globalMovieId.value;
 									if (mid) saveSubtitleChoice(mid, null);

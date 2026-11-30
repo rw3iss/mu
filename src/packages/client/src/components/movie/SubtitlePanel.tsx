@@ -69,10 +69,9 @@ interface SubtitlePanelProps {
 	onTrackDeleted?: (track: MovieSubtitleInfo) => void;
 	/** Movie file name to display above search results for reference */
 	fileName?: string;
-	/** Label + language of the subtitle currently enabled in the player, so the
-	 * matching track in this list can be highlighted like the main subtitle menu. */
-	activeLabel?: string | null;
-	activeLanguage?: string | null;
+	/** Index of the subtitle track enabled in the player (the session track id),
+	 * so that one row is highlighted. Labels can repeat, so match by index. */
+	activeIndex?: number | null;
 }
 
 export function SubtitlePanel({
@@ -83,8 +82,7 @@ export function SubtitlePanel({
 	onTrackAdded,
 	onTrackDeleted,
 	fileName: fileNameProp,
-	activeLabel,
-	activeLanguage,
+	activeIndex,
 }: SubtitlePanelProps) {
 	// Resolve fileName: prop > globalMovie fileInfo > filePath extraction
 	const fileName =
@@ -340,14 +338,9 @@ export function SubtitlePanel({
 						<div class={styles.emptyText}>No subtitle tracks found</div>
 					) : (
 						tracks.map((t) => {
-							// Highlight the track currently enabled in the player. The
-							// active subtitle is identified by label + language (both
-							// derive from the same server-parsed title, so they match).
-							const isActive =
-								activeLabel != null &&
-								t.label === activeLabel &&
-								(t.language ?? '').toLowerCase() ===
-									(activeLanguage ?? '').toLowerCase();
+							// Highlight the track enabled in the player. Session track
+							// ids are the persisted track index.
+							const isActive = activeIndex != null && t.index === activeIndex;
 							return (
 								<div
 									key={t.index}
