@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'preact/hooks';
 import { getUiSetting, useUiSetting } from '@/hooks/useUiSetting';
 import styles from './SubtitleAppearance.module.scss';
 
@@ -238,15 +239,9 @@ export function SubtitleAppearance({ compact }: SubtitleAppearanceProps) {
 			<div class={styles.row}>
 				<span class={styles.label}>Timing Offset</span>
 				<div class={styles.control}>
-					<input
-						type="number"
-						class={`${styles.numberInput} ${styles.timingInput}`}
+					<TimingOffsetInput
 						value={settings.timingOffsetMs}
-						step={100}
-						onChange={(e) => {
-							const val = parseInt((e.target as HTMLInputElement).value, 10);
-							if (!Number.isNaN(val)) update('timingOffsetMs', val);
-						}}
+						onCommit={(v) => update('timingOffsetMs', v)}
 					/>
 					<span class={styles.unit}>ms</span>
 					<button
@@ -299,4 +294,40 @@ export function SubtitleAppearance({ compact }: SubtitleAppearanceProps) {
 			</button>
 		</div>
 	);
+}
+
+/**
+ * Offset field that accepts "+2000" / "-2000" / "2000" and applies each valid
+ * value as it is typed. A number input rejected a leading "+" (its value
+ * becomes empty), and only applied the value on Enter or blur.
+ */
+function TimingOffsetInput({ value, onCommit }: { value: number; onCommit: (v: number) => void }) {
+	const [draft, setDraft] = useState(String(value));
+	// Follow outside changes (nudge buttons, reset) unless the draft already means the same value.
+	useEffect(() => {
+		if (parseOffset(draft) !== value) setDraft(String(value));
+	}, [value]);
+	return (
+		<input
+			type="text"
+			inputMode="numeric"
+			class={`${styles.numberInput} ${styles.timingInput}`}
+			value={draft}
+			title="Positive = subtitles later, negative = earlier"
+			onInput={(e) => {
+				const text = (e.target as HTMLInputElement).value;
+				setDraft(text);
+				const v = parseOffset(text);
+				if (v != null && v !== value) onCommit(v);
+			}}
+			onBlur={() => setDraft(String(value))}
+		/>
+	);
+}
+
+function parseOffset(text: string): number | null {
+	const m = /^\s*([+-]?)\s*(\d+)\s*$/.exec(text);
+	if (!m) return null;
+	const n = parseInt(m[2]!, 10);
+	return m[1] === '-' ? -n : n;
 }
