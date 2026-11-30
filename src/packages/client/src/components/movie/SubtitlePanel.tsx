@@ -44,6 +44,8 @@ function sidecarTag(fileName: string): string {
  */
 function stripLangPrefix(label: string | undefined, language: string | undefined): string {
 	const text = label ?? '';
+	// A label that only repeats the language chip adds nothing.
+	if (text.trim().toUpperCase() === (language ?? '').toUpperCase()) return '';
 	const dot = text.indexOf('·');
 	if (dot === -1) return text;
 	const head = text
@@ -353,7 +355,7 @@ export function SubtitlePanel({
 										{(t.language || 'und').toUpperCase()}
 									</span>
 									<span class={styles.trackLabel} title={t.fileName || t.label}>
-										{stripLangPrefix(t.label, t.language)}
+										{stripLangPrefix(t.label, t.language) || t.fileName || ''}
 									</span>
 									{isActive && <span class={styles.badgePlaying}>Playing</span>}
 									{t.default && <span class={styles.badgeDefault}>Default</span>}
