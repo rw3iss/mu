@@ -27,27 +27,36 @@
 
 // ── Backdrop (album) ──
 
+// Spans the whole content column: the negative sides cancel the app shell's
+// content padding, so no strip shows next to the sidebar or the right edge.
 .backdrop {
 	position: absolute;
 	top: calc(-1 * var(--space-lg));
-	left: 0;
-	right: 0;
+	left: calc(-1 * var(--space-lg));
+	right: calc(-1 * var(--space-lg));
 	height: 520px;
 	overflow: hidden;
 	z-index: 0;
 	pointer-events: none;
 
 	@include mobile {
+		left: calc(-1 * var(--space-md));
+		right: calc(-1 * var(--space-md));
 		height: 300px;
 	}
 }
 
-.backdropImage {
-	width: 100%;
-	height: 100%;
+// Blur fades the image edges to transparent. The image is drawn past the
+// box on every side and the overflow is cut, so the edges stay solid at any
+// width (a fixed scale left faded edges on wide screens). Nested so it
+// outranks SmartImage's own `.img` size rules.
+.backdrop .backdropImage {
+	position: absolute;
+	inset: -120px;
+	width: calc(100% + 240px);
+	height: calc(100% + 240px);
 	object-fit: cover;
 	filter: blur(40px) brightness(0.4) saturate(1.2);
-	transform: scale(1.2);
 }
 
 .backdropGradient {
