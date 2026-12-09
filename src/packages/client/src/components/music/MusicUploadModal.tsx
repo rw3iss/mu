@@ -3,7 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/common/Icon';
 import { Modal } from '@/components/common/Modal';
-import { collectEntry, type Entry } from '@/components/library/UploadMovieModal';
+import {
+	collectEntry,
+	type Entry,
+	folderInputRefFor,
+} from '@/components/library/UploadMovieModal';
 import styles from '@/components/library/UploadMovieModal.module.scss';
 import { musicUploadService, type UploadTarget } from '@/services/library-upload.service';
 import { can } from '@/state/auth.state';
@@ -108,11 +112,6 @@ export function MusicUploadModal({ isOpen, onClose }: MusicUploadModalProps) {
 				setNoTargets(r.targets.length === 0);
 			})
 			.catch(() => setError('Could not load music folders.'));
-	}, [isOpen]);
-
-	useEffect(() => {
-		folderInputRef.current?.setAttribute('webkitdirectory', '');
-		folderInputRef.current?.setAttribute('directory', '');
 	}, [isOpen]);
 
 	const ingest = useCallback((collected: Entry[]) => {
@@ -304,7 +303,7 @@ export function MusicUploadModal({ isOpen, onClose }: MusicUploadModalProps) {
 						onChange={(e) => pick((e.target as HTMLInputElement).files)}
 					/>
 					<input
-						ref={folderInputRef}
+						ref={folderInputRefFor(folderInputRef)}
 						type="file"
 						multiple
 						class={styles.hiddenInput}

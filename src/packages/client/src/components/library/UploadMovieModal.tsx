@@ -83,6 +83,23 @@ async function walkDir(dir: FileSystemDirectoryEntry, prefix: string, out: Entry
 	}
 }
 
+/**
+ * Ref callback for a folder `<input type="file">`: sets the non-standard
+ * `webkitdirectory` / `directory` attributes the moment the element mounts.
+ * (An effect can't do it — Modal mounts its children a render after
+ * `isOpen`, so the ref is still null when the parent's effect runs, and the
+ * input opened as a plain file picker that walks *into* folders.)
+ */
+export function folderInputRefFor(ref: { current: HTMLInputElement | null }) {
+	return (el: HTMLInputElement | null) => {
+		ref.current = el;
+		if (el) {
+			el.setAttribute('webkitdirectory', '');
+			el.setAttribute('directory', '');
+		}
+	};
+}
+
 /** Collect files from one dropped top-level entry (a file or a folder). */
 export async function collectEntry(entry: FileSystemEntry, out: Entry[]): Promise<void> {
 	if (entry.isFile) {
@@ -124,13 +141,6 @@ export function UploadMovieModal({ isOpen, onClose, onUploaded }: UploadMovieMod
 			.catch(() => setError('Could not load library destinations.'));
 	}, [isOpen]);
 
-	// The folder picker needs the non-standard webkitdirectory attribute.
-	useEffect(() => {
-		if (folderInputRef.current) {
-			folderInputRef.current.setAttribute('webkitdirectory', '');
-			folderInputRef.current.setAttribute('directory', '');
-		}
-	}, []);
 
 	const [dragging, setDragging] = useState(false);
 	const dragDepth = useRef(0);
@@ -316,7 +326,7 @@ export function UploadMovieModal({ isOpen, onClose, onUploaded }: UploadMovieMod
 						onChange={(e) => pickFile((e.target as HTMLInputElement).files, false)}
 					/>
 					<input
-						ref={folderInputRef}
+						ref={folderInputRefFor(folderInputRef)}
 						type="file"
 						multiple
 						class={styles.hiddenInput}
