@@ -60,7 +60,7 @@ export function AlbumCard({ album, subtitle, showType }: AlbumCardProps) {
 					onPlay={() => playMusic({ type: 'album', id: album.id })}
 				/>
 			}
-			topRight={
+			topLeft={
 				<FavoriteButton
 					entityType="album"
 					entityId={album.id}

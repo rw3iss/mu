@@ -21,10 +21,29 @@
 	}
 }
 
+// Options (⋯) button: floats over the poster's top-right corner, above the
+// hover overlay and badges, and only shows while the card is hovered or
+// focused, or while its menu is open. Touch screens (no hover) always show it.
 .menuSlot {
-	display: flex;
-	justify-content: flex-end;
-	margin-top: var(--space-xs);
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	z-index: 6;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--transition-fast, 150ms) ease;
+
+	.card:hover &,
+	.card:focus-within &,
+	&:has([aria-expanded='true']) {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	@media (hover: none) {
+		opacity: 1;
+		pointer-events: auto;
+	}
 }
 
 .grid {
