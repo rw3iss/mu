@@ -98,7 +98,8 @@ export interface TrackSummary {
 	albumId: string;
 	albumTitle: string;
 	artistCredit: string | null;
-	artists: { id: string; name: string; role: string }[];
+	/** `imageUrl` is the artist's picture (list endpoints fill it; may be absent elsewhere). */
+	artists: { id: string; name: string; role: string; imageUrl?: string | null }[];
 	discNo: number;
 	trackNo: number | null;
 	durationSeconds: number | null;

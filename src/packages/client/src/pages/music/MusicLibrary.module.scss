@@ -217,6 +217,40 @@
 	color: var(--color-text-secondary);
 }
 
+.tdThumbCell {
+	display: flex;
+	align-items: center;
+	gap: var(--space-sm);
+
+	// The link/text after the thumb keeps the ellipsis.
+	> :not(.cellThumb) {
+		min-width: 0;
+		@include truncate;
+	}
+}
+
+.cellThumb {
+	flex: none;
+	width: 28px;
+	height: 28px;
+	border-radius: var(--radius-sm);
+	object-fit: cover;
+	background: var(--color-bg-tertiary);
+}
+
+.cellThumbRound {
+	border-radius: 50%;
+}
+
+.cellThumbEmpty {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: var(--font-size-xs);
+	font-weight: var(--font-weight-semibold);
+	color: var(--color-text-muted);
+}
+
 .cellLink {
 	color: inherit;
 	text-decoration: none;

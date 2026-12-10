@@ -228,7 +228,10 @@ export class MusicQueryService {
 		userId?: string,
 	): TrackSummary[] {
 		const ids = rows.map((r) => r.t.id);
-		const credits = new Map<string, { id: string; name: string; role: string }[]>();
+		const credits = new Map<
+			string,
+			{ id: string; name: string; role: string; imageUrl: string | null }[]
+		>();
 		const ratings = new Map<string, number>();
 		if (ids.length) {
 			for (const c of this.db
@@ -237,6 +240,7 @@ export class MusicQueryService {
 					id: artists.id,
 					name: artists.name,
 					role: trackArtists.role,
+					imageId: artists.imageId,
 				})
 				.from(trackArtists)
 				.innerJoin(artists, eq(artists.id, trackArtists.artistId))
@@ -244,7 +248,12 @@ export class MusicQueryService {
 				.orderBy(asc(trackArtists.position))
 				.all()) {
 				const list = credits.get(c.trackId) ?? [];
-				list.push({ id: c.id, name: c.name, role: c.role });
+				list.push({
+					id: c.id,
+					name: c.name,
+					role: c.role,
+					imageUrl: artUrl(c.imageId, 256),
+				});
 				credits.set(c.trackId, list);
 			}
 			if (userId) {
@@ -307,19 +316,19 @@ export class MusicQueryService {
 		const orderBy: SQL[] =
 			sort === 'artist'
 				? [
-						asc(tracks.artistCredit),
+						dir(tracks.artistCredit),
 						asc(albums.sortTitle),
 						asc(tracks.discNo),
 						asc(tracks.trackNo),
 					]
 				: sort === 'album'
-					? [asc(albums.sortTitle), asc(tracks.discNo), asc(tracks.trackNo)]
+					? [dir(albums.sortTitle), asc(tracks.discNo), asc(tracks.trackNo)]
 					: sort === 'duration'
 						? [dir(tracks.durationSeconds)]
 						: sort === 'added'
 							? [dir(tracks.addedAt)]
 							: sort === 'plays'
-								? [desc(tracks.playCount)]
+								? [dir(tracks.playCount)]
 								: sort === 'rating'
 									? [dir(tracks.ratingAvg)]
 									: [

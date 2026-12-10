@@ -55,7 +55,7 @@ const DEFAULT_SORT: Record<Tab, string> = {
 
 /** Natural direction per sort key when the URL doesn't pin one. */
 function defaultOrder(sort: string): Order {
-	return ['added', 'year', 'rating', 'albums', 'duration'].includes(sort) ? 'desc' : 'asc';
+	return ['added', 'year', 'rating', 'albums', 'duration', 'plays'].includes(sort) ? 'desc' : 'asc';
 }
 
 function readParams(url: string): LibraryParams {
@@ -555,7 +555,30 @@ function AlbumsTab({ params, set }: TabProps) {
 const ROW_H = 44;
 const OVERSCAN = 12;
 
-type TrackSortKey = 'title' | 'artist' | 'album' | 'duration' | 'added' | 'rating';
+type TrackSortKey = 'title' | 'artist' | 'album' | 'duration' | 'added' | 'plays' | 'rating';
+
+const TRACK_SORT_OPTIONS: { value: TrackSortKey; label: string }[] = [
+	{ value: 'title', label: 'Title' },
+	{ value: 'artist', label: 'Artist' },
+	{ value: 'album', label: 'Album' },
+	{ value: 'added', label: 'Recently added' },
+	{ value: 'duration', label: 'Length' },
+	{ value: 'plays', label: 'Most played' },
+	{ value: 'rating', label: 'Rating' },
+];
+
+/** Small square/round picture in front of a table cell; initial when there is none. */
+function CellThumb({ url, label, round }: { url?: string | null; label: string; round?: boolean }) {
+	const cls = `${styles.cellThumb} ${round ? styles.cellThumbRound : ''}`;
+	if (!url) {
+		return (
+			<span class={`${cls} ${styles.cellThumbEmpty}`} aria-hidden="true">
+				{label.trim().charAt(0).toUpperCase()}
+			</span>
+		);
+	}
+	return <img class={cls} src={url} alt="" loading="lazy" decoding="async" />;
+}
 
 function TracksTab({ params, set }: TabProps) {
 	const query = toQuery(params);
@@ -675,14 +698,22 @@ function TracksTab({ params, set }: TabProps) {
 							{t.title}
 						</InlineLink>
 					</span>
-					<span class={styles.tdMuted}>
-						{t.artists.length > 0 ? (
-							<ArtistLinks artists={t.artists} class={styles.cellLink} />
-						) : (
-							t.artistCredit
-						)}
+					<span class={`${styles.tdMuted} ${styles.tdThumbCell}`}>
+						<CellThumb
+							url={t.artists[0]?.imageUrl}
+							label={t.artists[0]?.name ?? t.artistCredit ?? '?'}
+							round
+						/>
+						<span>
+							{t.artists.length > 0 ? (
+								<ArtistLinks artists={t.artists} class={styles.cellLink} />
+							) : (
+								t.artistCredit
+							)}
+						</span>
 					</span>
-					<span class={`${styles.tdMuted} ${styles.colAlbum}`}>
+					<span class={`${styles.tdMuted} ${styles.tdThumbCell} ${styles.colAlbum}`}>
+						<CellThumb url={t.artUrl} label={t.albumTitle} />
 						<InlineLink href={`/album/${t.albumId}`} class={styles.cellLink}>
 							{t.albumTitle}
 						</InlineLink>
@@ -717,9 +748,18 @@ function TracksTab({ params, set }: TabProps) {
 	return (
 		<>
 			<div class={styles.toolbar}>
-				<span class={styles.count}>
-					{list.total != null && `${list.total} ${list.total === 1 ? 'track' : 'tracks'}`}
-				</span>
+				<SchemaFilterBar
+					fields={[{ kind: 'select', key: 'sort', label: 'Sort', options: TRACK_SORT_OPTIONS }]}
+					values={{ sort: sortKey }}
+					onChange={(v) => set({ sort: v.sort ?? '', order: '' })}
+					count={list.total ?? undefined}
+					countNoun={['track', 'tracks']}
+				>
+					<OrderToggle
+						order={order}
+						onToggle={() => set({ order: order === 'asc' ? 'desc' : 'asc' })}
+					/>
+				</SchemaFilterBar>
 			</div>
 			<ListStatus
 				list={list}
