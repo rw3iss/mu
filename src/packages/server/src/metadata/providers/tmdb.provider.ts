@@ -132,6 +132,8 @@ export interface TmdbPersonMovieCredit {
 	title: string;
 	original_title?: string;
 	release_date?: string | null;
+	/** TV credits (combined_credits) carry this instead of release_date. */
+	first_air_date?: string | null;
 	poster_path?: string | null;
 	character?: string;
 	job?: string;

@@ -88,8 +88,15 @@ const KNOWN_FOR_LIMIT = 250;
  * of serving a truncated filmography until the 14-day TTL expires.
  *   1 → (implicit) year-desc, capped at 24
  *   2 → full filmography up to KNOWN_FOR_LIMIT
+ *   3 → TV credits take their year from first_air_date
  */
-const CREDITS_VERSION = 2;
+const CREDITS_VERSION = 3;
+
+/** Movie credits carry release_date, TV credits first_air_date. */
+function creditYear(c: { release_date?: string | null; first_air_date?: string | null }) {
+	const d = c.release_date || c.first_air_date;
+	return d ? Number.parseInt(d.slice(0, 4), 10) || null : null;
+}
 
 /** Person-name slug for `name:` keys; shared with the client (accents folded). */
 export const slugifyName = slugifyPersonName;
@@ -690,9 +697,7 @@ export class PeopleService implements OnModuleInit {
 			all.push({
 				tmdbId: c.id,
 				title: c.title ?? c.name ?? 'Untitled',
-				year: c.release_date
-					? Number.parseInt(c.release_date.slice(0, 4), 10) || null
-					: null,
+				year: creditYear(c),
 				posterUrl: c.poster_path ? `${TMDB_IMAGE_BASE}/w342${c.poster_path}` : null,
 				character: c.character ?? null,
 				mediaType: c.media_type,
@@ -707,9 +712,7 @@ export class PeopleService implements OnModuleInit {
 			all.push({
 				tmdbId: c.id,
 				title: c.title ?? c.name ?? 'Untitled',
-				year: c.release_date
-					? Number.parseInt(c.release_date.slice(0, 4), 10) || null
-					: null,
+				year: creditYear(c),
 				posterUrl: c.poster_path ? `${TMDB_IMAGE_BASE}/w342${c.poster_path}` : null,
 				job: c.job ?? null,
 				department: c.department ?? null,

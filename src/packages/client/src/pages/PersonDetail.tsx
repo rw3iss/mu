@@ -421,8 +421,15 @@ function CreditCard({ credit }: { credit: PersonView['knownForMovies'][number] }
 			? `tmdb:${credit.tmdbId}`
 			: null;
 
-	// TV credits have nowhere to go yet — keep the old inert tile for them.
+	// TV credits have nowhere to go yet — keep the old inert tile for them,
+	// but show the rating the Min ★ filter matched on.
 	if (!href) {
+		const tvRating =
+			(credit.imdbRating ?? 0) > 0
+				? credit.imdbRating!
+				: (credit.tmdbRating ?? 0) > 0
+					? credit.tmdbRating!
+					: null;
 		return (
 			<div class={`${styles.creditCard} ${styles.notOwned}`}>
 				<div class={styles.creditPoster}>
@@ -436,7 +443,10 @@ function CreditCard({ credit }: { credit: PersonView['knownForMovies'][number] }
 				</div>
 				<div class={styles.creditInfo}>
 					<span class={styles.creditTitle}>{credit.title}</span>
-					<span class={styles.creditMeta}>{credit.year ?? '—'}</span>
+					<span class={styles.creditMeta}>
+						{credit.year ?? '—'}
+						{tvRating != null && ` · ★ ${tvRating.toFixed(1)}`}
+					</span>
 				</div>
 			</div>
 		);
