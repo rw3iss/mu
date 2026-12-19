@@ -15,6 +15,7 @@ export interface VideoVersion {
 	fileId: string;
 	kind: 'file' | 'copy' | 'original';
 	fileName: string;
+	originalFileName?: string | null;
 	codec: string | null;
 	width: number | null;
 	height: number | null;
@@ -97,6 +98,7 @@ export class PlayDefaultsService {
 			const base = {
 				fileId: f.id as string,
 				fileName: String(f.fileName ?? ''),
+				originalFileName: (f.originalFileName as string | null) ?? null,
 				codec: f.codecVideo ?? null,
 				width: f.videoWidth ?? null,
 				height: f.videoHeight ?? null,

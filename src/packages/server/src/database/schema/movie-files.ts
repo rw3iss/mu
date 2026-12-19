@@ -12,6 +12,8 @@ export const movieFiles = sqliteTable('movie_files', {
 		.references(() => mediaSources.id),
 	filePath: text('file_path').notNull().unique(),
 	fileName: text('file_name'),
+	/** Name the file had when first imported; kept through renames/conversions. */
+	originalFileName: text('original_file_name'),
 	fileSize: integer('file_size'),
 	fileHash: text('file_hash'),
 	resolution: text('resolution'),

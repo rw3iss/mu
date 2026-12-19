@@ -125,6 +125,19 @@ export function FileInfoGrid({
 								</span>
 							</>
 						)}
+						{fi.originalFileName && fi.originalFileName !== fi.fileName && (
+							<>
+								<span class={styles.label}>Original file</span>
+								<span class={styles.value}>
+									{fi.originalFileName}
+									<CopyButton
+										text={fi.originalFileName}
+										title="Copy original file name"
+										size={12}
+									/>
+								</span>
+							</>
+						)}
 						{fi.containerFormat && (
 							<>
 								<span class={styles.label}>Container</span>
@@ -243,7 +256,12 @@ export function FileInfoGrid({
 												<div class={styles.versionSub}>
 													<span
 														class={styles.versionLabel}
-														title={v.fileName}
+														title={
+															v.originalFileName &&
+															v.originalFileName !== v.fileName
+																? `${v.fileName}\nOriginal: ${v.originalFileName}`
+																: v.fileName
+														}
 													>
 														{VERSION_LABEL[v.kind]}
 													</span>

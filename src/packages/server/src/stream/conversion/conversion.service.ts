@@ -660,19 +660,17 @@ export class ConversionService {
 		}
 
 		if (inPlace) {
-			// New file verified & in place — now it's safe to drop the original.
-			if (path.resolve(finalPath) !== path.resolve(srcPath)) {
-				await this.safeUnlink(srcPath);
-				// Release the now-deleted original from the memory cache and warm
-				// the replacement so future reads hit the new file.
-				this.memoryCache.forget(srcPath);
-			}
-			this.memoryCache.touch(finalPath);
+			// Repoint the row BEFORE deleting the original. The watcher's unlink
+			// handler purges a movie whose last available file disappears; with
+			// the row still on srcPath it deleted the movie (ratings, history)
+			// and the new file was re-imported as a different movie.
 			this.database.db
 				.update(movieFiles)
 				.set({
 					filePath: finalPath,
 					fileName: path.basename(finalPath),
+					// Keep the downloaded name (e.g. "…Uncut…") through the rename.
+					originalFileName: file.originalFileName ?? file.fileName ?? path.basename(srcPath),
 					fileSize: probe.sizeBytes,
 					codecVideo:
 						probe.codecVideo ??
@@ -697,6 +695,14 @@ export class ConversionService {
 				})
 				.where(eq(movieFiles.id, file.id))
 				.run();
+			// New file verified, in place and recorded — now drop the original.
+			if (path.resolve(finalPath) !== path.resolve(srcPath)) {
+				await this.safeUnlink(srcPath);
+				// Release the now-deleted original from the memory cache and warm
+				// the replacement so future reads hit the new file.
+				this.memoryCache.forget(srcPath);
+			}
+			this.memoryCache.touch(finalPath);
 			await this.transcoder.clearCache(file.id);
 		} else {
 			await writeFile(path.join(dir, '.complete'), '').catch(() => {});

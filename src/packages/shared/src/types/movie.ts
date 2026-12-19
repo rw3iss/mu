@@ -64,6 +64,7 @@ export interface MovieFile {
 	sourceId: string;
 	filePath: string;
 	fileName: string;
+	originalFileName?: string | null;
 	fileSize: number;
 	fileHash?: string;
 	resolution?: string;
@@ -93,6 +94,8 @@ export interface VideoVersion {
 	fileId: string;
 	kind: 'file' | 'copy' | 'original';
 	fileName: string;
+	/** Name the file had when imported (before any rename/conversion). */
+	originalFileName?: string | null;
 	codec: string | null;
 	width: number | null;
 	height: number | null;
@@ -123,6 +126,8 @@ export interface FileInfo {
 	bitrate?: number;
 	fileSize?: number;
 	fileName?: string;
+	/** Name the file had when imported (before any rename/conversion). */
+	originalFileName?: string;
 	audioTracks: AudioTrack[];
 	subtitleTracks: SubtitleTrack[];
 }

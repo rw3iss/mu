@@ -560,10 +560,22 @@ const alters = [
 	'CREATE INDEX IF NOT EXISTS movies_source_idx ON movies(source)',
 	'ALTER TABLE job_history ADD COLUMN details TEXT',
 	'ALTER TABLE movies ADD COLUMN default_video TEXT',
+	'ALTER TABLE movie_files ADD COLUMN original_file_name TEXT',
 ];
 
 for (const sql of alters) {
 	try { db.exec(sql); } catch (e) { /* column already exists */ }
+}
+
+// Files imported before original_file_name existed: their current name is the
+// best record we have. Idempotent (only fills NULLs).
+try {
+	const filled = db
+		.prepare('UPDATE movie_files SET original_file_name = file_name WHERE original_file_name IS NULL AND file_name IS NOT NULL')
+		.run();
+	if (filled.changes > 0) console.log(`Backfilled original_file_name on ${filled.changes} file(s)`);
+} catch (e) {
+	console.warn(`original_file_name backfill skipped: ${e.message}`);
 }
 
 // Role-enum migration: 'admin' | 'user' -> 'admin' | 'contributor' | 'viewer'.

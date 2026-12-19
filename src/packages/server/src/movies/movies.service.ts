@@ -1087,6 +1087,7 @@ export class MoviesService implements OnModuleInit {
 					bitrate: firstFile.bitrate,
 					fileSize: firstFile.fileSize,
 					fileName: firstFile.fileName,
+					originalFileName: firstFile.originalFileName ?? undefined,
 					filePath: firstFile.filePath,
 					audioTracks: parseJsonArray(firstFile.audioTracks),
 					subtitleTracks: parseJsonArray(firstFile.subtitleTracks),
