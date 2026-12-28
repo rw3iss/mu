@@ -466,6 +466,7 @@ function CreditCard({ credit }: { credit: PersonView['knownForMovies'][number] }
 			tmdbVotes={credit.tmdbVotes}
 			role={credit.character ? `as ${credit.character}` : (credit.job ?? null)}
 			seedId={seedId}
+			hideTopRating
 		/>
 	);
 }

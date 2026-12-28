@@ -30,6 +30,8 @@ export interface ResultCardProps {
 	seedId?: string | null;
 	/** Extra badges for the poster's top-left (e.g. "Enriching…"). */
 	topLeftExtra?: preact.ComponentChildren;
+	/** Hide the ★ headline badge on the poster; the chip row still shows every rating. */
+	hideTopRating?: boolean;
 }
 
 /**
@@ -38,7 +40,7 @@ export interface ResultCardProps {
  * out the same way.
  *
  * Layout:
- *   poster  → ★ best-rating (top-right), "Not in library" (top-left),
+ *   poster  → ★ best-rating (top-right, unless hideTopRating), "Not in library" (top-left),
  *             relevance % (bottom-left), "See similar" on hover
  *   info    → title, then year · runtime · genre, then the rating chips on
  *             their own row (same brand colours as the Library cards)
@@ -62,6 +64,7 @@ export function ResultCard({
 	role,
 	seedId,
 	topLeftExtra,
+	hideTopRating,
 }: ResultCardProps) {
 	const imdb = imdbRating && imdbRating > 0 ? imdbRating : null;
 	const tmdb = tmdbRating && tmdbRating > 0 ? tmdbRating : null;
@@ -87,7 +90,7 @@ export function ResultCard({
 	// so positioning here too would nest the badge in an auto-width box and wrap
 	// the star onto its own line.
 	const topRight =
-		topRating != null ? (
+		topRating != null && !hideTopRating ? (
 			<span class={styles.ratingBadge}>
 				<span class={styles.star}>★</span>
 				{topRating.toFixed(1)}
