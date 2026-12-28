@@ -1,3 +1,4 @@
+import type { UploadDetectedMovie } from '@mu/shared';
 import { api } from './api';
 
 export interface UploadTarget {
@@ -112,4 +113,18 @@ function parseError(xhr: XMLHttpRequest): string {
 		// fall through
 	}
 	return `Upload failed (HTTP ${xhr.status})`;
+}
+
+/**
+ * Movie uploads only: which video files the scan will index, with the parsed
+ * title and best TMDB match (drives the Library's "Uploading" placeholder cards).
+ */
+export function detectUploadMovies(
+	sourceId: string,
+	files: { relativePath: string; size: number }[],
+): Promise<{ movies: UploadDetectedMovie[] }> {
+	return api.post<{ movies: UploadDetectedMovie[] }>('/library/upload/detect', {
+		sourceId,
+		files,
+	});
 }

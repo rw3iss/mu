@@ -16,4 +16,5 @@ export * from './soundtrack.js';
 export * from './subtitle.js';
 export * from './theme.js';
 export * from './thumbnail.js';
+export * from './upload.js';
 export * from './user.js';

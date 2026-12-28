@@ -59,6 +59,7 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 			WsEvent.SERVER_STATUS,
 			WsEvent.UPLOAD_PROGRESS,
 			WsEvent.UPLOAD_COMPLETED,
+			WsEvent.UPLOAD_IMPORTED,
 			WsEvent.FEATURES_CHANGED,
 			WsEvent.MUSIC_LIBRARY_CHANGED,
 		];

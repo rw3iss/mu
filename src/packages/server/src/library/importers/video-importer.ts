@@ -130,11 +130,7 @@ export class VideoImporter implements MediaImporter, OnModuleInit {
 		// x265 episode is ~90 MB, under any floor that keeps movies clean.
 		const lib = this.settings.get<Record<string, unknown>>('library', {}) as any;
 		const episode = parseEpisodeKey(fileName);
-		const minSizeMB = Math.min(
-			lib?.minFileSizeMB ?? 50,
-			episode ? (lib?.minEpisodeFileSizeMB ?? EPISODE_MIN_FILE_SIZE_MB) : Infinity,
-		);
-		if (minSizeMB > 0 && fileSize < minSizeMB * 1024 * 1024) {
+		if (fileSize < this.minFileSizeBytes(fileName)) {
 			return { status: 'skipped-size' };
 		}
 
@@ -339,6 +335,22 @@ export class VideoImporter implements MediaImporter, OnModuleInit {
 			title: parsed.title,
 		});
 		return { status: 'added', entityId: movieId, movieId, title: parsed.title };
+	}
+
+	/**
+	 * Size floor (bytes) a file must reach to be indexed: the
+	 * `library.minFileSizeMB` setting, or the lower episode floor for SxxEyy
+	 * names. 0 = no floor. Also used by the upload pre-check.
+	 */
+	minFileSizeBytes(fileName: string): number {
+		const lib = this.settings.get<Record<string, unknown>>('library', {}) as any;
+		const minSizeMB = Math.min(
+			lib?.minFileSizeMB ?? 50,
+			parseEpisodeKey(fileName)
+				? (lib?.minEpisodeFileSizeMB ?? EPISODE_MIN_FILE_SIZE_MB)
+				: Infinity,
+		);
+		return minSizeMB > 0 ? minSizeMB * 1024 * 1024 : 0;
 	}
 
 	/** MediaImporter: orphan sweep (movies with no available file). */

@@ -7,6 +7,7 @@ import { MultiSelect, type MultiSelectOption } from '@/components/common/MultiSe
 import { NumberFilterInput } from '@/components/common/NumberFilterInput';
 import { Select } from '@/components/common/Select';
 import { Tooltip } from '@/components/common/Tooltip';
+import { UploadingMovies } from '@/components/library/UploadingMovies';
 import { UploadMovieModal } from '@/components/library/UploadMovieModal';
 import type { BulkAction } from '@/components/movie/BulkActionsBar';
 import { BulkActionsBar } from '@/components/movie/BulkActionsBar';
@@ -676,6 +677,8 @@ export function Library(_props: LibraryProps) {
 			    this page's groups inline as `pageGroups`. The type-filter
 			    dropdown narrows which of {movies, series, collections} appear.
 			    With no type selected, nothing is fetched — show a prompt. */}
+			<UploadingMovies />
+
 			{selectedTypes.value.length === 0 ? (
 				<div class={styles.groupsEmpty}>
 					No types selected. Choose at least one type from the dropdown to show results.

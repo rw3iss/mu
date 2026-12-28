@@ -3,7 +3,7 @@ import { mkdir, rename, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { WsEvent } from '@mu/shared';
+import { type UploadDetectedMovie, type UploadImportedEvent, WsEvent } from '@mu/shared';
 import {
 	BadRequestException,
 	ConflictException,
@@ -16,6 +16,9 @@ import { eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { movieFiles, movies } from '../database/schema/index.js';
 import { EventsService } from '../events/events.service.js';
+import { isExtrasPath, parseEpisodeKey } from '../grouping/title-sanitiser.js';
+import { TmdbProvider } from '../metadata/providers/tmdb.provider.js';
+import { VideoImporter } from './importers/video-importer.js';
 import { LibraryService } from './library.service.js';
 import { LibraryJobsService } from './library-jobs.service.js';
 
@@ -58,6 +61,27 @@ const COMPANION_EXTS = new Set([
 /** Drop pending uploader attributions older than this (scan never matched). */
 const ATTRIBUTION_TTL_MS = 2 * 60 * 60 * 1000;
 
+/** How often finalized uploads are checked for their imported movie row. */
+const IMPORT_POLL_MS = 3000;
+/** After the source scan completes, wait this long before calling a file skipped. */
+const IMPORT_GRACE_MS = 20_000;
+/** Give up on a finalized upload whose scan never reported (scan failed / queued). */
+const IMPORT_TIMEOUT_MS = 20 * 60 * 1000;
+/** TMDB lookups per detect call (the rest show the parsed name only). */
+const DETECT_TMDB_LIMIT = 12;
+const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w342';
+
+/** A written video file waiting for the scan to import it. */
+interface TrackedImport {
+	uploadId: string;
+	sourceId: string;
+	relativePath: string;
+	/** Set by finalize — only finalized uploads are resolved. */
+	finalizedAt?: number;
+	/** Set when the source scan completes: resolve as skipped after this. */
+	deadline?: number;
+}
+
 export interface UploadTarget {
 	id: string;
 	path: string;
@@ -80,16 +104,86 @@ export class LibraryUploadService {
 	/** absolute written path → uploader, consumed when the scan adds the movie. */
 	private readonly pendingUploaders = new Map<string, { userId: string; at: number }>();
 
+	/** absolute written path → upload it belongs to, until imported/skipped. */
+	private readonly trackedImports = new Map<string, TrackedImport>();
+	private importTimer: ReturnType<typeof setInterval> | null = null;
+
 	constructor(
 		private readonly library: LibraryService,
 		private readonly libraryJobs: LibraryJobsService,
 		private readonly events: EventsService,
 		private readonly database: DatabaseService,
+		private readonly videoImporter: VideoImporter,
+		private readonly tmdb: TmdbProvider,
 	) {
 		// Attribute an uploaded movie to its uploader once the scan creates it.
 		this.events.on(WsEvent.LIBRARY_MOVIE_ADDED, (data: unknown) => {
 			this.attributeUpload(data as { movieId?: string }).catch(() => {});
 		});
+		// Once the destination's scan is done, files it didn't import were skipped.
+		this.events.on(WsEvent.SCAN_COMPLETED, (data: unknown) => {
+			const sourceId = (data as { sourceId?: string })?.sourceId;
+			const deadline = Date.now() + IMPORT_GRACE_MS;
+			for (const t of this.trackedImports.values()) {
+				if (t.finalizedAt && t.sourceId === sourceId && !t.deadline) t.deadline = deadline;
+			}
+		});
+	}
+
+	/**
+	 * Pre-check an upload before it starts: for each video file, will the scan
+	 * index it (extras folder / size floor), what title it parses to, and the
+	 * best TMDB match — so the client can show a placeholder card right away.
+	 */
+	async detect(
+		sourceId: string,
+		files: { relativePath: string; size: number }[],
+	): Promise<{ movies: UploadDetectedMovie[] }> {
+		const source = this.resolveSource(sourceId);
+		const out: UploadDetectedMovie[] = [];
+		for (const f of files ?? []) {
+			let segs: string[];
+			try {
+				segs = this.segments(f.relativePath);
+			} catch {
+				continue;
+			}
+			const fileName = segs[segs.length - 1]!;
+			if (!VIDEO_EXTS.has(path.extname(fileName).toLowerCase())) continue;
+			const parsed = this.videoImporter.parseFilename(fileName);
+			const target = path.join(source.path, ...segs);
+			const extra = isExtrasPath(target, source.path);
+			const small = Number(f.size) < this.videoImporter.minFileSizeBytes(fileName);
+			out.push({
+				relativePath: f.relativePath,
+				title: parsed.title,
+				year: parsed.year ?? null,
+				episode: !!parseEpisodeKey(fileName),
+				willIndex: !extra && !small,
+				...(extra
+					? { reason: 'extra' as const }
+					: small
+						? { reason: 'size' as const }
+						: {}),
+			});
+		}
+
+		// TMDB match for the indexable movies (episodes need a show lookup; skip).
+		const lookups = out.filter((m) => m.willIndex && !m.episode).slice(0, DETECT_TMDB_LIMIT);
+		await Promise.all(
+			lookups.map(async (m) => {
+				const hits = await this.tmdb
+					.searchMovie(m.title, m.year ?? undefined)
+					.catch(() => null);
+				const best = hits?.[0];
+				if (!best) return;
+				m.tmdbId = best.id;
+				m.matchedTitle = best.title;
+				m.matchedYear = best.release_date ? Number(best.release_date.slice(0, 4)) : null;
+				m.posterUrl = best.poster_path ? `${TMDB_POSTER_BASE}${best.poster_path}` : null;
+			}),
+		);
+		return { movies: out };
 	}
 
 	/** Enabled movie (video) source paths offered as upload destinations. */
@@ -233,6 +327,13 @@ export class LibraryUploadService {
 		await rename(tmp, target);
 		const { size } = await stat(target);
 		this.pendingUploaders.set(target, { userId: opts.userId, at: Date.now() });
+		if (uploadId && VIDEO_EXTS.has(ext)) {
+			this.trackedImports.set(target, {
+				uploadId,
+				sourceId: source.id,
+				relativePath: opts.relativePath,
+			});
+		}
 		this.logger.log(
 			`Uploaded ${opts.relativePath} → ${source.label ?? source.path} (${size}b)`,
 		);
@@ -242,6 +343,11 @@ export class LibraryUploadService {
 	/** Kick off a scan of the destination so the upload is imported, + notify. */
 	finalize(opts: { sourceId: string; uploadId: string; rootName: string; userId: string }): void {
 		const source = this.resolveSource(opts.sourceId);
+		const now = Date.now();
+		for (const t of this.trackedImports.values()) {
+			if (t.uploadId === opts.uploadId) t.finalizedAt = now;
+		}
+		this.ensureImportPolling();
 		this.libraryJobs.enqueueScan(source.id, `Upload: ${opts.rootName}`);
 		this.events.emit(WsEvent.UPLOAD_COMPLETED, {
 			uploadId: opts.uploadId,
@@ -250,6 +356,47 @@ export class LibraryUploadService {
 			ok: true,
 			userId: opts.userId,
 		});
+	}
+
+	/**
+	 * Resolve finalized uploads: emit `upload:imported` with the movie id once
+	 * the file's movie_files row exists (watcher or scan), or with null once the
+	 * scan finished without it (skipped: too short, extra, …) or it timed out.
+	 */
+	private ensureImportPolling(): void {
+		if (this.importTimer) return;
+		this.importTimer = setInterval(() => this.pollImports(), IMPORT_POLL_MS);
+		this.importTimer.unref?.();
+	}
+
+	private pollImports(): void {
+		const now = Date.now();
+		for (const [target, t] of this.trackedImports) {
+			if (!t.finalizedAt) {
+				// Written but never finalized (cancelled upload) — drop eventually.
+				continue;
+			}
+			const row = this.database.db
+				.select({ movieId: movieFiles.movieId })
+				.from(movieFiles)
+				.where(eq(movieFiles.filePath, target))
+				.get();
+			const expired =
+				(t.deadline != null && now >= t.deadline) ||
+				now - t.finalizedAt >= IMPORT_TIMEOUT_MS;
+			if (!row && !expired) continue;
+			this.trackedImports.delete(target);
+			const payload: UploadImportedEvent = {
+				uploadId: t.uploadId,
+				relativePath: t.relativePath,
+				movieId: row?.movieId ?? null,
+			};
+			this.events.emit(WsEvent.UPLOAD_IMPORTED, payload);
+		}
+		if (![...this.trackedImports.values()].some((t) => t.finalizedAt) && this.importTimer) {
+			clearInterval(this.importTimer);
+			this.importTimer = null;
+		}
 	}
 
 	/** When a scanned-in movie matches an uploaded path, stamp uploaded_by. */

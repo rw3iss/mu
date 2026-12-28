@@ -25,6 +25,14 @@ export class LibraryUploadController {
 		return this.uploads.preflight(body.sourceId, body.names ?? []);
 	}
 
+	/** Which video files of an upload will be indexed, + their TMDB match. */
+	@RequireAction('edit:movie')
+	@Post('detect')
+	detect(@Body() body: { sourceId: string; files: { relativePath: string; size: number }[] }) {
+		if (!Array.isArray(body?.files)) throw new BadRequestException('files is required');
+		return this.uploads.detect(body.sourceId, body.files.slice(0, 500));
+	}
+
 	@RequireAction('edit:movie')
 	@Post()
 	async upload(@CurrentUser('id') userId: string, @Req() req: FastifyRequest) {

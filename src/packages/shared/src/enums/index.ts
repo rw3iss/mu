@@ -66,6 +66,12 @@ export enum WsEvent {
 	 */
 	UPLOAD_COMPLETED = 'upload:completed',
 	/**
+	 * An uploaded video file was imported into the library (movieId set) or
+	 * the scan finished without indexing it (movieId null). Payload:
+	 * UploadImportedEvent. Channel: `upload`.
+	 */
+	UPLOAD_IMPORTED = 'upload:imported',
+	/**
 	 * Admin changed the feature flags (movies / music). Payload: FeatureFlags.
 	 * Channel: `features`.
 	 */

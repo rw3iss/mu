@@ -16,6 +16,8 @@ export interface UploadEntry {
 }
 
 interface ActiveUpload {
+	/** Correlates WS progress + `upload:imported` events with this upload. */
+	uploadId: string;
 	/** File or root-folder name shown in the widget. */
 	rootName: string;
 	totalBytes: number;
@@ -39,6 +41,17 @@ export interface StartUploadArgs {
 	service?: UploadService;
 	/** Toast shown once every file is uploaded and finalize was accepted. */
 	successMessage?: string;
+	/** Caller-chosen upload id (e.g. to link placeholder cards); generated if omitted. */
+	uploadId?: string;
+	/** One file finished writing on the server. */
+	onFileDone?: (relativePath: string) => void;
+	/** Upload cancelled or failed. */
+	onAbort?: () => void;
+}
+
+/** A fresh upload id. */
+export function newUploadId(): string {
+	return `up_${Date.now()}_${Math.round(Math.random() * 1e6)}`;
 }
 
 function teardown(): void {
@@ -64,6 +77,9 @@ export async function startUpload({
 	onUploaded,
 	service = libraryUploadService,
 	successMessage,
+	uploadId = newUploadId(),
+	onFileDone,
+	onAbort,
 }: StartUploadArgs): Promise<void> {
 	if (activeUpload.value) {
 		notifyError('An upload is already in progress — wait for it to finish or cancel it.');
@@ -71,11 +87,10 @@ export async function startUpload({
 	}
 
 	const totalBytes = entries.reduce((sum, e) => sum + e.file.size, 0);
-	activeUpload.value = { rootName, totalBytes };
+	activeUpload.value = { uploadId, rootName, totalBytes };
 	uploadSentBytes.value = 0;
 	uploadComplete.value = false;
 
-	const uploadId = `up_${Date.now()}_${Math.round(Math.random() * 1e6)}`;
 	const controller = new AbortController();
 	abortController = controller;
 	let base = 0; // bytes of fully-uploaded files so far
@@ -103,6 +118,7 @@ export async function startUpload({
 			});
 			base += entry.file.size;
 			uploadSentBytes.value = base;
+			onFileDone?.(entry.relativePath);
 		}
 
 		await service.finalize(sourceId, uploadId, rootName);
@@ -119,6 +135,7 @@ export async function startUpload({
 		} else {
 			notifyError((err as Error)?.message || 'Upload failed.');
 		}
+		onAbort?.();
 		teardown();
 	}
 }

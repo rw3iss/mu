@@ -1,9 +1,20 @@
+import type { UploadDetectedMovie } from '@mu/shared';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/common/Icon';
 import { Modal } from '@/components/common/Modal';
-import { libraryUploadService, type UploadTarget } from '@/services/library-upload.service';
-import { startUpload } from '@/state/upload-progress.state';
+import {
+	detectUploadMovies,
+	libraryUploadService,
+	type UploadTarget,
+} from '@/services/library-upload.service';
+import { newUploadId, startUpload } from '@/state/upload-progress.state';
+import {
+	dropUploadingMovies,
+	expireUploadingMovies,
+	markUploadFileDone,
+	registerUploadingMovies,
+} from '@/state/uploadingMovies.state';
 import { formatBytes } from '@/utils/format-bytes';
 import styles from './UploadMovieModal.module.scss';
 
@@ -117,6 +128,9 @@ export function UploadMovieModal({ isOpen, onClose, onUploaded }: UploadMovieMod
 	const [rootName, setRootName] = useState<string>('');
 	const [error, setError] = useState<string | null>(null);
 	const [starting, setStarting] = useState(false);
+	/** Detect result for the staged files (null = not checked yet / failed). */
+	const [detected, setDetected] = useState<UploadDetectedMovie[] | null>(null);
+	const [detecting, setDetecting] = useState(false);
 
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const folderInputRef = useRef<HTMLInputElement>(null);
@@ -130,6 +144,7 @@ export function UploadMovieModal({ isOpen, onClose, onUploaded }: UploadMovieMod
 		setRootName('');
 		setError(null);
 		setStarting(false);
+		setDetected(null);
 		libraryUploadService
 			.getTargets()
 			.then((r) => {
@@ -141,6 +156,29 @@ export function UploadMovieModal({ isOpen, onClose, onUploaded }: UploadMovieMod
 			.catch(() => setError('Could not load library destinations.'));
 	}, [isOpen]);
 
+	// Detect which staged video files will be indexed (and their TMDB match).
+	useEffect(() => {
+		setDetected(null);
+		if (!isOpen || !sourceId || entries.length === 0) return;
+		let cancelled = false;
+		setDetecting(true);
+		detectUploadMovies(
+			sourceId,
+			entries.map((e) => ({ relativePath: e.relativePath, size: e.file.size })),
+		)
+			.then((r) => {
+				if (!cancelled) setDetected(r.movies);
+			})
+			.catch(() => {
+				if (!cancelled) setDetected(null);
+			})
+			.finally(() => {
+				if (!cancelled) setDetecting(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [isOpen, sourceId, entries]);
 
 	const [dragging, setDragging] = useState(false);
 	const dragDepth = useRef(0);
@@ -266,9 +304,33 @@ export function UploadMovieModal({ isOpen, onClose, onUploaded }: UploadMovieMod
 		}
 		// Hand the upload off to the global floating widget, then close so the
 		// user gets their screen back while it uploads in the background.
-		void startUpload({ sourceId, entries, rootName, onUploaded });
+		// Placeholder "Uploading" cards on the Library page for the files the
+		// scan will index; they turn into the real cards once imported.
+		const uploadId = newUploadId();
+		if (detected?.length) {
+			registerUploadingMovies(
+				uploadId,
+				detected,
+				entries.map((e) => ({ relativePath: e.relativePath, size: e.file.size })),
+			);
+		}
+		void startUpload({
+			sourceId,
+			entries,
+			rootName,
+			uploadId,
+			onFileDone: (rel) => markUploadFileDone(uploadId, rel),
+			onAbort: () => dropUploadingMovies(uploadId),
+			onUploaded: () => {
+				expireUploadingMovies(uploadId);
+				onUploaded?.();
+			},
+		});
 		onClose();
-	}, [entries, sourceId, rootName, starting, onClose, onUploaded]);
+	}, [entries, sourceId, rootName, starting, detected, onClose, onUploaded]);
+
+	const indexable = detected?.filter((d) => d.willIndex) ?? [];
+	const notIndexed = detected?.filter((d) => !d.willIndex) ?? [];
 
 	const handleClose = useCallback(() => {
 		onClose();
@@ -363,6 +425,61 @@ export function UploadMovieModal({ isOpen, onClose, onUploaded }: UploadMovieMod
 							<span>Total</span>
 							<strong>{formatBytes(totalBytes, 2)}</strong>
 						</div>
+					</div>
+				)}
+
+				{entries.length > 0 && (detecting || detected) && (
+					<div class={styles.detect}>
+						{detecting ? (
+							<p class={styles.detectHint}>Checking what will be added…</p>
+						) : indexable.length === 0 ? (
+							<p class={`${styles.detectHint} ${styles.detectWarn}`}>
+								<Icon name="warning" size={14} /> No movie detected — the files will
+								upload, but nothing will be added to the library.
+							</p>
+						) : (
+							<>
+								<span class={styles.detectTitle}>
+									Will be added ({indexable.length})
+								</span>
+								<ul class={styles.detectList}>
+									{indexable.slice(0, 8).map((d) => (
+										<li key={d.relativePath} class={styles.detectRow}>
+											{d.posterUrl ? (
+												<img
+													class={styles.detectPoster}
+													src={d.posterUrl}
+													alt=""
+													loading="lazy"
+												/>
+											) : (
+												<span class={styles.detectPoster} />
+											)}
+											<span class={styles.detectName}>
+												{d.matchedTitle || d.title}
+												{(d.matchedYear ?? d.year) ? (
+													<span class={styles.detectYear}>
+														{' '}
+														({d.matchedYear ?? d.year})
+													</span>
+												) : null}
+											</span>
+										</li>
+									))}
+									{indexable.length > 8 && (
+										<li class={styles.detectHint}>
+											…and {indexable.length - 8} more
+										</li>
+									)}
+								</ul>
+							</>
+						)}
+						{!detecting && notIndexed.length > 0 && (
+							<p class={styles.detectHint}>
+								Not indexed: {notIndexed.length} video file
+								{notIndexed.length === 1 ? '' : 's'} (extras or too small).
+							</p>
+						)}
 					</div>
 				)}
 
