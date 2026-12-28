@@ -4,6 +4,7 @@ import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/common/Icon';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { Tabs } from '@/components/common/Tabs';
 import {
 	PlaylistFormModal,
 	type PlaylistFormValues,
@@ -249,7 +250,7 @@ export function Playlists(_props: PlaylistsProps) {
 	// that ignores the param still shows the right set.
 	const playlists = allPlaylists.filter((p) => playlistKindOf(p) === kind);
 	const publicPlaylists = allPublicPlaylists.filter((p) => playlistKindOf(p) === kind);
-	// Mobile: which column is shown (columns collapse to tabs).
+	// Tab bar: My Playlists (default) | Public Playlists.
 	const [activeList, setActiveList] = useState<'mine' | 'public'>('mine');
 
 	useEffect(() => {
@@ -423,27 +424,22 @@ export function Playlists(_props: PlaylistsProps) {
 				</div>
 			</div>
 
-			{/* Mobile tabs — columns collapse to one list at small widths */}
-			<div class={styles.mobileTabs}>
-				<button
-					class={`${styles.mobileTab} ${activeList === 'mine' ? styles.mobileTabActive : ''}`}
-					onClick={() => setActiveList('mine')}
-				>
-					<Icon name="view-list" size={14} /> My Playlists
-				</button>
-				<button
-					class={`${styles.mobileTab} ${activeList === 'public' ? styles.mobileTabActive : ''}`}
-					onClick={() => setActiveList('public')}
-				>
-					<Icon name="globe" size={14} /> Public
-				</button>
-			</div>
+			<Tabs
+				class={styles.tabs}
+				activeTab={activeList}
+				onTabChange={(id) => setActiveList(id as 'mine' | 'public')}
+				tabs={[
+					{ id: 'mine', label: 'My Playlists', badge: playlists.length || undefined },
+					{
+						id: 'public',
+						label: 'Public Playlists',
+						badge: publicPlaylists.length || undefined,
+					},
+				]}
+			/>
 
-			<div class={styles.columns}>
-				<section
-					class={`${styles.column} ${activeList !== 'mine' ? styles.columnInactive : ''}`}
-				>
-					<h2 class={styles.columnTitle}>My Playlists</h2>
+			{activeList === 'mine' && (
+				<section class={styles.column}>
 					{playlists.length === 0 ? (
 						<div class={styles.empty}>
 							<p>No playlists yet</p>
@@ -517,11 +513,10 @@ export function Playlists(_props: PlaylistsProps) {
 						<div class={styles.list}>{playlists.map((p) => renderRow(p))}</div>
 					)}
 				</section>
+			)}
 
-				<section
-					class={`${styles.column} ${activeList !== 'public' ? styles.columnInactive : ''}`}
-				>
-					<h2 class={styles.columnTitle}>Public Playlists</h2>
+			{activeList === 'public' && (
+				<section class={styles.column}>
 					{publicPlaylists.length === 0 ? (
 						<div class={styles.empty}>
 							<p>No public playlists yet</p>
@@ -536,7 +531,7 @@ export function Playlists(_props: PlaylistsProps) {
 						</div>
 					)}
 				</section>
-			</div>
+			)}
 
 			<PluginSlot name={UI.PLAYLISTS_BOTTOM} context={{}} />
 
