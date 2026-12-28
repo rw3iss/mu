@@ -5,6 +5,7 @@ import { Router, route } from 'preact-router';
 import { Toast } from '@/components/common/Toast';
 import { AppShell } from '@/components/layout/AppShell';
 import { MusicShareModal } from '@/components/music/MusicShareModal';
+import { NewPlaylistModal } from '@/components/playlists/NewPlaylistModal';
 import { Changelog } from '@/pages/Changelog';
 import { Dashboard } from '@/pages/Dashboard';
 import { Discover } from '@/pages/Discover';
@@ -302,6 +303,7 @@ export function App() {
 			{!isAuthRoute && <GlobalPlayer />}
 			{!isAuthRoute && <SessionModals />}
 			{!isAuthRoute && !isPublicWatch && !isPublicListen && <MusicShareModal />}
+			{!isAuthRoute && !isPublicWatch && !isPublicListen && <NewPlaylistModal />}
 			{isPublicWatch ? (
 				<Router onChange={handleRouteChange}>
 					<PublicWatch path="/watch/:token" />

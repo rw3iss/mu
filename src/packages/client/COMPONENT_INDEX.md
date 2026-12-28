@@ -25,6 +25,8 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | `components/profile/WatchingNow.tsx` | Backdrop-led "Watching Now" tout with live progress | Surfacing a user's active session |
 | `pages/Profile/ProfilePage.tsx` | Social profile — `/profile` (edit) + `/profile/:username` (read) | The profile route |
 | `pages/Members/MembersPage.tsx` | Members directory (gated by the system setting) | The `/members` route |
+| `components/playlists/PlaylistFormModal.tsx` | Playlist details form modal (name, description, Public View/Edit) | Creating or editing any playlist |
+| `components/playlists/NewPlaylistModal.tsx` | App-root host for `openNewPlaylist()` — creates the playlist, then adds the item | "New Playlist…" options in item menus |
 
 ## Shared utilities & hooks
 
@@ -32,6 +34,7 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 |---|---|---|
 | `services/profile.service.ts` | Profile + Members + system-config API (`getMine`, `getByUsername`, `updateMine`, `getSystemConfig`, `setSystemConfig`, `listMembers`) | All profile/members data |
 | `state/system.state.ts` | `showUsersInfo` signal + `loadSystemConfig()` / `setShowUsersInfoLocal()` | Reacting to the admin "Show Users Info" switch |
+| `state/newPlaylist.state.ts` | `openNewPlaylist({entity, kind})` → Promise of the created playlist (or null) | Adding a "New Playlist…" action anywhere |
 | `utils/time-format.ts` | `clockFromSeconds()` (m:ss / h:mm:ss), `relativeTime()` | Durations, positions, "watched X ago" |
 | `hooks/useUiSetting.ts` | `useUiSetting(key, default)` — localStorage-backed signal | Persisted per-browser UI prefs |
 | `services/api.ts` | `api.get/post/put/patch/delete` (the only HTTP seam) | Any backend call — go through a `services/*.service.ts` |

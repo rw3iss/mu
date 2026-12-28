@@ -7,6 +7,10 @@ import { Modal } from '@/components/common/Modal';
 import { Spinner } from '@/components/common/Spinner';
 import { OfflineDownloadButton } from '@/components/music/OfflineDownloadButton';
 import { TrackRow } from '@/components/music/TrackRow';
+import {
+	PlaylistFormModal,
+	type PlaylistFormValues,
+} from '@/components/playlists/PlaylistFormModal';
 import { PluginSlot } from '@/plugins/PluginSlot';
 import { UI } from '@/plugins/ui-slots';
 import { api } from '@/services/api';
@@ -60,11 +64,6 @@ export function PlaylistDetail({ id }: PlaylistDetailProps) {
 	const [isLoading, setIsLoading] = useState(true);
 	const [showEdit, setShowEdit] = useState(false);
 	const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-	const [editName, setEditName] = useState('');
-	const [editDescription, setEditDescription] = useState('');
-	const [editPublic, setEditPublic] = useState(false);
-	const [editPublicEdit, setEditPublicEdit] = useState(false);
-	const [isSaving, setIsSaving] = useState(false);
 	const [removingMovieId, setRemovingMovieId] = useState<string | null>(null);
 
 	const loadPlaylist = useCallback(async () => {
@@ -85,45 +84,21 @@ export function PlaylistDetail({ id }: PlaylistDetailProps) {
 		loadPlaylist();
 	}, [loadPlaylist]);
 
-	const handleOpenEdit = useCallback(() => {
-		if (!playlist) return;
-		setEditName(playlist.name);
-		setEditDescription(playlist.description);
-		setEditPublic(!!playlist.isPublic);
-		setEditPublicEdit(!!playlist.publicEdit);
-		setShowEdit(true);
-	}, [playlist]);
-
 	const handleSaveEdit = useCallback(
-		async (e: Event) => {
-			e.preventDefault();
-			if (!playlist || !editName.trim()) return;
-
-			setIsSaving(true);
+		async (values: PlaylistFormValues) => {
+			if (!playlist) return;
 			try {
-				await api.patch(`/playlists/${playlist.id}`, {
-					name: editName.trim(),
-					description: editDescription.trim(),
-					isPublic: editPublic || editPublicEdit,
-					publicEdit: editPublicEdit,
-				});
-				setPlaylist({
-					...playlist,
-					name: editName.trim(),
-					description: editDescription.trim(),
-					isPublic: editPublic || editPublicEdit,
-					publicEdit: editPublicEdit,
-				});
-				invalidatePlaylists();
-				setShowEdit(false);
-				notifySuccess('Playlist updated');
-			} catch {
+				await api.patch(`/playlists/${playlist.id}`, values);
+			} catch (err) {
 				notifyError('Failed to update playlist');
-			} finally {
-				setIsSaving(false);
+				throw err;
 			}
+			setPlaylist({ ...playlist, ...values });
+			invalidatePlaylists();
+			setShowEdit(false);
+			notifySuccess('Playlist updated');
 		},
-		[playlist, editName, editDescription, editPublic, editPublicEdit],
+		[playlist],
 	);
 
 	const handleDelete = useCallback(async () => {
@@ -273,7 +248,7 @@ export function PlaylistDetail({ id }: PlaylistDetailProps) {
 				)}
 				{isOwner && (
 					<div class={styles.headerActions}>
-						<Button variant="secondary" size="sm" onClick={handleOpenEdit}>
+						<Button variant="secondary" size="sm" onClick={() => setShowEdit(true)}>
 							Edit
 						</Button>
 						<Button
@@ -388,93 +363,13 @@ export function PlaylistDetail({ id }: PlaylistDetailProps) {
 
 			<PluginSlot name={UI.PLAYLIST_DETAIL_BOTTOM} context={{ playlist }} />
 
-			{/* Edit Modal */}
-			<Modal
+			<PlaylistFormModal
 				isOpen={showEdit}
 				onClose={() => setShowEdit(false)}
 				title="Edit Playlist"
-				size="md"
-			>
-				<form
-					onSubmit={handleSaveEdit}
-					class={styles.editForm}
-					style={{ minWidth: '372px' }}
-				>
-					<div class={styles.formField}>
-						<label class={styles.formLabel}>Name</label>
-						<input
-							type="text"
-							value={editName}
-							onInput={(e) => setEditName((e.target as HTMLInputElement).value)}
-							placeholder="Playlist name"
-							class={styles.formInput}
-							autoFocus
-							required
-						/>
-					</div>
-					<div class={styles.formField}>
-						<label class={styles.formLabel}>Description</label>
-						<textarea
-							value={editDescription}
-							onInput={(e) =>
-								setEditDescription((e.target as HTMLTextAreaElement).value)
-							}
-							placeholder="Optional description"
-							rows={3}
-							class={styles.formTextarea}
-						/>
-					</div>
-					<div class={styles.publicRow}>
-						<div class={styles.publicInfo}>
-							<span class={styles.formLabel}>Public View</span>
-							<span class={styles.publicHint}>Members can view it.</span>
-						</div>
-						<label
-							class={`${styles.toggle} ${editPublicEdit ? styles.toggleLocked : ''}`}
-							title={editPublicEdit ? 'Public Edit implies Public View' : undefined}
-						>
-							<input
-								type="checkbox"
-								checked={editPublic || editPublicEdit}
-								disabled={editPublicEdit}
-								onChange={(e) =>
-									setEditPublic((e.target as HTMLInputElement).checked)
-								}
-							/>
-							<span class={styles.toggleTrack} />
-						</label>
-					</div>
-					<div class={styles.publicRow}>
-						<div class={styles.publicInfo}>
-							<span class={styles.formLabel}>Public Edit</span>
-							<span class={styles.publicHint}>
-								Members can add and remove their own movies.
-							</span>
-						</div>
-						<label class={styles.toggle}>
-							<input
-								type="checkbox"
-								checked={editPublicEdit}
-								onChange={(e) => {
-									const on = (e.target as HTMLInputElement).checked;
-									setEditPublicEdit(on);
-									// Public Edit implies Public View.
-									if (on) setEditPublic(true);
-								}}
-							/>
-							<span class={styles.toggleTrack} />
-						</label>
-					</div>
-					<div class={styles.formActions}>
-						<Button variant="ghost" onClick={() => setShowEdit(false)}>
-							Cancel
-						</Button>
-						<Button type="submit" variant="primary" loading={isSaving}>
-							Save
-						</Button>
-					</div>
-				</form>
-			</Modal>
+				initial={playlist}
+				onSubmit={handleSaveEdit}
+			/>
 
 			{/* Delete Confirmation Modal */}
 			<Modal

@@ -9,6 +9,7 @@ import {
 	type Playlist,
 	playlistKindOf,
 } from '@/services/playlists.service';
+import { openNewPlaylist } from '@/state/newPlaylist.state';
 import { notifyError, notifySuccess, shouldNotifyPlaylist } from '@/state/notifications.state';
 import {
 	addEntityToPlaylist,
@@ -18,6 +19,9 @@ import {
 	playlists as playlistsSignal,
 	removeEntityFromPlaylist,
 } from '@/state/playlists.state';
+
+/** Select value for the "New Playlist…" option. */
+const NEW_PLAYLIST = '__new__';
 
 export interface EntityPlaylistsProps {
 	/** The item (movie / track / album / artist). Not `ref` — Preact reserves it. */
@@ -91,6 +95,17 @@ export function EntityPlaylists({
 
 	const handleAdd = async (playlistId: string) => {
 		if (!playlistId) return;
+		if (playlistId === NEW_PLAYLIST) {
+			const created = await openNewPlaylist({ entity, remoteInfo, kind });
+			if (created) {
+				setMemberPlaylists((prev) =>
+					prev.some((p) => p.id === created.id)
+						? prev
+						: [...prev, { id: created.id, name: created.name }],
+				);
+			}
+			return;
+		}
 		const playlist = allPlaylists.find((p) => p.id === playlistId);
 		try {
 			if (entity.type === 'movie' && remoteInfo) {
@@ -123,19 +138,21 @@ export function EntityPlaylists({
 		<div class={styles.playlistsSection}>
 			{!hideTitle && <h2 class={styles.sectionTitle}>Playlists</h2>}
 
-			{ofKind.length === 0 ? (
-				<span class={styles.noPlaylists}>No playlists yet</span>
-			) : (
-				<Select
-					value=""
-					onChange={handleAdd}
-					disabled={availablePlaylists.length === 0}
-					placeholder={
-						availablePlaylists.length === 0 ? 'In all playlists' : 'Add to playlist…'
-					}
-					options={availablePlaylists.map((p) => ({ value: p.id, label: p.name }))}
-				/>
-			)}
+			<Select
+				value=""
+				onChange={handleAdd}
+				placeholder={
+					ofKind.length === 0
+						? 'No playlists yet'
+						: availablePlaylists.length === 0
+							? 'In all playlists'
+							: 'Add to playlist…'
+				}
+				options={[
+					...availablePlaylists.map((p) => ({ value: p.id, label: p.name })),
+					{ value: NEW_PLAYLIST, label: 'New Playlist…' },
+				]}
+			/>
 
 			{memberPlaylists.length > 0 && (
 				<div class={styles.playlistList}>

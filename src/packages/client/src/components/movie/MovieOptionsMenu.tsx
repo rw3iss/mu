@@ -14,6 +14,7 @@ import { sharedSessionService } from '@/services/shared-session.service';
 import { currentUser } from '@/state/auth.state';
 import { playMovie } from '@/state/globalPlayer.state';
 import type { Movie } from '@/state/library.state';
+import { openNewPlaylist } from '@/state/newPlaylist.state';
 import {
 	notifyError,
 	notifyInfo,
@@ -396,6 +397,17 @@ export function MovieOptionsMenu({
 		[movie.id, pendingPlaylistId, playlistsMembership],
 	);
 
+	// "New Playlist…" — the modal lives at the app root (this menu closes).
+	const handleNewPlaylist = useCallback(
+		(e: Event) => {
+			e.stopPropagation();
+			setPlaylistFlyoutOpen(false);
+			setOpen(false);
+			void openNewPlaylist({ entity: { type: 'movie', id: movie.id }, kind: 'video' });
+		},
+		[movie.id, setOpen],
+	);
+
 	// ── Watchlist toggle ───────────────────────────────────────────────
 
 	const handleWatchlistToggle = useCallback(
@@ -605,6 +617,17 @@ export function MovieOptionsMenu({
 											}
 											return (
 												<>
+													<button
+														class={`${styles.menuItem} ${styles.flyoutItem}`}
+														onClick={handleNewPlaylist}
+													>
+														<span class={styles.menuIcon}>
+															<Icon name="plus" />
+														</span>
+														<span class={styles.submenuLabel}>
+															New Playlist…
+														</span>
+													</button>
 													{playlistsListing.length === 0 ? (
 														<div class={styles.submenuEmpty}>
 															No playlists yet

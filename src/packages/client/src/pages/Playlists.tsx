@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { route } from 'preact-router';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/common/Icon';
-import { Modal } from '@/components/common/Modal';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import {
+	PlaylistFormModal,
+	type PlaylistFormValues,
+} from '@/components/playlists/PlaylistFormModal';
 import { useUiSetting } from '@/hooks/useUiSetting';
 import { PluginSlot } from '@/plugins/PluginSlot';
 import { UI } from '@/plugins/ui-slots';
@@ -234,10 +237,6 @@ export function Playlists(_props: PlaylistsProps) {
 	const [allPlaylists, setPlaylists] = useState<Playlist[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [showCreate, setShowCreate] = useState(false);
-	const [newName, setNewName] = useState('');
-	const [newDescription, setNewDescription] = useState('');
-	const [newPublic, setNewPublic] = useState(false);
-	const [newPublicEdit, setNewPublicEdit] = useState(false);
 	const [sortBy, setSortBy] = useUiSetting<PlaylistSortBy>('playlists_sort', 'updated');
 	const [sortOrder, setSortOrder] = useUiSetting<PlaylistSortOrder>(
 		'playlists_sort_order',
@@ -286,31 +285,19 @@ export function Playlists(_props: PlaylistsProps) {
 	}, [sortOrder]);
 
 	const handleCreate = useCallback(
-		async (e: Event) => {
-			e.preventDefault();
-			if (!newName.trim()) return;
-
+		async (values: PlaylistFormValues) => {
 			try {
-				await api.post('/playlists', {
-					name: newName.trim(),
-					description: newDescription.trim(),
-					isPublic: newPublic || newPublicEdit,
-					publicEdit: newPublicEdit,
-					kind,
-				});
-				invalidatePlaylists();
-				notifySuccess('Playlist created');
-				setShowCreate(false);
-				setNewName('');
-				setNewDescription('');
-				setNewPublic(false);
-				setNewPublicEdit(false);
-				loadPlaylists(sortBy, sortOrder);
-			} catch {
+				await api.post('/playlists', { ...values, kind });
+			} catch (err) {
 				notifyError('Failed to create playlist');
+				throw err;
 			}
+			invalidatePlaylists();
+			notifySuccess('Playlist created');
+			setShowCreate(false);
+			loadPlaylists(sortBy, sortOrder);
 		},
-		[newName, newDescription, newPublic, newPublicEdit, kind],
+		[kind, sortBy, sortOrder],
 	);
 
 	const renderRow = (playlist: Playlist, showOwner = false) => (
@@ -553,120 +540,13 @@ export function Playlists(_props: PlaylistsProps) {
 
 			<PluginSlot name={UI.PLAYLISTS_BOTTOM} context={{}} />
 
-			<Modal
+			<PlaylistFormModal
 				isOpen={showCreate}
 				onClose={() => setShowCreate(false)}
 				title="Create Playlist"
-				size="sm"
-			>
-				<form
-					onSubmit={handleCreate}
-					style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}
-				>
-					<div>
-						<label
-							style={{
-								display: 'block',
-								fontSize: 'var(--font-size-sm)',
-								marginBottom: 'var(--space-xs)',
-								color: 'var(--color-text-secondary)',
-							}}
-						>
-							Name
-						</label>
-						<input
-							type="text"
-							value={newName}
-							onInput={(e) => setNewName((e.target as HTMLInputElement).value)}
-							placeholder="Playlist name"
-							style={{
-								width: '100%',
-								padding: 'var(--space-sm) var(--space-md)',
-								background: 'var(--color-bg-elevated)',
-								border: '1px solid var(--color-border)',
-								borderRadius: 'var(--radius-md)',
-								color: 'var(--color-text-primary)',
-								fontSize: 'var(--font-size-md)',
-							}}
-							autoFocus
-							required
-						/>
-					</div>
-					<div>
-						<label
-							style={{
-								display: 'block',
-								fontSize: 'var(--font-size-sm)',
-								marginBottom: 'var(--space-xs)',
-								color: 'var(--color-text-secondary)',
-							}}
-						>
-							Description
-						</label>
-						<textarea
-							value={newDescription}
-							onInput={(e) =>
-								setNewDescription((e.target as HTMLTextAreaElement).value)
-							}
-							placeholder="Optional description"
-							rows={3}
-							style={{
-								width: '100%',
-								padding: 'var(--space-sm) var(--space-md)',
-								background: 'var(--color-bg-elevated)',
-								border: '1px solid var(--color-border)',
-								borderRadius: 'var(--radius-md)',
-								color: 'var(--color-text-primary)',
-								fontSize: 'var(--font-size-md)',
-								resize: 'vertical',
-							}}
-						/>
-					</div>
-					<div class={styles.publicRow}>
-						<div class={styles.publicInfo}>
-							<span class={styles.publicLabel}>Public View</span>
-							<span class={styles.publicHint}>Members can view it.</span>
-						</div>
-						<label
-							class={`${styles.toggle} ${newPublicEdit ? styles.toggleLocked : ''}`}
-							title={newPublicEdit ? 'Public Edit implies Public View' : undefined}
-						>
-							<input
-								type="checkbox"
-								checked={newPublic || newPublicEdit}
-								disabled={newPublicEdit}
-								onChange={(e) =>
-									setNewPublic((e.target as HTMLInputElement).checked)
-								}
-							/>
-							<span class={styles.toggleTrack} />
-						</label>
-					</div>
-					<div class={styles.publicRow}>
-						<div class={styles.publicInfo}>
-							<span class={styles.publicLabel}>Public Edit</span>
-							<span class={styles.publicHint}>
-								Members can add and remove their own movies.
-							</span>
-						</div>
-						<label class={styles.toggle}>
-							<input
-								type="checkbox"
-								checked={newPublicEdit}
-								onChange={(e) => {
-									const on = (e.target as HTMLInputElement).checked;
-									setNewPublicEdit(on);
-									if (on) setNewPublic(true);
-								}}
-							/>
-							<span class={styles.toggleTrack} />
-						</label>
-					</div>
-					<Button type="submit" variant="primary" fullWidth>
-						Create
-					</Button>
-				</form>
-			</Modal>
+				submitLabel="Create"
+				onSubmit={handleCreate}
+			/>
 		</div>
 	);
 }
