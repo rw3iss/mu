@@ -156,16 +156,6 @@ const navItems: NavItem[] = [
 		),
 	},
 	{
-		label: 'Help',
-		path: '/help',
-		icon: (
-			<Icon2
-				d1="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"
-				d2="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"
-			/>
-		),
-	},
-	{
 		label: 'Settings',
 		path: '/settings',
 		icon: (
@@ -191,6 +181,16 @@ const navItems: NavItem[] = [
 			<Icon d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z" />
 		),
 		action: openFeedbackModal,
+	},
+	{
+		label: 'Help',
+		path: '/help',
+		icon: (
+			<Icon2
+				d1="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"
+				d2="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"
+			/>
+		),
 	},
 ];
 
