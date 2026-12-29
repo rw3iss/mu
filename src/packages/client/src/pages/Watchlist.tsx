@@ -39,6 +39,15 @@ export function Watchlist(_props: WatchlistProps) {
 							movieThumbnailUrl: string;
 							movieOverview: string;
 							movieRuntimeMinutes: number;
+							imdbRating: number | null;
+							imdbVotes: number | null;
+							tmdbRating: number | null;
+							tmdbVotes: number | null;
+							rtRating: number | null;
+							metacriticRating: number | null;
+							muRating: number | null;
+							muRatingCount: number | null;
+							userRating: number | null;
 						}>
 					>('/watchlist');
 				// Map watchlist entries to Movie shape for MovieGrid
@@ -53,7 +62,16 @@ export function Watchlist(_props: WatchlistProps) {
 						runtime: entry.movieRuntimeMinutes ?? 0,
 						genres: [],
 						cast: [],
-						rating: 0,
+						rating: entry.userRating ?? 0,
+						// Card score chips (filtered by the user's rating toggles).
+						imdbRating: entry.imdbRating ?? undefined,
+						imdbVotes: entry.imdbVotes ?? undefined,
+						tmdbRating: entry.tmdbRating ?? undefined,
+						tmdbVotes: entry.tmdbVotes ?? undefined,
+						rtRating: entry.rtRating ?? undefined,
+						metacriticRating: entry.metacriticRating ?? undefined,
+						muRating: entry.muRating,
+						muRatingCount: entry.muRatingCount ?? 0,
 						addedAt: entry.addedAt ?? '',
 						inWatchlist: true,
 					})),

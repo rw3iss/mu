@@ -2,7 +2,13 @@ import { nowISO } from '@mu/shared';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { entityWatchlist, movies } from '../database/schema/index.js';
+import {
+	entityRatings,
+	entityWatchlist,
+	imdbRatings,
+	movieMetadata,
+	movies,
+} from '../database/schema/index.js';
 
 const isMovie = eq(entityWatchlist.entityType, 'movie');
 
@@ -81,7 +87,7 @@ export class WatchlistService {
 	}
 
 	getWatchlist(userId: string) {
-		return this.database.db
+		const rows = this.database.db
 			.select({
 				id: entityWatchlist.id,
 				movieId: entityWatchlist.entityId,
@@ -93,11 +99,40 @@ export class WatchlistService {
 				movieThumbnailUrl: movies.thumbnailUrl,
 				movieOverview: movies.overview,
 				movieRuntimeMinutes: movies.runtimeMinutes,
+				// Scores for the card's rating chips (same sources as the library list).
+				metaImdbRating: movieMetadata.imdbRating,
+				metaImdbVotes: movieMetadata.imdbVotes,
+				datasetImdbRating: imdbRatings.averageRating,
+				datasetImdbVotes: imdbRatings.numVotes,
+				tmdbRating: movieMetadata.tmdbRating,
+				tmdbVotes: movieMetadata.tmdbVotes,
+				rtRating: movieMetadata.rottenTomatoesScore,
+				metacriticRating: movieMetadata.metacriticScore,
+				muRating: movies.muRating,
+				muRatingCount: movies.muRatingCount,
+				userRating: entityRatings.rating,
 			})
 			.from(entityWatchlist)
 			.innerJoin(movies, and(isMovie, eq(entityWatchlist.entityId, movies.id)))
+			.leftJoin(movieMetadata, eq(movieMetadata.movieId, movies.id))
+			.leftJoin(imdbRatings, eq(imdbRatings.tconst, movies.imdbId))
+			.leftJoin(
+				entityRatings,
+				and(
+					eq(entityRatings.entityType, 'movie'),
+					eq(entityRatings.entityId, movies.id),
+					eq(entityRatings.userId, userId),
+				),
+			)
 			.where(eq(entityWatchlist.userId, userId))
 			.orderBy(entityWatchlist.addedAt)
 			.all();
+		return rows.map(
+			({ metaImdbRating, metaImdbVotes, datasetImdbRating, datasetImdbVotes, ...r }) => ({
+				...r,
+				imdbRating: metaImdbRating ?? datasetImdbRating ?? null,
+				imdbVotes: metaImdbVotes ?? datasetImdbVotes ?? null,
+			}),
+		);
 	}
 }
