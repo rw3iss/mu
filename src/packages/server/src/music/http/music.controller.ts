@@ -14,6 +14,7 @@ import {
 	Res,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { ApiScope } from '../../common/decorators/api-scope.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { RequireAction } from '../../common/decorators/require-action.decorator.js';
 import { RequireFeature } from '../../features/require-feature.decorator.js';
@@ -164,6 +165,7 @@ export class MusicController {
 	}
 
 	@RequireAction('view:library')
+	@ApiScope('stream')
 	@Get('stream/:trackId/start')
 	start(
 		@Param('trackId') trackId: string,
@@ -174,6 +176,7 @@ export class MusicController {
 	}
 
 	@RequireAction('view:library')
+	@ApiScope('stream')
 	@Post('stream/:sessionId/progress')
 	progress(
 		@Param('sessionId') sessionId: string,
@@ -191,6 +194,7 @@ export class MusicController {
 
 	/** Bytes for a track: the original, or a cached transcode (built on first request). */
 	@RequireAction('view:library')
+	@ApiScope('stream')
 	@Get('files/:trackFileId')
 	async file(
 		@Param('trackFileId') trackFileId: string,
@@ -207,6 +211,7 @@ export class MusicController {
 	}
 
 	@RequireAction('view:library')
+	@ApiScope('stream')
 	@Get('waveform/:trackFileId')
 	waveform(@Param('trackFileId') trackFileId: string) {
 		return this.stream.waveform(trackFileId);

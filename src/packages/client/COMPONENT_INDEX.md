@@ -26,6 +26,8 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | `pages/Profile/ProfilePage.tsx` | Social profile — `/profile` (edit) + `/profile/:username` (read) | The profile route |
 | `pages/Members/MembersPage.tsx` | Members directory (gated by the system setting) | The `/members` route |
 | `components/playlists/PlaylistFormModal.tsx` | Playlist details form modal (name, description, Public View/Edit) | Creating or editing any playlist |
+| `components/developer/ScopePicker.tsx` | API-scope checkboxes + presets (`ScopePicker`), compact `ScopeChips` | Anything that grants/limits API scopes (tokens, apps, /link) |
+| `pages/help/HelpPage.tsx` | Renders server Markdown help docs; `##` sections collapsible for long refs | New help pages = just add `docs/help/<slug>.md` |
 | `components/movie/MemberRatingsModal.tsx` | Mu member ratings for a movie: average + 1–10 spread, scrollable list (name, rating, date; latest first) | Showing who rated an entity |
 | `components/playlists/NewPlaylistModal.tsx` | App-root host for `openNewPlaylist()` — creates the playlist, then adds the item | "New Playlist…" options in item menus |
 
@@ -35,6 +37,7 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 |---|---|---|
 | `services/profile.service.ts` | Profile + Members + system-config API (`getMine`, `getByUsername`, `updateMine`, `getSystemConfig`, `setSystemConfig`, `listMembers`) | All profile/members data |
 | `state/system.state.ts` | `showUsersInfo` signal + `loadSystemConfig()` / `setShowUsersInfoLocal()` | Reacting to the admin "Show Users Info" switch |
+| `services/developer.service.ts` | Tokens, connected apps, device pairing, admin app registry/policy, help docs | Any API-access or help UI |
 | `state/ratingDisplay.state.ts` | `shownRatings` (user toggles ∧ admin external switch), `loadRatingDisplay()`, `saveRatingPrefs()` | Gating any rating badge/chip by provider (`mu`/`imdb`/`tmdb`/`rt`/`mc`) |
 | `state/newPlaylist.state.ts` | `openNewPlaylist({entity, kind})` → Promise of the created playlist (or null) | Adding a "New Playlist…" action anywhere |
 | `utils/time-format.ts` | `clockFromSeconds()` (m:ss / h:mm:ss), `relativeTime()` | Durations, positions, "watched X ago" |

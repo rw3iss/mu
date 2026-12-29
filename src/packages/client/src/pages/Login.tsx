@@ -20,7 +20,7 @@ export function Login(_props: LoginProps) {
 	// post-render side effect — calling route() during render doesn't reliably
 	// navigate and left a blank page (the `return null` below with no nav).
 	useEffect(() => {
-		if (isAuthenticated.value) route('/', true);
+		if (isAuthenticated.value) route(takeReturnTo(), true);
 	}, [isAuthenticated.value]);
 
 	// Decides whether to offer the register button (public endpoint).
@@ -44,7 +44,7 @@ export function Login(_props: LoginProps) {
 
 			try {
 				await login(username.trim(), password);
-				route('/');
+				route(takeReturnTo());
 			} catch (err) {
 				const message = err instanceof Error ? err.message : 'Login failed';
 				setError(message);
@@ -123,4 +123,11 @@ export function Login(_props: LoginProps) {
 			</div>
 		</div>
 	);
+}
+
+/** Where to go after sign-in: a saved pairing link, else the dashboard. */
+function takeReturnTo(): string {
+	const to = sessionStorage.getItem('mu_return_to');
+	sessionStorage.removeItem('mu_return_to');
+	return to?.startsWith('/link') ? to : '/';
 }

@@ -2,11 +2,13 @@ import { readFile, stat } from 'node:fs/promises';
 import { Controller, Get, NotFoundException, Param, Res } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { FastifyReply } from 'fastify';
+import { ApiScope } from '../../common/decorators/api-scope.decorator.js';
 import { RequireAction } from '../../common/decorators/require-action.decorator.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { movieFiles, streamSessions } from '../../database/schema/index.js';
 import { SubtitleService } from './subtitle.service.js';
 
+@ApiScope('stream')
 @Controller('stream')
 export class SubtitleController {
 	constructor(

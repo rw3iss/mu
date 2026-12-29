@@ -123,6 +123,13 @@ Off by default. Turn it on during install, on the Setup page, or in **Settings �
 - **Sandboxed service.** `pnpm service install` (or `pnpm service harden`) adds a systemd drop-in: no privilege gain (NoNewPrivileges, no setuid), private `/tmp`, read-only kernel tunables/cgroups, native syscalls only. Devices are left alone so NVENC keeps working.
 - **Keep ffmpeg updated** (Fedora: RPM Fusion via `dnf upgrade`) — decoder bugs are the realistic risk with untrusted media. A virus scanner adds little for media files; consider ClamAV only for uploads from people you don't trust.
 
+### API & Third-party Apps
+- **Scoped API tokens** -- members make personal tokens (`mu_pat_…`) in Settings → Developer, limited to scopes (`library:read`, `stream`, `user:read`, `user:write`, `media:write`, `admin`) and never more than their role.
+- **Registered apps + device pairing** -- admins register official/shared apps; members connect them on a TV by entering a code at `/link` (OAuth device-flow style). Connected apps can be revoked per member or per app.
+- **Header-less playback** -- stream starts made with a token return short-lived, movie-scoped media URLs (HLS segments included), so Roku/TV players need no custom headers.
+- **In-app docs** -- `/help/developers` (guide) and `/help/api` (reference), also served as Markdown/HTML at `/api/v1/help/:slug?format=md|html`.
+- Password login still works as a fallback (full role rights); login, registration and pairing are rate-limited.
+
 ### Administration
 - **Admin dashboard** -- server stats, user management, media sources, log viewer, cache management
 - **Bulk movie operations** -- multi-select cards (Edit toggle in Library and Search), bulk re-scan, refresh metadata, clear metadata, hide/unhide, mark watched/unwatched, remove from library, delete from disk; per-movie failures are isolated so one bad row doesn't kill the batch

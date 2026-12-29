@@ -100,6 +100,39 @@ const [autoplay, setAutoplay] = useSetting('playback.autoplay', true);
 Writes go through `setMine(key, value)` which optimistically updates the
 signal and persists via `PUT /settings/me/:key`.
 
+## API tokens and scopes
+
+Third-party clients authenticate with **API tokens** instead of (or as well
+as) a password login. Full guide: `docs/help/developers.md` (in-app at
+`/help/developers`); reference: `docs/help/api.md`.
+
+| Credential | `request.user` | Rights |
+|---|---|---|
+| Password login JWT (cookie / Bearer / `?token=`) | JWT payload `{ sub, role }` | Full role |
+| Personal token `mu_pat_…` (Bearer only) | `ApiPrincipal { sub, role, scopes, tokenId, auth: 'token' }` | Role ∩ scopes |
+| App token `mu_app_…` (device pairing, Bearer only) | `ApiPrincipal { …, appId, auth: 'app' }` | Role ∩ app's allowed scopes ∩ approved scopes |
+| Media token (JWT `type: 'media'`, `?token=`) | The parent token's principal, scopes `['stream']` | One movie's `/api/v1/stream/*` routes, 6 h |
+| Share token (`X-Share-Token` / `?shareToken=`) | `{ role: 'share', shareMovieId }` | Read-only, one movie |
+
+Scopes (`@mu/shared` `API_SCOPES`): `library:read`, `stream`, `user:read`,
+`user:write`, `media:write`, `admin` (personal tokens only). The scope a route
+needs is derived by `requiredScope()` from its `@RequireAction` (or
+`@Roles('admin')`) + HTTP method; `@ApiScope('stream')` overrides it for
+playback routes (stream/subtitle controllers, music stream/files/waveform) but
+can never lower an admin or media-edit requirement. `RequireActionGuard`
+checks the scope first (403 `insufficient_scope`), then the role as before.
+
+Effective scopes are recomputed from the user's **current** role on every
+lookup (`ApiTokenVerifier`, 60 s cache, busted on any token/app/policy change),
+so a demotion or disable applies within a minute. Secrets are stored as
+SHA-256 hashes; an API token in a URL is rejected (401). Token CRUD needs a
+password session. Media tokens and share tokens share `MovieScopeResolver`
+(route-prefix allowlist + "the route addresses this movie" check).
+
+Admin policy (`developer` setting, Settings → Developer): `allowPersonalTokens`,
+`allowApps`, `maxTokenDays`. Login (10/min/IP), registration and device-pairing
+endpoints are rate-limited (`RateLimiterService`, 429).
+
 ## localBypass — setup-only
 
 `auth.localBypass` (default `true`) lets a localhost request through

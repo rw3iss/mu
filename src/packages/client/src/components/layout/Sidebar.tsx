@@ -156,6 +156,16 @@ const navItems: NavItem[] = [
 		),
 	},
 	{
+		label: 'Help',
+		path: '/help',
+		icon: (
+			<Icon2
+				d1="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"
+				d2="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"
+			/>
+		),
+	},
+	{
 		label: 'Settings',
 		path: '/settings',
 		icon: (

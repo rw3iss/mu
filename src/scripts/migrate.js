@@ -511,6 +511,51 @@ const alters = [
 	`CREATE INDEX IF NOT EXISTS shared_session_members_user_idx ON shared_session_members(user_id)`,
 	`CREATE INDEX IF NOT EXISTS shared_session_messages_session_idx ON shared_session_messages(session_id)`,
 	`CREATE INDEX IF NOT EXISTS comment_reactions_comment_idx ON comment_reactions(comment_id)`,
+	// API access: scoped tokens (personal + app), registered apps, device pairing.
+	// Replaces the never-used api_keys table.
+	'DROP TABLE IF EXISTS api_keys',
+	`CREATE TABLE IF NOT EXISTS api_apps (
+		id TEXT PRIMARY KEY,
+		client_id TEXT NOT NULL UNIQUE,
+		name TEXT NOT NULL,
+		description TEXT,
+		homepage_url TEXT,
+		icon_url TEXT,
+		allowed_scopes TEXT NOT NULL DEFAULT '[]',
+		official INTEGER NOT NULL DEFAULT 0,
+		enabled INTEGER NOT NULL DEFAULT 1,
+		created_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+		created_at TEXT NOT NULL
+	)`,
+	`CREATE TABLE IF NOT EXISTS api_tokens (
+		id TEXT PRIMARY KEY,
+		user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		app_id TEXT REFERENCES api_apps(id) ON DELETE CASCADE,
+		name TEXT NOT NULL,
+		prefix TEXT NOT NULL,
+		key_hash TEXT NOT NULL UNIQUE,
+		scopes TEXT NOT NULL DEFAULT '[]',
+		created_at TEXT NOT NULL,
+		last_used_at TEXT,
+		last_used_ip TEXT,
+		expires_at TEXT,
+		revoked_at TEXT
+	)`,
+	`CREATE INDEX IF NOT EXISTS api_tokens_user_idx ON api_tokens(user_id)`,
+	`CREATE TABLE IF NOT EXISTS device_codes (
+		id TEXT PRIMARY KEY,
+		device_code_hash TEXT NOT NULL UNIQUE,
+		user_code TEXT NOT NULL UNIQUE,
+		app_id TEXT NOT NULL REFERENCES api_apps(id) ON DELETE CASCADE,
+		scopes TEXT NOT NULL DEFAULT '[]',
+		device_name TEXT,
+		status TEXT NOT NULL DEFAULT 'pending',
+		user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+		token_id TEXT,
+		last_polled_at TEXT,
+		expires_at TEXT NOT NULL,
+		created_at TEXT NOT NULL
+	)`,
 	'ALTER TABLE stream_sessions ADD COLUMN ip_address TEXT',
 	// Social profile fields (Members + profile pages).
 	'ALTER TABLE users ADD COLUMN description TEXT',

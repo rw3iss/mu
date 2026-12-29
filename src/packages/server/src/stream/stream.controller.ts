@@ -14,6 +14,13 @@ import {
 } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { FastifyReply, FastifyRequest } from 'fastify';
+import {
+	isApiPrincipal,
+	MediaTokenIssuer,
+	propagateUrlCredential,
+	withTokenParam,
+} from '../common/api-access/index.js';
+import { ApiScope } from '../common/decorators/api-scope.decorator.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { RequireAction } from '../common/decorators/require-action.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
@@ -30,6 +37,9 @@ import { HlsGeneratorService } from './transcoder/hls-generator.service.js';
 import { TranscodeDebuggerService } from './transcoder/transcode-debugger.service.js';
 import { TranscoderService } from './transcoder/transcoder.service.js';
 
+// API tokens need the `stream` scope for every playback route here (admin/
+// media-edit routes still need their own scopes — see requiredScope).
+@ApiScope('stream')
 @Controller('stream')
 export class StreamController {
 	private readonly logger = new Logger(StreamController.name);
@@ -46,6 +56,7 @@ export class StreamController {
 		private readonly mediaCache: MediaCacheService,
 		private readonly memoryCache: MemoryCacheService,
 		private readonly playDefaults: PlayDefaultsService,
+		private readonly mediaTokens: MediaTokenIssuer,
 	) {}
 
 	/** Admin: in-RAM file cache status + system memory (for Settings → Encoding). */
@@ -92,7 +103,7 @@ export class StreamController {
 		const forwardedFor = req.headers?.['x-forwarded-for'] as string | undefined;
 		const ipAddress =
 			(forwardedFor ? forwardedFor.split(',')[0]?.trim() : undefined) ?? req.ip ?? undefined;
-		return this.streamService.startStream(movieId, user.sub ?? user.id, {
+		const result = await this.streamService.startStream(movieId, user.sub ?? user.id, {
 			quality,
 			audioTrack: audioTrack ? parseInt(audioTrack, 10) : undefined,
 			subtitleTrack: subtitleTrack ? parseInt(subtitleTrack, 10) : undefined,
@@ -101,6 +112,22 @@ export class StreamController {
 			clientAv1: av1 != null && /^(0|8|10)$/.test(av1) ? Number(av1) : undefined,
 			noDirect: direct === '0',
 		});
+		// API-token callers get a short-lived, movie-scoped media token baked
+		// into every URL, so header-less players work and the long-lived
+		// token never lands in a URL.
+		if (isApiPrincipal(user) && !user.mediaMovieId) {
+			const mediaToken = this.mediaTokens.sign(req.server, user, movieId);
+			return {
+				...result,
+				mediaToken,
+				streamUrl: withTokenParam(result.streamUrl, mediaToken),
+				subtitles: result.subtitles.map((t) => ({
+					...t,
+					url: withTokenParam(t.url, mediaToken),
+				})),
+			};
+		}
+		return result;
 	}
 
 	/**
@@ -154,8 +181,16 @@ export class StreamController {
 	 */
 	@RequireAction('view:library')
 	@Get(':sessionId/manifest.m3u8')
-	async getManifest(@Param('sessionId') sessionId: string, @Res() reply: FastifyReply) {
+	async getManifest(
+		@Param('sessionId') sessionId: string,
+		@Req() req: any,
+		@Res() reply: FastifyReply,
+	) {
 		const requestStart = Date.now();
+		// Header-less players (native HLS, Roku, share links) fetch segments
+		// from the manifest's URIs, so carry the caller's URL credential on.
+		const propagate = (body: string | Buffer) =>
+			propagateUrlCredential(String(body), req.query);
 
 		const failed = this.failedSessionReply(sessionId, reply);
 		if (failed) return failed;
@@ -171,7 +206,7 @@ export class StreamController {
 				return reply
 					.header('Content-Type', 'application/vnd.apple.mpegurl')
 					.header('Cache-Control', 'no-cache')
-					.send(Buffer.from(virtualManifest));
+					.send(Buffer.from(propagate(virtualManifest)));
 			}
 		}
 
@@ -190,7 +225,7 @@ export class StreamController {
 		return reply
 			.header('Content-Type', 'application/vnd.apple.mpegurl')
 			.header('Cache-Control', 'no-cache')
-			.send(manifest);
+			.send(propagate(manifest));
 	}
 
 	/**

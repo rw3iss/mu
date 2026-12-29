@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AdminModule } from './admin/admin.module.js';
+import { ApiAccessModule } from './api-access/api-access.module.js';
 import { AudioProfilesModule } from './audio-profiles/audio-profiles.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BookmarksModule } from './bookmarks/bookmarks.module.js';
@@ -22,6 +23,7 @@ import { FeedbackModule } from './feedback/feedback.module.js';
 import { FilesystemModule } from './filesystem/filesystem.module.js';
 import { GroupingModule } from './grouping/grouping.module.js';
 import { HealthModule } from './health/health.module.js';
+import { HelpModule } from './help/help.module.js';
 import { ImdbDatasetsModule } from './imdb-datasets/imdb-datasets.module.js';
 import { JobModule } from './jobs/job.module.js';
 import { LibraryModule } from './library/library.module.js';
@@ -59,6 +61,8 @@ import { UsersModule } from './users/users.module.js';
 		CommonModule,
 		CacheModule,
 		AuthModule,
+		ApiAccessModule,
+		HelpModule,
 		UsersModule,
 		EventsModule,
 		FeaturesModule,

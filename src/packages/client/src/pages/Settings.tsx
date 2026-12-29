@@ -69,6 +69,7 @@ import { Plugins } from './Plugins';
 import styles from './Settings.module.scss';
 import { About } from './settings/About';
 import { Connections } from './settings/Connections';
+import { Developer } from './settings/Developer';
 import { Matching } from './settings/Matching';
 import { MusicOfflineDownloads } from './settings/MusicOfflineDownloads';
 import { MusicPlaybackPrefs } from './settings/MusicPlaybackPrefs';
@@ -192,6 +193,7 @@ type SettingsTab =
 	| 'playback'
 	| 'library'
 	| 'notifications'
+	| 'developer'
 	| 'plugins'
 	| 'admin'
 	| 'users'
@@ -206,6 +208,7 @@ type SettingsTab =
 
 const VALID_TABS: SettingsTab[] = [
 	'general',
+	'developer',
 	'appearance',
 	'playback',
 	'library',
@@ -806,6 +809,7 @@ export function Settings(props: SettingsProps) {
 			{ id: 'playback', label: 'Playback' },
 			{ id: 'appearance', label: 'Appearance' },
 			{ id: 'notifications', label: 'Notifications' },
+			{ id: 'developer', label: 'Developer' },
 		],
 		...(isAdmin
 			? [
@@ -3689,6 +3693,7 @@ export function Settings(props: SettingsProps) {
 
 					{/* Notifications Tab */}
 					{activeTab === 'notifications' && <Notifications />}
+					{activeTab === 'developer' && <Developer />}
 
 					{/* Plugins Tab */}
 					{activeTab === 'plugins' && isAdmin && (

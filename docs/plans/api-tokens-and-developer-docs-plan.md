@@ -1,6 +1,6 @@
 # API Tokens, Third-Party Apps and Developer Docs — Plan
 
-> **STATUS 2026-12-29 — PROPOSED.** Design only; nothing implemented yet.
+> **STATUS 2026-12-29 — DONE.** All four phases implemented (tokens + scopes, media URLs, apps + pairing, help pages). Deviations: signed media URLs are short-lived JWTs (`type:'media'`, reusing the share-link movie-scope check) passed as `?token=` rather than a separate HMAC `?st=` param; help docs are Markdown files in `docs/help/` with a route-drift test instead of a typed registry in `@mu/shared`; music files have no media token (clients send the header — Roku `roHttpAgent`).
 
 ## 1. Where Mu is today
 

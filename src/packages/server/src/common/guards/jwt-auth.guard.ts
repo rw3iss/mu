@@ -9,15 +9,21 @@ import { Reflector } from '@nestjs/core';
 import { eq } from 'drizzle-orm';
 import { ConfigService } from '../../config/config.service.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { movieFiles, streamSessions, users } from '../../database/schema/index.js';
+import { users } from '../../database/schema/index.js';
 import {
 	ALLOWED_SHARE_ROUTE_PREFIXES,
-	extractRouteIdsFromRequest,
 	extractShareTokenFromRequest,
 } from '../../share-links/share-token.constants.js';
+import {
+	ALLOWED_MEDIA_ROUTE_PREFIXES,
+	type ApiPrincipal,
+	ApiTokenVerifier,
+	isApiTokenSecret,
+	isMediaTokenPayload,
+	MovieScopeResolver,
+} from '../api-access/index.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import { AuthCacheService } from '../permissions/auth-cache.service.js';
-import { SessionRegistryService } from '../session-registry.service.js';
 import { ShareTokenVerifier } from '../share-token.verifier.js';
 
 /** Synthetic user id attached to share-token requests */
@@ -38,8 +44,9 @@ export class JwtAuthGuard implements CanActivate {
 		private config: ConfigService,
 		private database: DatabaseService,
 		private shareVerifier: ShareTokenVerifier,
-		private sessionRegistry: SessionRegistryService,
 		private authCache: AuthCacheService,
+		private apiTokens: ApiTokenVerifier,
+		private movieScope: MovieScopeResolver,
 	) {}
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -60,18 +67,10 @@ export class JwtAuthGuard implements CanActivate {
 				throw new UnauthorizedException('Invalid or expired share token');
 			}
 
-			const url = (request.url || '') as string;
-			const urlPath = url.split('?')[0] ?? url;
-			const allowed = ALLOWED_SHARE_ROUTE_PREFIXES.some((prefix) =>
-				urlPath.startsWith(prefix),
-			);
-			if (!allowed) {
+			if (!this.movieScope.pathAllowed(request, ALLOWED_SHARE_ROUTE_PREFIXES)) {
 				throw new ForbiddenException('Share token not allowed for this endpoint');
 			}
-
-			const ids = extractRouteIdsFromRequest(request);
-			const resolvedMovieId = this.resolveMovieIdForShareScope(ids);
-			if (resolvedMovieId && resolvedMovieId !== payload.movieId) {
+			if (!this.movieScope.movieMatches(request, payload.movieId)) {
 				throw new ForbiddenException('Share token scope mismatch');
 			}
 
@@ -85,14 +84,25 @@ export class JwtAuthGuard implements CanActivate {
 			return true;
 		}
 
-		// 2. Normal JWT via Authorization header / cookie.
-		//    We hit the AuthCache first; on miss, verify and cache.
+		// 2. API tokens (mu_pat_… / mu_app_…) in the Authorization header:
+		//    opaque secrets resolved by hash to a scoped principal.
 		const rawToken = this.extractRawToken(request);
+		if (isApiTokenSecret(rawToken)) {
+			const principal = this.apiTokens.resolveSecret(rawToken);
+			if (!principal)
+				throw new UnauthorizedException('Invalid, expired or revoked API token');
+			request.user = principal;
+			this.apiTokens.touch(principal.tokenId, request.ip);
+			return true;
+		}
+
+		// 3. JWT (session or media token) via Authorization header / cookie.
+		//    We hit the AuthCache first; on miss, verify and cache.
 		if (rawToken) {
 			const cached = this.authCache.getToken(rawToken);
 			if (cached) {
 				request.user = cached;
-				this.assertNotDisabled(request);
+				this.applyJwtPolicy(request);
 				return true;
 			}
 		}
@@ -101,26 +111,35 @@ export class JwtAuthGuard implements CanActivate {
 			if (rawToken && request.user) {
 				this.authCache.setToken(rawToken, request.user);
 			}
-			this.assertNotDisabled(request);
+			this.applyJwtPolicy(request);
 			return true;
 		} catch (err) {
-			// A disabled account is a hard rejection — don't fall through to the
-			// other token paths (they'd resolve the same disabled user).
-			if (err instanceof UnauthorizedException) throw err;
+			// Policy rejections (disabled account, media-token scope) are hard —
+			// don't fall through to the other token paths.
+			if (err instanceof UnauthorizedException || err instanceof ForbiddenException)
+				throw err;
 			// JWT verify failed — try query token next
 		}
 
-		// 3. Query-string token (HLS.js, Safari native HLS, subtitle tracks).
+		// 3b. Query-string token (HLS.js, native HLS, subtitle tracks, media tokens).
 		const queryToken = (request.query as Record<string, string>)?.token;
 		if (queryToken) {
+			// Long-lived API tokens never go in URLs (they end up in logs);
+			// stream start gives token callers a short-lived media token instead.
+			if (isApiTokenSecret(queryToken)) {
+				throw new UnauthorizedException(
+					'API tokens must be sent in the Authorization header, not the URL',
+				);
+			}
 			try {
 				const decoded = request.server.jwt.verify(queryToken);
 				request.user = decoded;
 				this.authCache.setToken(queryToken, decoded);
-				this.assertNotDisabled(request);
+				this.applyJwtPolicy(request);
 				return true;
 			} catch (err) {
-				if (err instanceof UnauthorizedException) throw err;
+				if (err instanceof UnauthorizedException || err instanceof ForbiddenException)
+					throw err;
 				// Fall through to setup-bypass
 			}
 		}
@@ -136,6 +155,39 @@ export class JwtAuthGuard implements CanActivate {
 		}
 
 		throw new UnauthorizedException('Invalid or expired token');
+	}
+
+	/**
+	 * Post-verify policy for JWTs. A media token becomes the API principal it
+	 * was minted from (current role, `stream` only), limited to its movie's
+	 * stream routes; a share JWT is only valid via the share channel; a user
+	 * session is checked for an admin-disabled account.
+	 */
+	private applyJwtPolicy(request: any): void {
+		const payload = request.user;
+		if (isMediaTokenPayload(payload)) {
+			const base = this.apiTokens.resolveId(payload.tid);
+			if (!base || base.sub !== payload.sub || !base.scopes.includes('stream')) {
+				throw new UnauthorizedException('Media token is no longer valid');
+			}
+			if (!this.movieScope.pathAllowed(request, ALLOWED_MEDIA_ROUTE_PREFIXES)) {
+				throw new ForbiddenException('Media token not allowed for this endpoint');
+			}
+			if (!this.movieScope.movieMatches(request, payload.movieId)) {
+				throw new ForbiddenException('Media token scope mismatch');
+			}
+			const principal: ApiPrincipal = {
+				...base,
+				scopes: ['stream'],
+				mediaMovieId: payload.movieId,
+			};
+			request.user = principal;
+			return;
+		}
+		if (payload?.type === 'share') {
+			throw new UnauthorizedException('Share tokens must be sent as a share token');
+		}
+		this.assertNotDisabled(request);
 	}
 
 	/**
@@ -185,36 +237,5 @@ export class JwtAuthGuard implements CanActivate {
 	/** Called by AuthService.setup() once the first user exists. */
 	markSetupComplete(): void {
 		this.setupComplete = true;
-	}
-
-	private resolveMovieIdForShareScope(ids: {
-		movieId?: string;
-		sessionId?: string;
-		fileId?: string;
-	}): string | undefined {
-		if (ids.movieId) return ids.movieId;
-
-		if (ids.sessionId) {
-			const registered = this.sessionRegistry.get(ids.sessionId);
-			if (registered) return registered.movieId;
-			const session = this.database.db
-				.select({ movieId: streamSessions.movieId })
-				.from(streamSessions)
-				.where(eq(streamSessions.id, ids.sessionId))
-				.get();
-			if (session?.movieId) return session.movieId;
-			return '__unresolvable__';
-		}
-
-		if (ids.fileId) {
-			const file = this.database.db
-				.select({ movieId: movieFiles.movieId })
-				.from(movieFiles)
-				.where(eq(movieFiles.id, ids.fileId))
-				.get();
-			return file?.movieId ?? '__unresolvable__';
-		}
-
-		return undefined;
 	}
 }

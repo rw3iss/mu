@@ -13,8 +13,10 @@ import { Favorites } from '@/pages/Favorites';
 import { Feedback } from '@/pages/Feedback';
 import { GroupDetail } from '@/pages/GroupDetail';
 import { History } from '@/pages/History';
+import { HelpPage } from '@/pages/help/HelpPage';
 import { JobDetails } from '@/pages/JobDetails';
 import { Library } from '@/pages/Library';
+import { LinkDevice } from '@/pages/LinkDevice';
 import { Login } from '@/pages/Login';
 import { PublicListen } from '@/pages/listen/PublicListen';
 import { MembersPage } from '@/pages/Members/MembersPage';
@@ -148,6 +150,8 @@ function enforceAuth(url: string): boolean {
 	if (localBypass.value) return false;
 
 	if (!isAuthenticated.value && !['/login', '/setup', '/register'].includes(url)) {
+		// Pairing links (/link?code=…) come from another device — return there after sign-in.
+		if (url.startsWith('/link')) sessionStorage.setItem('mu_return_to', url);
 		route('/login', true);
 		return true;
 	}
@@ -172,6 +176,8 @@ function titleForPath(path: string): string {
 		members: 'Members',
 		profile: 'Profile',
 		settings: 'Settings',
+		help: 'Help',
+		link: 'Connect a device',
 		movie: 'Movie',
 		group: 'Group',
 		person: 'Person',
@@ -347,6 +353,9 @@ export function App() {
 						<Discover path="/discover" />
 						<Redirect path="/search" to="/library" preserveQuery />
 						<Settings path="/settings/:tab?" />
+						<HelpPage path="/help" />
+						<HelpPage path="/help/:slug" />
+						<LinkDevice path="/link" />
 						<Feedback path="/feedback" />
 						<Changelog path="/changelog" />
 						<Redirect path="/plugins" to="/settings/plugins" />

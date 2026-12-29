@@ -278,15 +278,6 @@ export class DatabaseService implements OnModuleDestroy {
         installed_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
-      CREATE TABLE IF NOT EXISTS api_keys (
-        id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        name TEXT NOT NULL,
-        key_hash TEXT NOT NULL,
-        last_used_at TEXT,
-        created_at TEXT NOT NULL,
-        expires_at TEXT
-      );
       CREATE TABLE IF NOT EXISTS devices (
         id TEXT PRIMARY KEY,
         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -444,6 +435,7 @@ export class DatabaseService implements OnModuleDestroy {
 						movie_id TEXT NOT NULL,
 						position INTEGER NOT NULL,
 						added_at TEXT NOT NULL,
+						added_by TEXT,
 						remote_title TEXT,
 						remote_poster_url TEXT,
 						remote_server_id TEXT

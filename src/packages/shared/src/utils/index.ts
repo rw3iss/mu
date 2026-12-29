@@ -93,3 +93,4 @@ export function slugifyPersonName(name: string): string {
 		.replace(/^-+|-+$/g, '')
 		.slice(0, 80);
 }
+export * from './markdown.js';

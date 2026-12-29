@@ -16,6 +16,7 @@ import { Public } from '../common/decorators/public.decorator.js';
 import { RequireAction } from '../common/decorators/require-action.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+import { clientIp, RateLimiterService } from '../common/rate-limit/rate-limiter.service.js';
 import { ConfigService } from '../config/config.service.js';
 import { FeatureFlagsService } from '../features/feature-flags.service.js';
 import { ImporterRegistry } from '../library/importers/importer-registry.js';
@@ -40,6 +41,7 @@ export class AuthController {
 		private readonly registration: RegistrationService,
 		private readonly features: FeatureFlagsService,
 		private readonly importers: ImporterRegistry,
+		private readonly limiter: RateLimiterService,
 	) {}
 
 	/**
@@ -116,6 +118,8 @@ export class AuthController {
 	@Public()
 	@UsePipes(new ZodValidationPipe(loginSchema))
 	async login(@Body() body: LoginDto, @Req() req: any, @Res({ passthrough: true }) reply: any) {
+		// Brute-force guard: 10 attempts / minute / IP.
+		this.limiter.hit(`login:${clientIp(req)}`, 10, 60_000);
 		const user = await this.authService.login(body.username, body.password);
 		const { accessToken } = await this.authService.generateTokens(user, req.server);
 
@@ -196,7 +200,8 @@ export class AuthController {
 	@Post('register')
 	@Public()
 	@UsePipes(new ZodValidationPipe(registerSchema))
-	async register(@Body() body: RegisterDto): Promise<RegistrationResult> {
+	async register(@Body() body: RegisterDto, @Req() req: any): Promise<RegistrationResult> {
+		this.limiter.hit(`register:${clientIp(req)}`, 5, 600_000);
 		return this.registration.register(body);
 	}
 

@@ -1,7 +1,9 @@
-import type { Action } from '@mu/shared';
+import { type Action, type ApiScope, requiredScope } from '@mu/shared';
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { API_SCOPE_KEY } from '../decorators/api-scope.decorator.js';
 import { REQUIRE_ACTION_KEY } from '../decorators/require-action.decorator.js';
+import { ROLES_KEY } from '../decorators/roles.decorator.js';
 import { PermissionsService } from '../permissions/permissions.service.js';
 
 /**
@@ -19,14 +21,42 @@ export class RequireActionGuard implements CanActivate {
 	) {}
 
 	canActivate(context: ExecutionContext): boolean {
-		const action = this.reflector.getAllAndOverride<Action | undefined>(REQUIRE_ACTION_KEY, [
-			context.getHandler(),
-			context.getClass(),
-		]);
-		if (!action) return true;
-
+		const targets = [context.getHandler(), context.getClass()];
+		const action = this.reflector.getAllAndOverride<Action | undefined>(
+			REQUIRE_ACTION_KEY,
+			targets,
+		);
 		const request = context.switchToHttp().getRequest();
 		const user = request.user;
+
+		// API-token callers: the route's scope must be among the token's
+		// effective scopes (role rights are still checked below). Applies to
+		// undecorated routes too, so a token can never reach more than its scopes.
+		if (user && Array.isArray(user.scopes)) {
+			const roles = this.reflector.getAllAndOverride<string[] | undefined>(
+				ROLES_KEY,
+				targets,
+			);
+			const required = requiredScope({
+				action,
+				adminRole: !!roles?.includes('admin'),
+				method: String(request.method ?? 'GET'),
+				override: this.reflector.getAllAndOverride<ApiScope | undefined>(
+					API_SCOPE_KEY,
+					targets,
+				),
+			});
+			if (!(user.scopes as ApiScope[]).includes(required)) {
+				throw new ForbiddenException({
+					statusCode: 403,
+					error: 'insufficient_scope',
+					required,
+					message: `This API token lacks the "${required}" scope`,
+				});
+			}
+		}
+
+		if (!action) return true;
 		if (!user) {
 			throw new ForbiddenException(`Missing permission: ${action}`);
 		}
