@@ -19,8 +19,18 @@ export interface RecordedSnippet {
 export const isRecordingSnippet = signal(false);
 /** Elapsed seconds of the in-progress recording. */
 export const snippetElapsed = signal(0);
-/** The finished clip, awaiting preview/download/discard (null = no dialog). */
+/** The last finished clip, kept until the user discards it (null = none). */
 export const recordedSnippet = signal<RecordedSnippet | null>(null);
+/** Whether the snippet dialog is showing ("Close for now" hides it, keeps the clip). */
+export const snippetDialogOpen = signal(false);
+/** Trim range the user set on the stored clip, so reopening keeps it. */
+export const snippetTrim = signal<{ start: number; end: number } | null>(null);
+/**
+ * The record button stays in the player toolbar (dimmed when idle) once the
+ * user starts a recording, until they pick "Hide Recording" in the player
+ * settings menu. Session-only.
+ */
+export const snippetToolEnabled = signal(false);
 
 /** Auto-stop ceiling so an in-memory Blob can't balloon unbounded. */
 const MAX_SECONDS = 5 * 60;
@@ -320,6 +330,9 @@ export function startSnippet(movieTitle?: string): void {
 			notifyError('Recording was empty.');
 			return;
 		}
+		const prev = recordedSnippet.value;
+		if (prev) URL.revokeObjectURL(prev.url);
+		snippetTrim.value = null;
 		recordedSnippet.value = {
 			url: URL.createObjectURL(blob),
 			blob,
@@ -327,11 +340,13 @@ export function startSnippet(movieTitle?: string): void {
 			durationSeconds,
 			movieTitle,
 		};
+		snippetDialogOpen.value = true;
 	};
 
 	startedAt = Date.now();
 	snippetElapsed.value = 0;
 	isRecordingSnippet.value = true;
+	snippetToolEnabled.value = true;
 	// No timeslice. Nothing consumes partial chunks (the elapsed counter is its
 	// own interval, and the blob is assembled in onstop), and a slice boundary
 	// forces a main-thread dataavailable + Blob allocation every second — the
@@ -387,11 +402,34 @@ function cleanup(): void {
 	isRecordingSnippet.value = false;
 }
 
-/** Close the preview dialog and free the Blob URL. */
+/** Cancel: close the dialog, delete the stored clip and free its Blob URL. */
 export function discardSnippet(): void {
 	const s = recordedSnippet.value;
 	if (s) URL.revokeObjectURL(s.url);
 	recordedSnippet.value = null;
+	snippetTrim.value = null;
+	snippetDialogOpen.value = false;
+}
+
+/** "Close for now": hide the dialog but keep the clip for later. */
+export function hideSnippetDialog(): void {
+	snippetDialogOpen.value = false;
+}
+
+/**
+ * Toolbar record button (idle): reopen the stored clip, or start a new
+ * recording when there is none.
+ */
+export function openOrStartSnippet(movieTitle?: string): void {
+	if (recordedSnippet.value) snippetDialogOpen.value = true;
+	else startSnippet(movieTitle);
+}
+
+/** "Hide Recording": remove the toolbar button and drop any stored clip. */
+export function disableSnippetTool(): void {
+	if (isRecordingSnippet.value) return; // the menu disables this while recording
+	discardSnippet();
+	snippetToolEnabled.value = false;
 }
 
 /** Sanitised base filename for a snippet (no extension). */

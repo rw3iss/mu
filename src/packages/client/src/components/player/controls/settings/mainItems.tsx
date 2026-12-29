@@ -5,7 +5,13 @@ import { globalMovie, globalMovieId } from '@/state/globalPlayer.state';
 import { notifyError } from '@/state/notifications.state';
 import { audioTrack, quality, subtitleTrack } from '@/state/player.state';
 import { activeSession } from '@/state/shared-session.state';
-import { isRecordingSnippet, snippetSupported, startSnippet } from '@/state/snippet-recorder.state';
+import {
+	disableSnippetTool,
+	isRecordingSnippet,
+	snippetSupported,
+	snippetToolEnabled,
+	startSnippet,
+} from '@/state/snippet-recorder.state';
 import styles from '../../PlayerControls.module.scss';
 import { openInviteModal } from '../../session/session-ui.state';
 import type { SettingsMenuApi } from './types';
@@ -64,11 +70,17 @@ export function RecordSnippetItem({ close }: SettingsMenuApi) {
 			class={styles.menuRow}
 			disabled={isRecordingSnippet.value}
 			onClick={() => {
-				startSnippet(globalMovie.value?.title);
+				// Once enabled, the toolbar button records; this row hides it.
+				if (snippetToolEnabled.value) disableSnippetTool();
+				else startSnippet(globalMovie.value?.title);
 				close();
 			}}
 		>
-			<span class={styles.menuRowLabel}>Record Snippet</span>
+			<span class={styles.menuRowLabel}>
+				{snippetToolEnabled.value && !isRecordingSnippet.value
+					? 'Hide Recording'
+					: 'Record Snippet'}
+			</span>
 			<span class={styles.menuRowValue}>{isRecordingSnippet.value ? 'Recording…' : ''}</span>
 		</button>
 	);

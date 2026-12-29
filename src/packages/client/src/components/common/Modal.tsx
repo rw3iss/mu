@@ -13,6 +13,11 @@ interface ModalProps {
 	title?: string;
 	children: ComponentChildren;
 	size?: 'sm' | 'md' | 'lg';
+	/**
+	 * When false, a backdrop click and Escape do not close the modal — only
+	 * its own buttons (and the X, which calls onClose) do. Default true.
+	 */
+	dismissible?: boolean;
 }
 
 /** Selector matching every focusable descendant of the modal — used by
@@ -22,7 +27,14 @@ const FOCUSABLE_SELECTOR =
 	'textarea:not([disabled]), button:not([disabled]), iframe, object, embed, ' +
 	'[tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
 
-export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalProps) {
+export function Modal({
+	isOpen,
+	onClose,
+	title,
+	children,
+	size = 'md',
+	dismissible = true,
+}: ModalProps) {
 	const overlayRef = useRef<HTMLDivElement>(null);
 	const modalRef = useRef<HTMLDivElement>(null);
 	// Element that had focus *before* the modal opened — restored on close.
@@ -62,11 +74,11 @@ export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalPr
 
 	const handleBackdropClick = useCallback(
 		(e: MouseEvent) => {
-			if (e.target === overlayRef.current) {
+			if (dismissible && e.target === overlayRef.current) {
 				onClose();
 			}
 		},
-		[onClose],
+		[onClose, dismissible],
 	);
 
 	// Keep the latest onClose in a ref so the focus-trap effect doesn't
@@ -74,6 +86,8 @@ export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalPr
 	// every render — typing in a modal field was refocusing the X button.
 	const onCloseRef = useRef(onClose);
 	onCloseRef.current = onClose;
+	const dismissibleRef = useRef(dismissible);
+	dismissibleRef.current = dismissible;
 
 	useEffect(() => {
 		if (!isOpen) return;
@@ -83,7 +97,7 @@ export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalPr
 
 		function handleKey(e: KeyboardEvent) {
 			if (e.key === 'Escape') {
-				onCloseRef.current();
+				if (dismissibleRef.current) onCloseRef.current();
 				return;
 			}
 			if (e.key !== 'Tab') return;

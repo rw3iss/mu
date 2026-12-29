@@ -7,11 +7,14 @@ import {
 	discardSnippet,
 	downloadBlobAs,
 	downloadSnippet,
+	hideSnippetDialog,
 	needsMp4Conversion,
 	type RecordedSnippet,
 	recordedSnippet,
+	snippetDialogOpen,
 	snippetExt,
 	snippetFilenameBase,
+	snippetTrim,
 	trimVideoBlob,
 } from '@/state/snippet-recorder.state';
 import styles from './SnippetDialog.module.scss';
@@ -46,15 +49,17 @@ const MIN_GAP = 0.3; // min trimmed length, seconds
 
 export function SnippetDialog() {
 	const snippet = recordedSnippet.value;
-	if (!snippet) return null;
+	if (!snippet || !snippetDialogOpen.value) return null;
 	return <SnippetEditor snippet={snippet} />;
 }
 
 function SnippetEditor({ snippet }: { snippet: RecordedSnippet }) {
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const [duration, setDuration] = useState(snippet.durationSeconds || 0);
-	const [start, setStart] = useState(0);
-	const [end, setEnd] = useState(snippet.durationSeconds || 0);
+	// Restore the trim from the last time this clip's dialog was open.
+	const saved = snippetTrim.value;
+	const [start, setStart] = useState(saved?.start ?? 0);
+	const [end, setEnd] = useState(saved?.end ?? (snippet.durationSeconds || 0));
 	const [current, setCurrent] = useState(0);
 	const [processing, setProcessing] = useState(false);
 	const [progress, setProgress] = useState(0);
@@ -160,7 +165,15 @@ function SnippetEditor({ snippet }: { snippet: RecordedSnippet }) {
 	}, [isTrimmed, snippet, start, end]);
 
 	return (
-		<Modal isOpen onClose={discardSnippet} title="Recorded Snippet" size="md">
+		// Not dismissible: a stray click outside must not lose the clip. The X
+		// acts as "Close for now" (keeps it); only Cancel deletes it.
+		<Modal
+			isOpen
+			onClose={hideSnippetDialog}
+			title="Recorded Snippet"
+			size="md"
+			dismissible={false}
+		>
 			<div class={styles.body}>
 				{/* biome-ignore lint/a11y/useMediaCaption: user's own captured clip */}
 				<video ref={videoRef} class={styles.preview} src={snippet.url} controls />
@@ -174,6 +187,7 @@ function SnippetEditor({ snippet }: { snippet: RecordedSnippet }) {
 					onChange={(s, e) => {
 						setStart(s);
 						setEnd(e);
+						snippetTrim.value = { start: s, end: e };
 					}}
 				/>
 
@@ -212,8 +226,21 @@ function SnippetEditor({ snippet }: { snippet: RecordedSnippet }) {
 				)}
 
 				<div class={styles.actions}>
-					<Button variant="ghost" onClick={discardSnippet} disabled={busy}>
-						Discard
+					<Button
+						variant="ghost"
+						onClick={discardSnippet}
+						disabled={busy}
+						title="Close and delete this snippet"
+					>
+						Cancel
+					</Button>
+					<Button
+						variant="secondary"
+						onClick={hideSnippetDialog}
+						disabled={busy}
+						title="Hide this window and keep the snippet — reopen it from the record button"
+					>
+						Close for now
 					</Button>
 					<Button variant="primary" onClick={handleDownload} disabled={busy}>
 						{converting
