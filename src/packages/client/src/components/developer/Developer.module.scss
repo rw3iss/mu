@@ -115,6 +115,11 @@
 	}
 }
 
+.optional {
+	font-weight: var(--font-weight-normal);
+	color: var(--color-text-muted);
+}
+
 .check {
 	display: flex;
 	align-items: center;

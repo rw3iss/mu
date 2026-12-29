@@ -647,9 +647,18 @@ function AppModal({
 		);
 	}
 
-	const text = (label: string, value: string, set: (v: string) => void, placeholder?: string) => (
+	const text = (
+		label: string,
+		value: string,
+		set: (v: string) => void,
+		placeholder?: string,
+		optional = false,
+	) => (
 		<label class={devStyles.field}>
-			<span>{label}</span>
+			<span>
+				{label}
+				{optional && <span class={devStyles.optional}> (optional)</span>}
+			</span>
 			<input
 				type="text"
 				value={value}
@@ -663,9 +672,9 @@ function AppModal({
 		<Modal isOpen onClose={onClose} title={app ? `Edit ${app.name}` : 'Register app'} size="md">
 			<div class={devStyles.form}>
 				{text('Name', name, setName, 'e.g. Mu for Roku')}
-				{text('Description', description, setDescription)}
-				{text('Homepage URL', homepageUrl, setHomepageUrl, 'https://…')}
-				{text('Icon URL', iconUrl, setIconUrl, 'https://…')}
+				{text('Description', description, setDescription, undefined, true)}
+				{text('Homepage URL', homepageUrl, setHomepageUrl, 'https://…', true)}
+				{text('Icon URL', iconUrl, setIconUrl, 'https://…', true)}
 				<div class={devStyles.field}>
 					<span>Allowed scopes</span>
 					<ScopePicker value={scopes} onChange={setScopes} allowed={APP_SCOPES} />
