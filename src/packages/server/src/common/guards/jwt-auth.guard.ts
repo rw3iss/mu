@@ -13,6 +13,8 @@ import { users } from '../../database/schema/index.js';
 import {
 	ALLOWED_SHARE_ROUTE_PREFIXES,
 	extractShareTokenFromRequest,
+	SHARE_BLOCKED_ROUTE_PREFIXES,
+	SHARE_UNSCOPED_ROUTE_PREFIXES,
 } from '../../share-links/share-token.constants.js';
 import {
 	ALLOWED_MEDIA_ROUTE_PREFIXES,
@@ -67,10 +69,17 @@ export class JwtAuthGuard implements CanActivate {
 				throw new UnauthorizedException('Invalid or expired share token');
 			}
 
-			if (!this.movieScope.pathAllowed(request, ALLOWED_SHARE_ROUTE_PREFIXES)) {
+			if (
+				!this.movieScope.pathAllowed(request, ALLOWED_SHARE_ROUTE_PREFIXES) ||
+				this.movieScope.pathAllowed(request, SHARE_BLOCKED_ROUTE_PREFIXES)
+			) {
 				throw new ForbiddenException('Share token not allowed for this endpoint');
 			}
-			if (!this.movieScope.movieMatches(request, payload.movieId)) {
+			// Only the shared movie: its details, comments and stream routes.
+			if (
+				!this.movieScope.pathAllowed(request, SHARE_UNSCOPED_ROUTE_PREFIXES) &&
+				!this.movieScope.addressesMovie(request, payload.movieId)
+			) {
 				throw new ForbiddenException('Share token scope mismatch');
 			}
 

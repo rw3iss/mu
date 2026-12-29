@@ -30,6 +30,11 @@ export class MovieScopeResolver {
 		return !resolved || resolved === movieId;
 	}
 
+	/** True only when the route addresses exactly `movieId` (no movie = false). */
+	addressesMovie(request: any, movieId: string): boolean {
+		return this.resolveMovieId(extractRouteIdsFromRequest(request)) === movieId;
+	}
+
 	/** Movie the route addresses; `'__unresolvable__'` when an id is unknown. */
 	resolveMovieId(ids: {
 		movieId?: string;

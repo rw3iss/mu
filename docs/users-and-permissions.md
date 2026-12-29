@@ -112,7 +112,7 @@ as) a password login. Full guide: `docs/help/developers.md` (in-app at
 | Personal token `mu_pat_…` (Bearer only) | `ApiPrincipal { sub, role, scopes, tokenId, auth: 'token' }` | Role ∩ scopes |
 | App token `mu_app_…` (device pairing, Bearer only) | `ApiPrincipal { …, appId, auth: 'app' }` | Role ∩ app's allowed scopes ∩ approved scopes |
 | Media token (JWT `type: 'media'`, `?token=`) | The parent token's principal, scopes `['stream']` | One movie's `/api/v1/stream/*` routes, 6 h |
-| Share token (`X-Share-Token` / `?shareToken=`) | `{ role: 'share', shareMovieId }` | Read-only, one movie |
+| Share token (`X-Share-Token` / `?shareToken=`) | `{ role: 'share', shareMovieId }` | Only routes that address the shared movie (detail, its comments, stream/subtitle/progress); no lists, search, other movies or download (`SHARE_UNSCOPED_ROUTE_PREFIXES` / `SHARE_BLOCKED_ROUTE_PREFIXES`) |
 
 Scopes (`@mu/shared` `API_SCOPES`): `library:read`, `stream`, `user:read`,
 `user:write`, `media:write`, `admin` (personal tokens only). The scope a route

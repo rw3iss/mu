@@ -18,6 +18,17 @@ export const ALLOWED_SHARE_ROUTE_PREFIXES = [
 	'/api/v1/comments',
 ];
 
+/**
+ * Routes a share token may call without addressing the shared movie. Every
+ * other allowed route must resolve (movie id, stream session or file) to
+ * exactly the shared movie — so a share link can't list the library, search,
+ * or read other members' data.
+ */
+export const SHARE_UNSCOPED_ROUTE_PREFIXES = ['/api/v1/share-links/verify'];
+
+/** Under the allowed prefixes but not "watch it": downloading the file. */
+export const SHARE_BLOCKED_ROUTE_PREFIXES = ['/api/v1/stream/download/'];
+
 export interface ShareTokenPayload {
 	movieId: string;
 	type: typeof SHARE_TOKEN_TYPE;
