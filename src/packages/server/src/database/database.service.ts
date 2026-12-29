@@ -365,6 +365,12 @@ export class DatabaseService implements OnModuleDestroy {
       );
     `);
 		// Add columns that may not exist in older databases
+		// Fresh DBs: migrate.js's ALTER for this runs before the table exists.
+		try {
+			this.sqlite.exec(`ALTER TABLE media_sources ADD COLUMN is_default INTEGER DEFAULT 0`);
+		} catch {
+			// Column already exists
+		}
 		try {
 			this.sqlite.exec(`ALTER TABLE job_history ADD COLUMN details TEXT`);
 		} catch {
