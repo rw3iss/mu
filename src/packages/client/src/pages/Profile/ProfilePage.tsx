@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Panel } from '@/components/common/Panel';
 import { Spinner } from '@/components/common/Spinner';
 import { ToggleButton } from '@/components/common/ToggleButton';
+import { Tooltip } from '@/components/common/Tooltip';
 import { ProfileComments } from '@/components/profile/ProfileComments';
 import { ProfileFavorites } from '@/components/profile/ProfileFavorites';
 import { ProfileHistoryList } from '@/components/profile/ProfileHistoryList';
@@ -288,14 +289,24 @@ export function ProfilePage({ username }: ProfilePageProps) {
 					    which removes the gap above the identity block. */}
 					{editMode && showUsersInfo.value ? (
 						<div class={styles.identityActions}>
-							<ToggleButton
-								pressed={!!user.profilePublic}
-								loading={togglingPublic}
-								onClick={handleTogglePublic}
-								title="Control whether other members can see your profile"
+							<Tooltip
+								placement="bottom"
+								label={
+									user.profilePublic
+										? 'Your profile is public: other members can see your profile page, your favorites and what you have been watching. Click to make it private.'
+										: 'Let other members see your public profile page — your description, your favorites and what you have been watching.'
+								}
 							>
-								{user.profilePublic ? 'Profile is public' : 'Show Profile Info'}
-							</ToggleButton>
+								<ToggleButton
+									pressed={!!user.profilePublic}
+									loading={togglingPublic}
+									onClick={handleTogglePublic}
+								>
+									{user.profilePublic
+										? 'Profile is public'
+										: 'Make Profile Public'}
+								</ToggleButton>
+							</Tooltip>
 						</div>
 					) : !editMode && isSelf ? (
 						<div class={styles.identityActions}>

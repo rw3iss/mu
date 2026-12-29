@@ -4,7 +4,7 @@ import { profileService } from '@/services/profile.service';
 /**
  * Server-controlled system flags the client needs to react to. Currently just
  * the admin "Show Users Info" master switch that gates the Members sidebar item,
- * the Members page, and the per-user "Show Profile Info" toggle.
+ * the Members page, and the per-user "Make Profile Public" toggle.
  */
 export const showUsersInfo = signal(false);
 
