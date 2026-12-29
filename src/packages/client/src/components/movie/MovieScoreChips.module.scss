@@ -13,6 +13,12 @@
 	white-space: nowrap;
 }
 
+// Mu — member average; the app's own accent so it reads as "ours".
+.mu {
+	background: var(--color-accent);
+	color: #fff;
+}
+
 // Brand-ish colours; identity is carried entirely by hue now that the
 // provider label is gone from the chip body.
 .imdb {

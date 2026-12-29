@@ -1,8 +1,8 @@
-import { type EntityRef, nowISO, RATING_MAX, RATING_MIN } from '@mu/shared';
+import { type EntityRef, type MemberRating, nowISO, RATING_MAX, RATING_MIN } from '@mu/shared';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { and, avg, count, eq } from 'drizzle-orm';
+import { and, avg, count, desc, eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
-import { entityRatings } from '../database/schema/index.js';
+import { entityRatings, users } from '../database/schema/index.js';
 
 export interface EntityRatingRow {
 	id: string;
@@ -107,5 +107,23 @@ export class EntityRatingsService {
 			count: n,
 			userRating: userId ? (this.get(userId, ref)?.rating ?? null) : null,
 		};
+	}
+
+	/** Every member's rating for an entity, latest first. */
+	list(ref: EntityRef): MemberRating[] {
+		return this.database.db
+			.select({
+				userId: entityRatings.userId,
+				username: users.username,
+				displayName: users.displayName,
+				avatarUrl: users.avatarUrl,
+				rating: entityRatings.rating,
+				ratedAt: entityRatings.updatedAt,
+			})
+			.from(entityRatings)
+			.innerJoin(users, eq(users.id, entityRatings.userId))
+			.where(and(eq(entityRatings.entityType, ref.type), eq(entityRatings.entityId, ref.id)))
+			.orderBy(desc(entityRatings.updatedAt))
+			.all();
 	}
 }

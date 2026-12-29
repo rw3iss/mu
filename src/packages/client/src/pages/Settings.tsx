@@ -1,4 +1,10 @@
-import { DEFAULT_THUMBNAIL_SIZE, type ThemeConfig, type ThumbnailSize } from '@mu/shared';
+import {
+	DEFAULT_THUMBNAIL_SIZE,
+	RATING_PROVIDERS,
+	type RatingDisplayPrefs,
+	type ThemeConfig,
+	type ThumbnailSize,
+} from '@mu/shared';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { route } from 'preact-router';
 import { FeedbackAdmin } from '@/components/admin/FeedbackAdmin';
@@ -36,6 +42,12 @@ import { INTERRUPT_ACTION_KEY, type InterruptAction } from '@/state/globalPlayer
 import { totalMovies } from '@/state/library.state';
 import { notifyError, notifySuccess } from '@/state/notifications.state';
 import { fetchPlaybackSettings } from '@/state/playbackSettings.state';
+import {
+	loadRatingDisplay,
+	ratingPrefs,
+	saveRatingPrefs,
+	systemExternalRatings,
+} from '@/state/ratingDisplay.state';
 import { SNIPPET_BURN_SUBS_KEY } from '@/state/snippet-recorder.state';
 import type { Theme } from '@/state/theme.state';
 import { setTheme, theme } from '@/state/theme.state';
@@ -345,6 +357,13 @@ export function Settings(props: SettingsProps) {
 
 	// Rating settings
 	const [showExternalRatings, setShowExternalRatings] = useState(true);
+	// The user's own rating-provider toggles (Settings → General → Ratings).
+	const [ratingToggles, setRatingToggles] = useState<RatingDisplayPrefs>(() => ({
+		...ratingPrefs.value,
+	}));
+	useEffect(() => {
+		void loadRatingDisplay(true).then(() => setRatingToggles({ ...ratingPrefs.value }));
+	}, []);
 
 	// Watch tracking settings
 	const [watchedThreshold, setWatchedThreshold] = useState(30);
@@ -724,16 +743,20 @@ export function Settings(props: SettingsProps) {
 	const handleSaveRating = useCallback(async () => {
 		setIsSaving(true);
 		try {
-			await api.put('/settings/rating', {
-				value: { showExternalRatings },
-			});
+			if (currentUser.value?.role === 'admin') {
+				await api.put('/settings/rating', {
+					value: { showExternalRatings },
+				});
+				systemExternalRatings.value = showExternalRatings;
+			}
+			await saveRatingPrefs(ratingToggles);
 			notifySuccess('General settings saved');
 		} catch {
 			notifyError('Failed to save settings');
 		} finally {
 			setIsSaving(false);
 		}
-	}, [showExternalRatings]);
+	}, [showExternalRatings, ratingToggles]);
 
 	// Scan state
 	const [isScanning, setIsScanning] = useState(false);
@@ -851,28 +874,74 @@ export function Settings(props: SettingsProps) {
 								/>
 							</div>
 
-							<h3 class={styles.sectionTitle}>Rating</h3>
+							<h3 class={styles.sectionTitle}>Ratings</h3>
 
-							<div class={styles.settingRow}>
-								<div class={styles.settingInfo}>
-									<span class={styles.settingLabel}>External Sources</span>
-									<span class={styles.settingDescription}>
-										Show ratings from external services
-									</span>
+							{isAdmin && (
+								<div class={styles.settingRow}>
+									<div class={styles.settingInfo}>
+										<span class={styles.settingLabel}>
+											External Sources (all users)
+										</span>
+										<span class={styles.settingDescription}>
+											Allow ratings from external services (IMDb, TMDB, Rotten
+											Tomatoes, Metacritic) for everyone on this server
+										</span>
+									</div>
+									<label class={styles.toggle}>
+										<input
+											type="checkbox"
+											checked={showExternalRatings}
+											onChange={(e) =>
+												setShowExternalRatings(
+													(e.target as HTMLInputElement).checked,
+												)
+											}
+										/>
+										<span class={styles.toggleTrack} />
+									</label>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={showExternalRatings}
-										onChange={(e) =>
-											setShowExternalRatings(
-												(e.target as HTMLInputElement).checked,
-											)
+							)}
+
+							{RATING_PROVIDERS.map((p) => {
+								const blocked = p.external && !systemExternalRatings.value;
+								return (
+									<div
+										key={p.id}
+										class={styles.settingRow}
+										title={
+											blocked
+												? 'External ratings are turned off for this server'
+												: undefined
 										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
-							</div>
+									>
+										<div class={styles.settingInfo}>
+											<span class={styles.settingLabel}>
+												Show {p.label} Rating
+											</span>
+											<span class={styles.settingDescription}>
+												{blocked
+													? `${p.description} — turned off for this server by an admin`
+													: p.description}
+											</span>
+										</div>
+										<label class={styles.toggle}>
+											<input
+												type="checkbox"
+												checked={ratingToggles[p.id] && !blocked}
+												disabled={blocked}
+												onChange={(e) =>
+													setRatingToggles({
+														...ratingToggles,
+														[p.id]: (e.target as HTMLInputElement)
+															.checked,
+													})
+												}
+											/>
+											<span class={styles.toggleTrack} />
+										</label>
+									</div>
+								);
+							})}
 
 							<h3 class={styles.sectionTitle}>Display</h3>
 

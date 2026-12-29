@@ -60,4 +60,12 @@ export class EntitiesController {
 		const ref = await this.registry.require(type, id);
 		return this.ratings.summary(ref, userId);
 	}
+
+	/** All member ratings for the entity (name, rating, date), latest first. */
+	@RequireAction('view:library')
+	@Get(':type/:id/ratings')
+	async listRatings(@Param('type') type: string, @Param('id') id: string) {
+		const ref = await this.registry.require(type, id);
+		return this.ratings.list(ref);
+	}
 }

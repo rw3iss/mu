@@ -40,6 +40,9 @@ export interface Movie {
 	tmdbVotes?: number;
 	rtRating?: number;
 	metacriticRating?: number;
+	/** Cached average of member ratings on this server + how many. */
+	muRating?: number | null;
+	muRatingCount?: number;
 	cast: Array<{ name: string; character: string; profileUrl?: string }>;
 	director?: string;
 	directors?: string[];

@@ -561,6 +561,8 @@ const alters = [
 	'ALTER TABLE job_history ADD COLUMN details TEXT',
 	'ALTER TABLE movies ADD COLUMN default_video TEXT',
 	'ALTER TABLE movie_files ADD COLUMN original_file_name TEXT',
+	'ALTER TABLE movies ADD COLUMN mu_rating REAL',
+	'ALTER TABLE movies ADD COLUMN mu_rating_count INTEGER DEFAULT 0',
 ];
 
 for (const sql of alters) {

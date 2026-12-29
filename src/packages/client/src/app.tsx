@@ -45,6 +45,7 @@ import {
 import { initMusicLibraryEvents } from '@/state/musicLibraryEvents.state';
 import { initMusicOffline } from '@/state/musicOffline.state';
 import { initMusicPrefs } from '@/state/musicPrefs.state';
+import { loadRatingDisplay } from '@/state/ratingDisplay.state';
 import { initTheme } from '@/state/theme.state';
 import '@/state/accentColor.state';
 import '@/state/appearance.state';
@@ -263,6 +264,7 @@ export function App() {
 			void fetchWatchPositions();
 			void fetchPlaybackSettings();
 			void loadSystemConfig();
+			void loadRatingDisplay();
 			initNotifications();
 			sharedSessionService.initSharedSessions();
 			void sharedSessionService.hydrate();

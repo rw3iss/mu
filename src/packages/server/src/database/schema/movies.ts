@@ -46,6 +46,12 @@ export const movies = sqliteTable(
 		 * Auxiliary attribution only — not enforced or surfaced widely yet.
 		 */
 		uploadedBy: text('uploaded_by'),
+		/**
+		 * Cached average of member ratings (entity_ratings, type 'movie') and
+		 * their count. Recomputed on every rating change (RatingsService).
+		 */
+		muRating: real('mu_rating'),
+		muRatingCount: integer('mu_rating_count').default(0),
 		addedAt: text('added_at').notNull(),
 		updatedAt: text('updated_at').notNull(),
 	},

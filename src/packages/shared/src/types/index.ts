@@ -8,6 +8,7 @@ export * from './music-offline.js';
 export * from './notification.js';
 export * from './plugin.js';
 export * from './profile.js';
+export * from './rating-display.js';
 export * from './registration.js';
 export * from './search.js';
 export * from './seo.js';

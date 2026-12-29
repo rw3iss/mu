@@ -14,6 +14,7 @@ import { CastPhoto } from '@/components/movie/CastPhoto';
 import { ExternalRatings } from '@/components/movie/ExternalRatings';
 import { FileInfoGrid } from '@/components/movie/FileInfoGrid';
 import { MatchCandidatesPanel } from '@/components/movie/MatchCandidatesPanel';
+import { MemberRatingsModal } from '@/components/movie/MemberRatingsModal';
 import { MovieBreadcrumbs } from '@/components/movie/MovieBreadcrumbs';
 import { MovieOptionsMenu } from '@/components/movie/MovieOptionsMenu';
 import { MoviePlaylists } from '@/components/movie/MoviePlaylists';
@@ -28,6 +29,7 @@ import { useSeo } from '@/hooks/useSeo';
 import { useWatchPosition } from '@/hooks/useWatchPosition';
 import { PluginSlot } from '@/plugins/PluginSlot';
 import { UI } from '@/plugins/ui-slots';
+import { api } from '@/services/api';
 import { type AudioProfile, audioProfilesService } from '@/services/audio-profiles.service';
 import { bookmarksService } from '@/services/discover.service';
 import { jobsService } from '@/services/jobs.service';
@@ -56,6 +58,7 @@ export function MovieDetail({ id }: MovieDetailProps) {
 	const [isLoading, setIsLoading] = useState(true);
 	const [inWatchlist, setInWatchlist] = useState(false);
 	const [showShareModal, setShowShareModal] = useState(false);
+	const [showMemberRatings, setShowMemberRatings] = useState(false);
 
 	useSeo(
 		movie
@@ -286,7 +289,17 @@ export function MovieDetail({ id }: MovieDetailProps) {
 			if (!movie) return;
 			try {
 				await moviesService.rate(movie.id, rating);
-				setMovie({ ...movie, rating });
+				// Refresh the member average + count so the Mu badge follows.
+				const summary = await api
+					.get<{ avg: number | null; count: number }>(
+						`/entities/movie/${encodeURIComponent(movie.id)}/rating-summary`,
+					)
+					.catch(() => null);
+				setMovie({
+					...movie,
+					rating,
+					...(summary ? { muRating: summary.avg, muRatingCount: summary.count } : {}),
+				});
 				notifySuccess('Rating saved');
 			} catch {
 				notifyError('Failed to save rating');
@@ -749,7 +762,19 @@ export function MovieDetail({ id }: MovieDetailProps) {
 								tmdbRating={movie.tmdbRating}
 								tmdbVotes={movie.tmdbVotes}
 								tmdbId={movie.tmdbId}
+								muRating={movie.muRating}
+								muRatingCount={movie.muRatingCount ?? 0}
+								userRated={!isRemote && (movie.rating ?? 0) > 0}
+								onMuClick={() => setShowMemberRatings(true)}
 							/>
+							{!isRemote && (
+								<MemberRatingsModal
+									isOpen={showMemberRatings}
+									onClose={() => setShowMemberRatings(false)}
+									movieId={movie.id}
+									movieTitle={movie.title}
+								/>
+							)}
 							<PluginSlot name={UI.MOVIE_PAGE_RATING} context={{ movie }} />
 						</div>
 

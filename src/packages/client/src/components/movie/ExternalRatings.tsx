@@ -1,3 +1,4 @@
+import { shownRatings } from '@/state/ratingDisplay.state';
 import styles from './ExternalRatings.module.scss';
 
 interface ExternalRatingsProps {
@@ -13,6 +14,13 @@ interface ExternalRatingsProps {
 	tmdbVotes?: number;
 	/** TMDB id, so the score can link back to the source. */
 	tmdbId?: number;
+	/** Cached member average + count (movies.mu_rating / mu_rating_count). */
+	muRating?: number | null;
+	muRatingCount?: number;
+	/** True when the current user's own rating is part of muRatingCount. */
+	userRated?: boolean;
+	/** Opens the member-ratings list. */
+	onMuClick?: () => void;
 }
 
 /** Compact vote count: 1.2M / 43.5K / 643. */
@@ -31,8 +39,27 @@ export function ExternalRatings({
 	tmdbRating,
 	tmdbVotes,
 	tmdbId,
+	muRating: muAvg,
+	muRatingCount = 0,
+	userRated = false,
+	onMuClick,
 }: ExternalRatingsProps) {
+	// Each provider follows the user's Settings → General → Ratings toggles.
+	const show = shownRatings.value;
+	if (!show.imdb) {
+		imdbRating = undefined;
+		imdbId = undefined;
+	}
+	if (!show.tmdb) tmdbRating = undefined;
+	if (!show.rt) rtRating = undefined;
+	if (!show.mc) metacriticRating = undefined;
+	// The Mu badge shows only when someone other than the viewer has rated —
+	// the viewer's own score already sits in "Your Rating".
+	const others = muRatingCount - (userRated ? 1 : 0);
+	const mu = show.mu && others > 0 && muAvg != null ? muAvg : null;
+
 	const hasAny =
+		mu != null ||
 		imdbRating !== undefined ||
 		rtRating !== undefined ||
 		metacriticRating !== undefined ||
@@ -56,6 +83,20 @@ export function ExternalRatings({
 
 	return (
 		<div class={styles.ratings}>
+			{mu != null && (
+				<button
+					type="button"
+					class={`${styles.badge} ${styles.mu} ${styles.link}`}
+					onClick={onMuClick}
+					title={`Mu members: ${mu.toFixed(1)} from ${muRatingCount} ${
+						muRatingCount === 1 ? 'rating' : 'ratings'
+					} — click to see them`}
+				>
+					<span class={styles.source}>Mu</span>
+					<span class={styles.score}>{mu.toFixed(1)}</span>
+					<span class={styles.muCount}>{muRatingCount}</span>
+				</button>
+			)}
 			{imdbRating !== undefined && imdbUrl ? (
 				<a
 					href={imdbUrl}

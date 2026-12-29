@@ -1,5 +1,10 @@
 import { networkInterfaces } from 'node:os';
-import { EMPTY_MOVIE_SEARCH_DEFAULTS, normalizeMovieSearchDefaults } from '@mu/shared';
+import {
+	EMPTY_MOVIE_SEARCH_DEFAULTS,
+	normalizeMovieSearchDefaults,
+	normalizeRatingDisplay,
+	type RatingDisplayResponse,
+} from '@mu/shared';
 import { Body, Controller, Delete, ForbiddenException, Get, Param, Put } from '@nestjs/common';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { RequireAction } from '../common/decorators/require-action.decorator.js';
@@ -57,6 +62,35 @@ export class SettingsController {
 		if (!userId || user?.role === 'share') throw new ForbiddenException('No user context');
 		this.settingsService.setForUser('playback', body?.value ?? {}, userId);
 		return { ok: true };
+	}
+
+	/**
+	 * Which rating providers the current user shows (Settings → General →
+	 * Ratings), plus the admin's system switch for external ratings. Declared
+	 * before `@Get(':key')` so the admin route doesn't capture it.
+	 */
+	@Get('rating-display')
+	@RequireAction('view:library')
+	getRatingDisplay(@CurrentUser() user: JwtUser): RatingDisplayResponse {
+		const userId = user?.role !== 'share' ? (user?.sub ?? user?.id ?? null) : null;
+		const system = this.settingsService.get<{ showExternalRatings?: boolean }>('rating', {});
+		const blob = userId
+			? this.settingsService.getForUser<unknown>('ratingDisplay', userId, null)
+			: null;
+		return {
+			showExternalRatings: system?.showExternalRatings !== false,
+			providers: normalizeRatingDisplay(blob),
+		};
+	}
+
+	@Put('rating-display')
+	@RequireAction('edit:own-settings')
+	setRatingDisplay(@CurrentUser() user: JwtUser, @Body() body: { value?: unknown }) {
+		const userId = user?.sub ?? user?.id;
+		if (!userId || user?.role === 'share') throw new ForbiddenException('No user context');
+		const value = normalizeRatingDisplay(body?.value);
+		this.settingsService.setForUser('ratingDisplay', value, userId);
+		return { ok: true, value };
 	}
 
 	/**

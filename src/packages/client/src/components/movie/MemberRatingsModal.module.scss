@@ -1,0 +1,132 @@
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-md);
+	min-height: 120px;
+}
+
+.loading {
+	display: flex;
+	justify-content: center;
+	padding: var(--space-xl) 0;
+}
+
+.empty {
+	margin: 0;
+	padding: var(--space-md) 0;
+	text-align: center;
+	color: var(--color-text-muted);
+	font-size: var(--font-size-sm);
+}
+
+.summary {
+	display: flex;
+	align-items: center;
+	gap: var(--space-lg);
+	padding: var(--space-md);
+	border-radius: var(--radius-md);
+	background: var(--color-bg-tertiary, rgba(255, 255, 255, 0.04));
+	border: 1px solid var(--color-border);
+}
+
+.avgBlock {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-xs);
+	flex-shrink: 0;
+}
+
+.avg {
+	font-size: 2.5rem;
+	font-weight: var(--font-weight-bold);
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+
+.avgMax {
+	font-size: var(--font-size-sm);
+	color: var(--color-text-muted);
+}
+
+.summaryInfo {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	flex: 1;
+}
+
+.summaryTitle {
+	font-weight: var(--font-weight-semibold);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.summaryCount {
+	font-size: var(--font-size-xs);
+	color: var(--color-text-secondary);
+}
+
+.spread {
+	display: flex;
+	align-items: flex-end;
+	gap: 3px;
+	height: 28px;
+	margin-top: var(--space-xs);
+}
+
+.spreadBar {
+	flex: 1;
+	border-radius: 2px 2px 0 0;
+	background: var(--color-border);
+}
+
+.list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	max-height: min(50vh, 420px);
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+}
+
+.row {
+	display: grid;
+	grid-template-columns: auto 1fr auto auto;
+	align-items: center;
+	gap: var(--space-sm);
+	padding: var(--space-sm) var(--space-xs);
+	border-bottom: 1px solid var(--color-border);
+
+	&:last-child {
+		border-bottom: none;
+	}
+}
+
+.name {
+	color: var(--color-text-primary);
+	text-decoration: none;
+	font-weight: var(--font-weight-medium);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+
+	&:hover {
+		color: var(--color-accent);
+	}
+}
+
+.date {
+	font-size: var(--font-size-xs);
+	color: var(--color-text-muted);
+	white-space: nowrap;
+}
+
+.rating {
+	min-width: 2.5em;
+	text-align: right;
+	font-weight: var(--font-weight-bold);
+	font-variant-numeric: tabular-nums;
+}

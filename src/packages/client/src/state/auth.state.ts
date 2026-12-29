@@ -6,6 +6,7 @@ import { invalidateFavorites } from '@/state/favorites.state';
 import { resetHistoryCache } from '@/state/history.state';
 import { fetchUserSettings, userSettings } from '@/state/userSettings.state';
 import { resetMovieSearchDefaults } from './movie-search-defaults.state';
+import { resetRatingDisplay } from './ratingDisplay.state';
 
 // ============================================
 // Types
@@ -81,6 +82,7 @@ export async function logout(): Promise<void> {
 		invalidateFavorites();
 		resetHistoryCache();
 		resetMovieSearchDefaults();
+		resetRatingDisplay();
 		route('/login');
 	}
 }

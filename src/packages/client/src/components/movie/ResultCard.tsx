@@ -1,6 +1,7 @@
 import { route } from 'preact-router';
 import { MediaCard } from '@/components/common/MediaCard';
 import { formatVotes, MovieScoreChips } from '@/components/movie/MovieScoreChips';
+import { shownRatings } from '@/state/ratingDisplay.state';
 import styles from './ResultCard.module.scss';
 
 export interface ResultCardProps {
@@ -66,8 +67,10 @@ export function ResultCard({
 	topLeftExtra,
 	hideTopRating,
 }: ResultCardProps) {
-	const imdb = imdbRating && imdbRating > 0 ? imdbRating : null;
-	const tmdb = tmdbRating && tmdbRating > 0 ? tmdbRating : null;
+	// Respect the user's rating-provider toggles for the badge + vote label too.
+	const show = shownRatings.value;
+	const imdb = show.imdb && imdbRating && imdbRating > 0 ? imdbRating : null;
+	const tmdb = show.tmdb && tmdbRating && tmdbRating > 0 ? tmdbRating : null;
 	// One headline number on the poster; the chip row carries the breakdown.
 	const topRating = imdb ?? tmdb;
 	const runtimeLabel =

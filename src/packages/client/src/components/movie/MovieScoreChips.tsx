@@ -1,4 +1,5 @@
 import type { Movie } from '@/state/library.state';
+import { shownRatings } from '@/state/ratingDisplay.state';
 import styles from './MovieScoreChips.module.scss';
 
 /**
@@ -19,6 +20,10 @@ import styles from './MovieScoreChips.module.scss';
  *   "RT: 78%"
  *   "MC: 75/100"
  *
+ * Mu (member average) leads the row when the movie has member ratings.
+ * Each provider follows the user's Settings → General → Ratings toggles
+ * (`shownRatings`).
+ *
  * Returns null when no scores are available so callers don't have to gate.
  */
 interface MovieScoreChipsProps {
@@ -26,21 +31,35 @@ interface MovieScoreChipsProps {
 		/** TMDB score + votes. Often the ONLY rating on a not-in-library title. */
 		tmdbRating?: number | null;
 		tmdbVotes?: number | null;
+		muRating?: number | null;
+		muRatingCount?: number | null;
 	};
 }
 
 export function MovieScoreChips({ movie }: MovieScoreChipsProps) {
-	const imdb = movie.imdbRating && movie.imdbRating > 0 ? movie.imdbRating : null;
+	const show = shownRatings.value;
+	const pick = (on: boolean, v: number | null | undefined) => (on && v && v > 0 ? v : null);
+	const muCount = movie.muRatingCount ?? 0;
+	const mu = muCount > 0 && movie.muRating != null && show.mu ? movie.muRating : null;
+	const imdb = pick(show.imdb, movie.imdbRating);
 	const imdbVotes = movie.imdbVotes && movie.imdbVotes > 0 ? movie.imdbVotes : null;
-	const rt = movie.rtRating && movie.rtRating > 0 ? movie.rtRating : null;
-	const mc = movie.metacriticRating && movie.metacriticRating > 0 ? movie.metacriticRating : null;
-	const tmdb = movie.tmdbRating && movie.tmdbRating > 0 ? movie.tmdbRating : null;
+	const rt = pick(show.rt, movie.rtRating);
+	const mc = pick(show.mc, movie.metacriticRating);
+	const tmdb = pick(show.tmdb, movie.tmdbRating);
 	const tmdbVotes = movie.tmdbVotes && movie.tmdbVotes > 0 ? movie.tmdbVotes : null;
 
-	if (imdb == null && rt == null && mc == null && tmdb == null) return null;
+	if (mu == null && imdb == null && rt == null && mc == null && tmdb == null) return null;
 
 	return (
 		<>
+			{mu != null && (
+				<span
+					class={`${styles.chip} ${styles.mu}`}
+					title={`Mu: ${mu.toFixed(1)} (${muCount} member ${muCount === 1 ? 'rating' : 'ratings'})`}
+				>
+					{mu.toFixed(1)}
+				</span>
+			)}
 			{imdb != null && (
 				<span
 					class={`${styles.chip} ${styles.imdb}`}

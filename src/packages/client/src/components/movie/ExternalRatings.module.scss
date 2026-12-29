@@ -49,6 +49,31 @@
   }
 }
 
+// Mu — member average; clickable, opens the member-ratings list.
+.mu {
+  border: none;
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  background: var(--color-accent);
+  color: #ffffff;
+
+  @include mobile {
+    font-size: 11px;
+  }
+}
+
+.muCount {
+  font-size: 0.85em;
+  font-weight: var(--font-weight-medium);
+  opacity: 0.75;
+
+  &::before {
+    content: '·';
+    margin-right: 3px;
+  }
+}
+
 // IMDb
 .imdb {
   background: #f5c518;
