@@ -52,10 +52,16 @@
 	line-height: 1;
 	border-inline: 1px solid var(--color-border);
 	color: var(--color-text-secondary);
+
+	span {
+		transition: font-size var(--zoom-transition);
+	}
 }
 
 /* CSS zoom scales layout too: the grid sees less width, so it fits fewer,
-   larger columns, and text and padding grow with the cards. */
+   larger columns, and text and padding grow with the cards. --content-zoom is
+   a registered <number> (global.scss), so it animates between levels. */
 .area {
 	zoom: var(--content-zoom, 1);
+	transition: --content-zoom var(--zoom-transition);
 }

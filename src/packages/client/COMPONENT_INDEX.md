@@ -43,7 +43,7 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | `state/ratingDisplay.state.ts` | `shownRatings` (user toggles ∧ admin external switch), `loadRatingDisplay()`, `saveRatingPrefs()` | Gating any rating badge/chip by provider (`mu`/`imdb`/`tmdb`/`rt`/`mc`) |
 | `state/newPlaylist.state.ts` | `openNewPlaylist({entity, kind})` → Promise of the created playlist (or null) | Adding a "New Playlist…" action anywhere |
 | `utils/time-format.ts` | `clockFromSeconds()` (m:ss / h:mm:ss), `relativeTime()` | Durations, positions, "watched X ago" |
-| `hooks/useZoom.ts` + `state/zoom.state.ts` | Per-page card zoom (UI setting `zoom.<pageKey>`, 5 levels). `THEME_BASE_ZOOM_LEVEL` maps a theme id to its 100% level (`default: 2`); each level ± `zoomStep`% (Settings → Appearance → Card Zoom Step, 15/20/25) | Library, Watchlist, Discover, Known For; any new listing |
+| `hooks/useZoom.ts` + `state/zoom.state.ts` | Per-page card zoom (UI setting `zoom.<pageKey>`, 5 levels). `THEME_BASE_ZOOM_LEVEL` maps a theme id to its 100% level (`default: 2`); each level ± `zoomStep`% (Settings → Appearance → Card Zoom Step, 15/20/25) | Dashboard, Library, Watchlist, Discover, Known For; any new listing. Resizes animate via the registered `--content-zoom` property (`--zoom-transition`, 500ms; off with reduce motion) |
 | `hooks/useUiSetting.ts` | `useUiSetting(key, default)` — localStorage-backed signal | Persisted per-browser UI prefs |
 | `services/api.ts` | `api.get/post/put/patch/delete` (the only HTTP seam) | Any backend call — go through a `services/*.service.ts` |
 

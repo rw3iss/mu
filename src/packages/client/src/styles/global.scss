@@ -138,6 +138,14 @@ a {
   }
 }
 
+// Registered so `transition: --content-zoom` animates the card zoom
+// (components/common/ZoomControl). Unregistered custom properties snap.
+@property --content-zoom {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
 // ============================================
 // Reduce Motion — global override
 // Activated by `data-reduce-motion="true"` on <html>, set from the

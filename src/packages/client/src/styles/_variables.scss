@@ -247,6 +247,9 @@
   --transition-pop: 220ms var(--ease-spring);
   --transition-snap: 180ms var(--ease-snap);
   --transition-panel: 280ms var(--ease-out);
+
+  // Card zoom (− A + widget) resize. Reduce-motion zeroes it via the global override.
+  --zoom-transition: 500ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 // ============================================

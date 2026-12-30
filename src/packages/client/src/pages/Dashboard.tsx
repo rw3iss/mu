@@ -4,10 +4,12 @@ import { route } from 'preact-router';
 import { Button } from '@/components/common/Button';
 import { Icon } from '@/components/common/Icon';
 import { Tooltip } from '@/components/common/Tooltip';
+import { ZoomArea, ZoomControl } from '@/components/common/ZoomControl';
 import { HorizontalMoviePager } from '@/components/movie/HorizontalMoviePager';
 import { MovieGrid } from '@/components/movie/MovieGrid';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useUiSetting } from '@/hooks/useUiSetting';
+import { useZoom } from '@/hooks/useZoom';
 import { PluginSlot } from '@/plugins/PluginSlot';
 import { UI } from '@/plugins/ui-slots';
 import { moviesService, type NewTitleStats } from '@/services/movies.service';
@@ -57,6 +59,7 @@ function renderNewTitles(stats: NewTitleStats | null) {
 }
 
 export function Dashboard(_props: DashboardProps) {
+	const zoom = useZoom('dashboard');
 	const [continueWatching, setContinueWatching] = useState<Movie[]>([]);
 	const [recentlyAdded, setRecentlyAdded] = useState<Movie[]>([]);
 	const [trending, setTrending] = useState<Movie[]>([]);
@@ -202,6 +205,7 @@ export function Dashboard(_props: DashboardProps) {
 					{newTitlesMessage && <p class={styles.welcomeStat}>{newTitlesMessage}</p>}
 				</div>
 				<div class={styles.welcomeActions}>
+					<ZoomControl zoom={zoom} />
 					{/* Grid/rows only apply to the desktop vertical grids — on mobile
 					    everything is a rail, so the toggle would be inert. */}
 					{!isMobile && (
@@ -283,20 +287,22 @@ export function Dashboard(_props: DashboardProps) {
 								class={`${styles.columnBody} ${s.horizontal ? styles.columnBodyHorizontal : ''}`}
 							>
 								{!s.horizontal && <div class={styles.fade} aria-hidden="true" />}
-								{s.horizontal ? (
-									<HorizontalMoviePager
-										movies={s.movies}
-										isLoading={isLoading}
-										emptyMessage={s.empty}
-									/>
-								) : (
-									<MovieGrid
-										movies={s.movies}
-										isLoading={isLoading}
-										viewMode={view}
-										emptyMessage={s.empty}
-									/>
-								)}
+								<ZoomArea zoom={zoom}>
+									{s.horizontal ? (
+										<HorizontalMoviePager
+											movies={s.movies}
+											isLoading={isLoading}
+											emptyMessage={s.empty}
+										/>
+									) : (
+										<MovieGrid
+											movies={s.movies}
+											isLoading={isLoading}
+											viewMode={view}
+											emptyMessage={s.empty}
+										/>
+									)}
+								</ZoomArea>
 							</div>
 						</section>
 					))}
