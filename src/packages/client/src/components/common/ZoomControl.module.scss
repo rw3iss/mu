@@ -44,18 +44,15 @@
 	width: 28px;
 }
 
-/* Fixed box so the widget does not change width when the A grows. */
+/* Fixed box so the widget does not change width between 85 and 145. */
 .glyph {
-	width: 30px;
+	width: 38px;
+	font-variant-numeric: tabular-nums;
 	font-size: var(--font-size-sm);
 	font-weight: var(--font-weight-semibold, 600);
 	line-height: 1;
 	border-inline: 1px solid var(--color-border);
 	color: var(--color-text-secondary);
-
-	span {
-		transition: font-size var(--zoom-transition);
-	}
 }
 
 /* CSS zoom scales layout too: the grid sees less width, so it fits fewer,

@@ -4,7 +4,7 @@ import type { ZoomState } from '@/hooks/useZoom';
 import styles from './ZoomControl.module.scss';
 
 /**
- * − A + zoom widget. The "A" is drawn at the current scale; clicking it goes
+ * − 100 + zoom widget. The middle shows the zoom percent; clicking it goes
  * back to the theme size. Pair with <ZoomArea> around the content it scales.
  */
 export function ZoomControl({ zoom, class: className }: { zoom: ZoomState; class?: string }) {
@@ -32,7 +32,7 @@ export function ZoomControl({ zoom, class: className }: { zoom: ZoomState; class
 				title={`Card size ${percent}% (click to reset)`}
 				aria-label={`Reset card size (now ${percent}%)`}
 			>
-				<span style={{ fontSize: `${zoom.scale}em` }}>A</span>
+				{percent}
 			</button>
 			<button
 				type="button"
