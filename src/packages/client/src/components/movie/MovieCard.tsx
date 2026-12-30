@@ -8,6 +8,7 @@ import { getStreamModeLabel, needsTranscode } from '@/utils/stream-mode';
 import styles from './MovieCard.module.scss';
 import { MovieOptionsMenu } from './MovieOptionsMenu';
 import { MovieScoreChips } from './MovieScoreChips';
+import { ProcessingBadge } from './ProcessingBadge';
 import { RatingBadge } from './RatingBadge';
 import type { MovieDisplayProps } from './types';
 import { useMovieCardBehavior } from './useMovieCardBehavior';
@@ -87,11 +88,7 @@ export function MovieCard({
 
 	const topLeft = movie.hidden ? <span class={styles.hiddenLabel}>Hidden</span> : null;
 
-	const posterBadges = isProcessing ? (
-		<div class={styles.processingOverlay}>
-			{progress != null ? `${progress}%` : 'Processing...'}
-		</div>
-	) : null;
+	const posterBadges = <ProcessingBadge movieId={movie.id} />;
 
 	const playTooltip = isProcessing
 		? `Still transcoding${

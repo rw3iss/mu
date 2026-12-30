@@ -1,7 +1,10 @@
-import type { UploadDetectedMovie, UploadImportedEvent } from '@mu/shared';
-import { signal } from '@preact/signals';
+import type { PendingUploadImport, UploadDetectedMovie, UploadImportedEvent } from '@mu/shared';
+import { effect, signal } from '@preact/signals';
+import { getUiSetting, setUiSetting } from '@/hooks/useUiSetting';
+import { api } from '@/services/api';
 import { wsService } from '@/services/websocket.service';
 import { currentPage, fetchMovies } from '@/state/library.state';
+import { fetchProcessingMovies } from '@/state/processing.state';
 import { activeUpload, uploadSentBytes } from '@/state/upload-progress.state';
 
 /**
@@ -27,6 +30,63 @@ export interface UploadingMovie {
 
 export const uploadingMovies = signal<UploadingMovie[]>([]);
 
+/**
+ * "Processing" placeholders (file written, scan not done) are kept in
+ * localStorage so a page reload restores them; `restoreUploadingMovies` then
+ * keeps only the ones the server still lists as pending.
+ */
+const STORE_KEY = 'uploading_movies';
+effect(() => {
+	const keep = uploadingMovies.value.filter((m) => m.phase === 'processing');
+	setUiSetting(STORE_KEY, keep);
+});
+
+/** Identity of one uploaded file. */
+function fileKey(m: { uploadId: string; relativePath: string }): string {
+	return `${m.uploadId}\n${m.relativePath}`;
+}
+
+let restored = false;
+export async function restoreUploadingMovies(): Promise<void> {
+	if (restored) return;
+	restored = true;
+	const stored = getUiSetting<UploadingMovie[]>(STORE_KEY, []);
+	if (!Array.isArray(stored) || stored.length === 0) return;
+	listen();
+	await reconcile(stored);
+}
+
+/**
+ * Keep only the processing placeholders the server still tracks. `extra` are
+ * stored placeholders to add back (after a reload).
+ */
+async function reconcile(extra: UploadingMovie[] = []): Promise<void> {
+	const stored = [...uploadingMovies.value.filter((m) => m.phase === 'processing'), ...extra];
+	if (stored.length === 0) return;
+	try {
+		const { files } = await api.get<{ files: PendingUploadImport[] }>(
+			'/library/upload/pending',
+		);
+		const pending = new Set(files.map(fileKey));
+		const alive = stored.filter((m) => m.phase === 'processing' && pending.has(fileKey(m)));
+		const aliveKeys = new Set(alive.map(fileKey));
+		const kept = uploadingMovies.value.filter(
+			(m) => m.phase !== 'processing' || aliveKeys.has(fileKey(m)),
+		);
+		const present = new Set(kept.map(fileKey));
+		uploadingMovies.value = [...kept, ...alive.filter((m) => !present.has(fileKey(m)))];
+		if (alive.length < stored.length) {
+			// Some were imported while the page was closed — their real cards
+			// (and any conversion job) are new.
+			void fetchMovies(currentPage.value);
+			void fetchProcessingMovies();
+		}
+	} catch {
+		// Not allowed to upload, or offline — drop the stale placeholders.
+		uploadingMovies.value = uploadingMovies.value.filter((m) => m.phase !== 'processing');
+	}
+}
+
 /** Upload percent (0–100) of one placeholder, from the global byte counter. */
 export function uploadPercent(m: UploadingMovie): number {
 	if (m.phase !== 'uploading') return 100;
@@ -40,6 +100,8 @@ function listen(): void {
 	if (listening) return;
 	listening = true;
 	wsService.subscribe('upload');
+	// A server restart forgets pending uploads; drop placeholders it no longer tracks.
+	wsService.on('ws:open', () => void reconcile());
 	wsService.on('upload:imported', (data: unknown) => {
 		const ev = data as UploadImportedEvent;
 		if (!ev?.uploadId) return;
@@ -48,7 +110,9 @@ function listen(): void {
 		);
 		if (!hit) return;
 		if (ev.movieId) {
-			// The real card arrives with this refresh; drop the placeholder.
+			// The real card arrives with this refresh; drop the placeholder. Its
+			// conversion job (if any) shows as "Processing" on the real card.
+			void fetchProcessingMovies();
 			void fetchMovies(currentPage.value).finally(() => removeWhere((m) => sameFile(m, hit)));
 		} else {
 			setPhase(ev.uploadId, ev.relativePath, 'skipped');

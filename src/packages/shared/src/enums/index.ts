@@ -46,6 +46,8 @@ export enum WsEvent {
 	 */
 	STREAM_SUPERSEDED = 'stream:superseded',
 	PLUGIN_EVENT = 'plugin:event',
+	/** A job was queued (status pending). Same payload as the other job events. */
+	JOB_QUEUED = 'job:queued',
 	JOB_STARTED = 'job:started',
 	JOB_PROGRESS = 'job:progress',
 	JOB_COMPLETED = 'job:completed',

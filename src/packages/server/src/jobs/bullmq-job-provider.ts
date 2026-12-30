@@ -158,6 +158,7 @@ export class BullMqJobProvider extends JobManagerService implements OnModuleDest
 			createdAt: now,
 		};
 		this.jobs.set(id, job);
+		this.emitJobEvent(WsEvent.JOB_QUEUED, job);
 
 		// BullMQ priority: lower number = higher priority, same as ours.
 		this.queue

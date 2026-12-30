@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { route } from 'preact-router';
 import { MediaCard } from '@/components/common/MediaCard';
+import { ProcessingBadge } from '@/components/movie/ProcessingBadge';
 import { useWatchPosition } from '@/hooks/useWatchPosition';
 import { bookmarksService, type ScoredMovie } from '@/services/discover.service';
 import { notifyError, notifySuccess } from '@/state/notifications.state';
@@ -213,6 +214,7 @@ export function DiscoverResultCard({ movie, onSeed }: DiscoverResultCardProps) {
 			topLeft={topLeft}
 			topRight={topRight}
 			hoverOverlay={hoverOverlay}
+			posterBadges={isOwned ? <ProcessingBadge movieId={movie.movieId} /> : null}
 			belowPoster={
 				watch?.hasProgress ? (
 					<div class={styles.progressBar}>

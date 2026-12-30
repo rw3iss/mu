@@ -6,6 +6,7 @@ import styles from './MovieListItem.module.scss';
 import { MovieOptionsMenu } from './MovieOptionsMenu';
 import { MovieScoreChips } from './MovieScoreChips';
 import { PlayResumeButton } from './PlayResumeButton';
+import { ProcessingBadge } from './ProcessingBadge';
 import { RatingBadge } from './RatingBadge';
 import type { MovieDisplayProps } from './types';
 import { useMovieCardBehavior } from './useMovieCardBehavior';
@@ -68,6 +69,7 @@ export function MovieListItem({
 					fallbackLabel={movie.title}
 					iconOnly
 				/>
+				<ProcessingBadge movieId={movie.id} />
 				<WatchProgressBar
 					movie={movie}
 					class={styles.progressBar}

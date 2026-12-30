@@ -1,6 +1,12 @@
+import { useEffect } from 'preact/hooks';
 import { MediaCard } from '@/components/common/MediaCard';
 import gridStyles from '@/components/movie/MovieGrid.module.scss';
-import { type UploadingMovie, uploadingMovies, uploadPercent } from '@/state/uploadingMovies.state';
+import {
+	restoreUploadingMovies,
+	type UploadingMovie,
+	uploadingMovies,
+	uploadPercent,
+} from '@/state/uploadingMovies.state';
 import styles from './UploadingMovies.module.scss';
 
 function statusLabel(m: UploadingMovie): string {
@@ -54,6 +60,9 @@ function UploadingMovieCard({ movie }: { movie: UploadingMovie }) {
  * movie upload runs; each becomes the real card once the scan imports it.
  */
 export function UploadingMovies() {
+	useEffect(() => {
+		void restoreUploadingMovies();
+	}, []);
 	const list = uploadingMovies.value;
 	if (list.length === 0) return null;
 	return (

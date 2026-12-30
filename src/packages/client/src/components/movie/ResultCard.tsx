@@ -2,6 +2,7 @@ import { route } from 'preact-router';
 import { MediaCard } from '@/components/common/MediaCard';
 import { formatVotes, MovieScoreChips } from '@/components/movie/MovieScoreChips';
 import { shownRatings } from '@/state/ratingDisplay.state';
+import { ProcessingBadge } from './ProcessingBadge';
 import styles from './ResultCard.module.scss';
 
 export interface ResultCardProps {
@@ -33,6 +34,8 @@ export interface ResultCardProps {
 	topLeftExtra?: preact.ComponentChildren;
 	/** Hide the ★ headline badge on the poster; the chip row still shows every rating. */
 	hideTopRating?: boolean;
+	/** Library movie id — shows the "Processing" strip while its media jobs run. */
+	movieId?: string | null;
 }
 
 /**
@@ -66,6 +69,7 @@ export function ResultCard({
 	seedId,
 	topLeftExtra,
 	hideTopRating,
+	movieId,
 }: ResultCardProps) {
 	// Respect the user's rating-provider toggles for the badge + vote label too.
 	const show = shownRatings.value;
@@ -114,7 +118,10 @@ export function ResultCard({
 			topLeft={topLeft}
 			topRight={topRight}
 			posterBadges={
-				pct != null && pct > 0 ? <span class={styles.matchBadge}>{pct}%</span> : null
+				<>
+					<ProcessingBadge movieId={movieId} />
+					{pct != null && pct > 0 && <span class={styles.matchBadge}>{pct}%</span>}
+				</>
 			}
 			hoverOverlay={
 				seedId ? (

@@ -1,0 +1,15 @@
+.strip {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	z-index: 3;
+	padding: 4px 0;
+	text-align: center;
+	font-size: var(--font-size-xs);
+	font-weight: var(--font-weight-medium, 500);
+	color: var(--color-text-secondary);
+	background: rgba(0, 0, 0, 0.75);
+	border-radius: var(--item-radius) var(--item-radius) 0 0;
+	pointer-events: none;
+}

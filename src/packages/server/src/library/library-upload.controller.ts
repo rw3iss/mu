@@ -19,6 +19,13 @@ export class LibraryUploadController {
 		return { targets: this.uploads.listTargets() };
 	}
 
+	/** Finalized upload files still waiting for the scan (restores "Processing" cards after a reload). */
+	@RequireAction('edit:movie')
+	@Get('pending')
+	pending() {
+		return { files: this.uploads.pendingImports() };
+	}
+
 	@RequireAction('edit:movie')
 	@Post('preflight')
 	preflight(@Body() body: { sourceId: string; names: string[] }) {

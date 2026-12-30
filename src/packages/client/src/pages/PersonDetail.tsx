@@ -467,6 +467,7 @@ function CreditCard({ credit }: { credit: PersonView['knownForMovies'][number] }
 			year={credit.year}
 			posterUrl={credit.posterUrl}
 			inLibrary={!!credit.movieId}
+			movieId={credit.movieId}
 			imdbRating={credit.imdbRating}
 			tmdbRating={credit.tmdbRating}
 			tmdbVotes={credit.tmdbVotes}

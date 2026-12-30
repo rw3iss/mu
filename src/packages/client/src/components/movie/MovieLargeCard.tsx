@@ -7,6 +7,7 @@ import { hasWatchProgress } from '@/utils/watch-progress';
 import styles from './MovieLargeCard.module.scss';
 import { MovieOptionsMenu } from './MovieOptionsMenu';
 import { MovieScoreChips } from './MovieScoreChips';
+import { ProcessingBadge } from './ProcessingBadge';
 import { RatingBadge } from './RatingBadge';
 import type { MovieDisplayProps } from './types';
 import { useMovieCardBehavior } from './useMovieCardBehavior';
@@ -67,6 +68,7 @@ export function MovieLargeCard({
 					imgClass={styles.thumbnailImage}
 					fallbackLabel={movie.title}
 				/>
+				<ProcessingBadge movieId={movie.id} />
 
 				{!selectionMode && (
 					<div class={styles.overlay}>

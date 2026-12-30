@@ -37,15 +37,20 @@ export function initProcessingState(): void {
 	// Subscribe to job events channel so the server broadcasts them to us
 	wsService.subscribe('job');
 
-	// When a pre-transcode job starts, add the movieId
-	wsService.on('job:started', (data: unknown) => {
+	// Events may have been missed while the socket was down (server restart).
+	wsService.on('ws:open', () => fetchProcessingMovies());
+
+	// A queued or started job marks its movie as processing.
+	const handleActive = (data: unknown) => {
 		const ev = data as { type?: string; payload?: { movieId?: string } };
 		if (ev.type && PROCESSING_JOB_TYPES.has(ev.type) && ev.payload?.movieId) {
 			const next = new Set(processingMovieIds.value);
 			next.add(ev.payload.movieId);
 			processingMovieIds.value = next;
 		}
-	});
+	};
+	wsService.on('job:queued', handleActive);
+	wsService.on('job:started', handleActive);
 
 	// Track progress per movie
 	wsService.on('job:progress', (data: unknown) => {

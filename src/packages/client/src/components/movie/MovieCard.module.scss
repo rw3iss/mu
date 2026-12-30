@@ -89,21 +89,6 @@
   border-color: var(--color-accent);
 }
 
-.processingOverlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  text-align: center;
-  padding: 4px 0;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  background: rgba(0, 0, 0, 0.75);
-  border-radius: var(--item-radius) var(--item-radius) 0 0;
-  z-index: 3;
-}
-
 .hiddenLabel {
   position: absolute;
   top: var(--space-sm);

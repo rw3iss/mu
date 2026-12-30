@@ -64,6 +64,8 @@ class WebSocketService {
 			for (const channel of this.subscriptions) {
 				this.send('subscribe', { channel });
 			}
+			// Local event: state that may have missed events while offline refetches.
+			this.emit('ws:open', null);
 		};
 
 		this.ws.onmessage = (event) => {

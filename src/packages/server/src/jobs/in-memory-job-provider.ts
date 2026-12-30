@@ -148,6 +148,7 @@ export class InMemoryJobProvider extends JobManagerService implements OnModuleDe
 		}
 
 		this.logger.debug(`Job enqueued: [${job.type}] ${job.label} (${id})`);
+		this.emitJobEvent(WsEvent.JOB_QUEUED, job);
 		this.processQueue();
 		return id;
 	}

@@ -17,6 +17,7 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | `components/common/ToggleButton.tsx` | Pressed/unpressed toggle with icon + loading | On/off settings, filter chips |
 | `components/common/Select.tsx` | Themed dropdown (never a native `<select>`) | Any single-choice control |
 | `components/common/ZoomControl.tsx` | `ZoomControl` (− A + card-size widget, A drawn at the current scale, click A = reset) + `ZoomArea` (CSS `zoom` wrapper that scales cards, text and padding) | Any card/row listing that needs a size control — pair with `useZoom(pageKey)` |
+| `components/movie/ProcessingBadge.tsx` | "Processing N%" strip on a poster while the movie's transcode/convert job is queued or running (live via `processing.state`) | Any card that shows a library movie (parent must be `position: relative`) |
 | `components/common/Spinner.tsx` | Loading spinner (sizes) | Loading states |
 | `components/common/SmartImage.tsx` | Lazy image with skeleton + fallback label/icon | Posters, backdrops, avatars |
 | `components/common/Toast.tsx` + `state/notifications.state.ts` | Toasts via `notifySuccess/Error/Warning/Info` | Save/feedback notifications |

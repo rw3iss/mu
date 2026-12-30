@@ -1365,6 +1365,15 @@ Movie folders you can upload into.
 { "targets": [{ "id": "s1…", "path": "/media/movies", "label": null, "isDefault": true }] }
 ```
 
+### `GET /api/v1/library/upload/pending`
+Uploaded video files that the scan has not imported yet. Each one leaves this list when `upload:imported` is sent for it.
+
+**Scope:** `media:write`
+
+```json
+{ "files": [{ "uploadId": "u1…", "relativePath": "Heat (1995)/Heat.mkv" }] }
+```
+
 ### `POST /api/v1/library/upload/preflight`
 Find names that already exist in the folder.
 

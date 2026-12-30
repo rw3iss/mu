@@ -3,7 +3,12 @@ import { mkdir, rename, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { type UploadDetectedMovie, type UploadImportedEvent, WsEvent } from '@mu/shared';
+import {
+	type PendingUploadImport,
+	type UploadDetectedMovie,
+	type UploadImportedEvent,
+	WsEvent,
+} from '@mu/shared';
 import {
 	BadRequestException,
 	ConflictException,
@@ -338,6 +343,14 @@ export class LibraryUploadService {
 			`Uploaded ${opts.relativePath} → ${source.label ?? source.path} (${size}b)`,
 		);
 		return { bytes: size, target };
+	}
+
+	/** Written upload video files whose movie row does not exist yet. */
+	pendingImports(): PendingUploadImport[] {
+		return [...this.trackedImports.values()].map((t) => ({
+			uploadId: t.uploadId,
+			relativePath: t.relativePath,
+		}));
 	}
 
 	/** Kick off a scan of the destination so the upload is imported, + notify. */
