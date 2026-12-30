@@ -9,6 +9,12 @@
   margin-bottom: var(--space-xl);
 }
 
+/* Zoom sits at the right end of the header row. */
+.zoom {
+  margin-left: auto;
+  align-self: center;
+}
+
 .title {
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);

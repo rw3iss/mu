@@ -5,9 +5,11 @@ import { Icon } from '@/components/common/Icon';
 import { ResultFilterBar } from '@/components/common/ResultFilterBar';
 import { Select } from '@/components/common/Select';
 import { SmartImage } from '@/components/common/SmartImage';
+import { ZoomArea, ZoomControl } from '@/components/common/ZoomControl';
 import { ResultCard } from '@/components/movie/ResultCard';
 import { useMovieSearchDefaults } from '@/hooks/useMovieSearchDefaults';
 import { useSeo } from '@/hooks/useSeo';
+import { useZoom } from '@/hooks/useZoom';
 import { type PersonView, peopleService } from '@/services/people.service';
 import { ensureFavoritesLoaded, slugifyName } from '@/state/favorites.state';
 import {
@@ -92,6 +94,7 @@ function readCreditParams(): CreditParams {
 export function PersonDetail({ id }: PersonDetailProps) {
 	const [person, setPerson] = useState<PersonView | null>(null);
 	const [isLoading, setIsLoading] = useState(true);
+	const zoom = useZoom('person.knownFor');
 	const [creditSort, setCreditSort] = useState<CreditSort>(() => readCreditParams().sort);
 	const [creditMinYear, setCreditMinYear] = useState(() => readCreditParams().minYear);
 	const [creditMinRating, setCreditMinRating] = useState(() => readCreditParams().minRating);
@@ -389,15 +392,18 @@ export function PersonDetail({ id }: PersonDetailProps) {
 								/>
 							</span>
 						</ResultFilterBar>
+						<ZoomControl zoom={zoom} class={styles.creditsZoom} />
 					</div>
-					<div class={styles.creditsGrid}>
-						{visibleCredits.map((credit) => (
-							<CreditCard
-								key={`${credit.tmdbId}-${credit.mediaType}`}
-								credit={credit}
-							/>
-						))}
-					</div>
+					<ZoomArea zoom={zoom}>
+						<div class={styles.creditsGrid}>
+							{visibleCredits.map((credit) => (
+								<CreditCard
+									key={`${credit.tmdbId}-${credit.mediaType}`}
+									credit={credit}
+								/>
+							))}
+						</div>
+					</ZoomArea>
 				</section>
 			)}
 		</div>

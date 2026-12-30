@@ -62,6 +62,7 @@ import {
 	setSelectedLightId,
 	themesList,
 } from '@/state/themes.state';
+import { setZoomStep, ZOOM_STEP_OPTIONS, zoomStep } from '@/state/zoom.state';
 import { copyToClipboard } from '@/utils/clipboard';
 import { estimateSpriteLibrarySize } from '@/utils/sprite-size-estimate';
 import { AdminDashboard } from './AdminDashboard';
@@ -1026,6 +1027,28 @@ export function Settings(props: SettingsProps) {
 											{baseFontScale.value.toFixed(2)}x
 										</span>
 									</div>
+								</div>
+							</div>
+
+							{/* Card Zoom Step (global) */}
+							<div class={styles.settingRow}>
+								<div class={styles.settingInfo}>
+									<span class={styles.settingLabel}>Card Zoom Step</span>
+									<span class={styles.settingDescription}>
+										How much each step of the − A + card zoom on Library,
+										Watchlist, Discover and Known For changes the card size
+									</span>
+								</div>
+								<div class={styles.settingControl}>
+									<Select
+										value={String(zoomStep.value)}
+										onChange={(v) => setZoomStep(Number(v))}
+										options={ZOOM_STEP_OPTIONS.map((p) => ({
+											value: String(p),
+											label: `${p}%`,
+										}))}
+										aria-label="Card zoom step"
+									/>
 								</div>
 							</div>
 

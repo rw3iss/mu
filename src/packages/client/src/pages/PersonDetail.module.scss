@@ -371,6 +371,11 @@
 	}
 }
 
+/* Zoom sits at the right end of the filter row. */
+.creditsZoom {
+	margin-left: auto;
+}
+
 .controlGroup {
 	display: inline-flex;
 	align-items: center;

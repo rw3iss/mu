@@ -5,6 +5,7 @@ import { Button } from '@/components/common/Button';
 import { MovieSearchInput, PersonSearchInput } from '@/components/common/EntitySearchInput';
 import { ResultFilterBar } from '@/components/common/ResultFilterBar';
 import { Spinner } from '@/components/common/Spinner';
+import { ZoomArea, ZoomControl } from '@/components/common/ZoomControl';
 import { DiscoverFilters as FilterPanel } from '@/components/discover/DiscoverFilters';
 import { DiscoverResultCard } from '@/components/discover/DiscoverResultCard';
 import { IncludeToggle } from '@/components/discover/IncludeToggle';
@@ -12,6 +13,7 @@ import { QuickStartPanel } from '@/components/discover/QuickStartPanel';
 import { SeedChip } from '@/components/discover/SeedChip';
 import { useMovieSearchDefaults } from '@/hooks/useMovieSearchDefaults';
 import { useSeo } from '@/hooks/useSeo';
+import { useZoom } from '@/hooks/useZoom';
 import { moviesService } from '@/services/movies.service';
 import { wsService } from '@/services/websocket.service';
 import {
@@ -67,6 +69,7 @@ interface DiscoverProps {
  * (`?seedMovieId=`, `?seedMovieIds=`) populate state on first mount.
  */
 export function Discover(_props: DiscoverProps) {
+	const zoom = useZoom('discover');
 	useSeo({
 		title: 'Discover',
 		description:
@@ -426,15 +429,18 @@ export function Discover(_props: DiscoverProps) {
 										await saveDefaults({ ...base, sort: sortState.sort });
 									}}
 								/>
+								<ZoomControl zoom={zoom} />
 							</div>
-							<div
-								class={`${styles.grid} ${loading ? styles.gridLoading : ''}`}
-								aria-busy={loading || undefined}
-							>
-								{sortedList.map((movie) => (
-									<DiscoverResultCard key={movie.movieId} movie={movie} />
-								))}
-							</div>
+							<ZoomArea zoom={zoom}>
+								<div
+									class={`${styles.grid} ${loading ? styles.gridLoading : ''}`}
+									aria-busy={loading || undefined}
+								>
+									{sortedList.map((movie) => (
+										<DiscoverResultCard key={movie.movieId} movie={movie} />
+									))}
+								</div>
+							</ZoomArea>
 						</>
 					)}
 				</main>

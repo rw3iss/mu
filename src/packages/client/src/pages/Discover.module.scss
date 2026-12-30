@@ -283,5 +283,10 @@
 /* Sort bar above the results grid. Sits between the header and the cards, so
    it needs its own bottom gap — .page's flex gap doesn't reach inside <main>. */
 .resultsToolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-md);
+	flex-wrap: wrap;
 	margin-bottom: 0.75rem;
 }

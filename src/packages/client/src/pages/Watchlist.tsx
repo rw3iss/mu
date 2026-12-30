@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
+import { ZoomArea, ZoomControl } from '@/components/common/ZoomControl';
 import { MovieGrid } from '@/components/movie/MovieGrid';
 import { useUiSetting } from '@/hooks/useUiSetting';
+import { useZoom } from '@/hooks/useZoom';
 import { api } from '@/services/api';
 import { moviesService } from '@/services/movies.service';
 import type { Movie } from '@/state/library.state';
@@ -20,6 +22,7 @@ export function Watchlist(_props: WatchlistProps) {
 	// Sort direction by date-added, persisted across sessions. Default 'desc'
 	// (newest first) matches the previous behavior.
 	const [sortDir, setSortDir] = useUiSetting<SortDir>('watchlist.sortDir', 'desc');
+	const zoom = useZoom('watchlist');
 
 	useEffect(() => {
 		if (viewingUnwatched) return;
@@ -157,17 +160,20 @@ export function Watchlist(_props: WatchlistProps) {
 				>
 					{sortDir === 'desc' ? 'Newest first ↓' : 'Oldest first ↑'}
 				</button>
+				<ZoomControl zoom={zoom} class={styles.zoom} />
 			</div>
 
-			<MovieGrid
-				movies={sortedMovies}
-				isLoading={isLoading}
-				emptyMessage={
-					viewingUnwatched
-						? 'All movies have been watched! Nice.'
-						: 'Your watchlist is empty. Browse the library and add movies you want to watch.'
-				}
-			/>
+			<ZoomArea zoom={zoom}>
+				<MovieGrid
+					movies={sortedMovies}
+					isLoading={isLoading}
+					emptyMessage={
+						viewingUnwatched
+							? 'All movies have been watched! Nice.'
+							: 'Your watchlist is empty. Browse the library and add movies you want to watch.'
+					}
+				/>
+			</ZoomArea>
 		</div>
 	);
 }

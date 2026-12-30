@@ -7,12 +7,14 @@ import { MultiSelect, type MultiSelectOption } from '@/components/common/MultiSe
 import { NumberFilterInput } from '@/components/common/NumberFilterInput';
 import { Select } from '@/components/common/Select';
 import { Tooltip } from '@/components/common/Tooltip';
+import { ZoomArea, ZoomControl } from '@/components/common/ZoomControl';
 import { UploadingMovies } from '@/components/library/UploadingMovies';
 import { UploadMovieModal } from '@/components/library/UploadMovieModal';
 import type { BulkAction } from '@/components/movie/BulkActionsBar';
 import { BulkActionsBar } from '@/components/movie/BulkActionsBar';
 import { MovieGrid } from '@/components/movie/MovieGrid';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useZoom } from '@/hooks/useZoom';
 import { PluginSlot } from '@/plugins/PluginSlot';
 import { UI } from '@/plugins/ui-slots';
 import { libraryEvents } from '@/services/library-events.service';
@@ -147,6 +149,7 @@ export function Library(_props: LibraryProps) {
 	const [genres, setGenres] = useState<string[]>([]);
 	const [showFilters, setShowFilters] = useState(false);
 	const [showUpload, setShowUpload] = useState(false);
+	const zoom = useZoom('library');
 	const [isUpdating, setIsUpdating] = useState(false);
 	const [editMode, setEditMode] = useState(false);
 	// Direct library upload is contributor/admin only.
@@ -389,6 +392,7 @@ export function Library(_props: LibraryProps) {
 				</div>
 
 				<div class={styles.headerActions}>
+					<ZoomControl zoom={zoom} />
 					{canUpload && (
 						<Tooltip label="Upload a movie file or folder directly to the server's library">
 							<button
@@ -677,32 +681,35 @@ export function Library(_props: LibraryProps) {
 			    this page's groups inline as `pageGroups`. The type-filter
 			    dropdown narrows which of {movies, series, collections} appear.
 			    With no type selected, nothing is fetched — show a prompt. */}
-			<UploadingMovies />
+			<ZoomArea zoom={zoom}>
+				<UploadingMovies />
 
-			{selectedTypes.value.length === 0 ? (
-				<div class={styles.groupsEmpty}>
-					No types selected. Choose at least one type from the dropdown to show results.
-				</div>
-			) : (
-				<MovieGrid
-					movies={movies.value}
-					// Groups are paginated + interleaved server-side and returned
-					// per-page (pageGroups) — not the full set.
-					groups={pageGroups.value}
-					sortBy={filters.value.sortBy}
-					sortOrder={filters.value.sortOrder}
-					isLoading={isLoading.value}
-					viewMode={viewMode.value}
-					selectionMode={editMode}
-					selectedIds={selectedIds}
-					onToggleSelect={handleToggleSelect}
-					emptyMessage={
-						searchQuery.value
-							? `No results for "${searchQuery.value}"`
-							: 'Your library is empty'
-					}
-				/>
-			)}
+				{selectedTypes.value.length === 0 ? (
+					<div class={styles.groupsEmpty}>
+						No types selected. Choose at least one type from the dropdown to show
+						results.
+					</div>
+				) : (
+					<MovieGrid
+						movies={movies.value}
+						// Groups are paginated + interleaved server-side and returned
+						// per-page (pageGroups) — not the full set.
+						groups={pageGroups.value}
+						sortBy={filters.value.sortBy}
+						sortOrder={filters.value.sortOrder}
+						isLoading={isLoading.value}
+						viewMode={viewMode.value}
+						selectionMode={editMode}
+						selectedIds={selectedIds}
+						onToggleSelect={handleToggleSelect}
+						emptyMessage={
+							searchQuery.value
+								? `No results for "${searchQuery.value}"`
+								: 'Your library is empty'
+						}
+					/>
+				)}
+			</ZoomArea>
 
 			{/* Pagination */}
 			{totalPages.value > 1 && (
