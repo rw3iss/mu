@@ -51,6 +51,11 @@ interface CacheEntry<T> {
 	expiresAt: number;
 }
 
+/** Remove an `api_key` query parameter from a (relative or absolute) URL. */
+export function stripApiKey(url: string): string {
+	return url.replace(/([?&])api_key=[^&#]*&?/g, '$1').replace(/[?&]$/, '');
+}
+
 export interface SubtitleDownload {
 	data: Buffer;
 	fileName: string;
@@ -354,7 +359,9 @@ export class SubtitleSearchService {
 		// Subdl returns { status: true, subtitles: [...] }
 		for (const item of json.subtitles || []) {
 			results.push({
-				fileId: item.url || item.id || '',
+				// Subdl appends `?api_key=` to download URLs: keep the key out of
+				// results (sent to clients, stored as `sourceId`).
+				fileId: stripApiKey(String(item.url || item.id || '')),
 				provider: 'subdl',
 				language: lang,
 				label: this.buildLabel(
@@ -381,7 +388,10 @@ export class SubtitleSearchService {
 		fileUrl: string,
 	): Promise<{ data: Buffer; fileName: string; format: string }> {
 		// Subdl fileId is the download URL path
-		const downloadUrl = fileUrl.startsWith('http') ? fileUrl : `https://dl.subdl.com${fileUrl}`;
+		const base = stripApiKey(fileUrl);
+		const url = new URL(base.startsWith('http') ? base : `https://dl.subdl.com${base}`);
+		if (this.SUBDL_API_KEY) url.searchParams.set('api_key', this.SUBDL_API_KEY);
+		const downloadUrl = url.toString();
 
 		const response = await fetch(downloadUrl, {
 			headers: { 'User-Agent': this.OS_USER_AGENT },
@@ -395,7 +405,7 @@ export class SubtitleSearchService {
 		const data = Buffer.from(await response.arrayBuffer());
 
 		// Subdl returns zip files — extract the subtitle
-		if (contentType.includes('zip') || downloadUrl.endsWith('.zip')) {
+		if (contentType.includes('zip') || url.pathname.endsWith('.zip')) {
 			return this.extractSubtitleFromZip(data, fileUrl);
 		}
 
