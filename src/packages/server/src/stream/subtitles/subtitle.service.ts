@@ -19,6 +19,38 @@ interface SubtitleTrack {
 	fileName?: string;
 }
 
+/** Subtitle codecs that ffmpeg can write as SRT text. */
+export const TEXT_SUBTITLE_CODECS = new Set([
+	'subrip',
+	'srt',
+	'ass',
+	'ssa',
+	'mov_text',
+	'webvtt',
+	'text',
+	'microdvd',
+	'subviewer',
+]);
+
+export interface EmbeddedSubtitle {
+	/** Subtitle-relative stream index (`-map 0:s:<index>`). */
+	index: number;
+	codec: string;
+	language: string;
+	title?: string;
+	forced: boolean;
+	hearingImpaired: boolean;
+}
+
+export interface ExportedSubtitle {
+	fileName: string;
+	language: string;
+	title?: string;
+	forced: boolean;
+	/** The embedded stream it came from. */
+	fromIndex: number;
+}
+
 /** Folders next to a video that hold its subtitle files. */
 const SUBTITLE_SUBDIRS = ['Subs', 'Subtitles', 'subs', 'subtitles'];
 
@@ -161,7 +193,9 @@ export class SubtitleService {
 						}
 						await this.convertToVtt(sidecar, outputPath);
 					} else {
-						await this.extractTrack(filePath, track.index, outputPath);
+						// Stored embedded `index` is the subtitle-relative index
+						// (importer + probe both number subtitle streams 0..n).
+						await this.extractTrack(filePath, `0:s:${track.index}`, outputPath);
 					}
 					pushStored();
 				} catch (err) {
@@ -192,7 +226,7 @@ export class SubtitleService {
 					} catch {}
 
 					try {
-						await this.extractTrack(filePath, stream.index, outputPath);
+						await this.extractTrack(filePath, `0:s:${i}`, outputPath);
 						tracks.push({ index: i, language, title });
 						this.logger.debug(
 							`Extracted subtitle track ${i} (${language}) from ${path.basename(filePath)}`,
@@ -505,6 +539,99 @@ export class SubtitleService {
 	}
 
 	/**
+	 * The embedded subtitle streams of a file, numbered like the stored
+	 * tracks (subtitle-relative `index`). Throws when ffprobe fails.
+	 */
+	async listEmbedded(filePath: string): Promise<EmbeddedSubtitle[]> {
+		const data = await this.probe(filePath);
+		return (data.streams || [])
+			.filter((s: any) => s.codec_type === 'subtitle')
+			.map((s: any, i: number) => ({
+				index: i,
+				codec: String(s.codec_name ?? 'unknown'),
+				language: String(s.tags?.language ?? 'und'),
+				title: s.tags?.title ? String(s.tags.title) : undefined,
+				forced: s.disposition?.forced === 1,
+				hearingImpaired: s.disposition?.hearing_impaired === 1,
+			}));
+	}
+
+	/**
+	 * Copy every embedded TEXT subtitle stream of `srcPath` to an `.srt`
+	 * sidecar named after `targetMoviePath` (`<base>.<lang>[.<tag>].srt`).
+	 * Used before a conversion replaces a file: the MP4 output keeps only
+	 * video + audio, so this is what keeps the subtitles. Bitmap subtitles
+	 * (PGS, DVD) cannot become text and are skipped. Never throws; returns
+	 * the sidecars written.
+	 */
+	async exportTextTracksToSidecars(
+		srcPath: string,
+		targetMoviePath: string,
+	): Promise<ExportedSubtitle[]> {
+		let embedded: EmbeddedSubtitle[];
+		try {
+			embedded = await this.listEmbedded(srcPath);
+		} catch (err) {
+			this.logger.warn(`Could not probe subtitles of ${path.basename(srcPath)}: ${err}`);
+			return [];
+		}
+		const dir = path.dirname(targetMoviePath);
+		const base = path.basename(targetMoviePath, path.extname(targetMoviePath));
+		const used = new Set<string>();
+		const out: ExportedSubtitle[] = [];
+		for (const track of embedded) {
+			if (!TEXT_SUBTITLE_CODECS.has(track.codec.toLowerCase())) {
+				this.logger.warn(
+					`Subtitle stream ${track.index} (${track.codec}) of ${path.basename(srcPath)} is a bitmap format and cannot be kept`,
+				);
+				continue;
+			}
+			const lang = /^[a-z]{2,3}$/i.test(track.language)
+				? track.language.toLowerCase()
+				: 'und';
+			const tags: string[] = [];
+			if (track.forced) tags.push('forced');
+			if (track.hearingImpaired) tags.push('sdh');
+			let name = `${base}.${lang}${tags.length ? `.${tags.join('.')}` : ''}.srt`;
+			for (let n = 2; used.has(name.toLowerCase()) || existsSync(path.join(dir, name)); n++) {
+				name = `${base}.${lang}${tags.length ? `.${tags.join('.')}` : ''}.track${n}.srt`;
+			}
+			used.add(name.toLowerCase());
+			try {
+				await this.runFfmpeg(
+					srcPath,
+					['-map', `0:s:${track.index}`, '-c:s', 'srt'],
+					path.join(dir, name),
+				);
+				out.push({
+					fileName: name,
+					language: lang,
+					title: track.title,
+					forced: track.forced,
+					fromIndex: track.index,
+				});
+			} catch (err) {
+				this.logger.warn(
+					`Failed to export subtitle stream ${track.index} of ${path.basename(srcPath)}: ${err}`,
+				);
+			}
+		}
+		return out;
+	}
+
+	private runFfmpeg(input: string, outputOptions: string[], output: string): Promise<void> {
+		return new Promise((resolve, reject) => {
+			ffmpeg(input)
+				.inputOptions([...SAFE_INPUT_OPTIONS])
+				.outputOptions(outputOptions)
+				.output(output)
+				.on('error', (err: Error) => reject(err))
+				.on('end', () => resolve())
+				.run();
+		});
+	}
+
+	/**
 	 * Get the cache directory for a specific movie file's subtitles.
 	 */
 	private getSubtitleDir(movieFileId: string): string {
@@ -526,18 +653,14 @@ export class SubtitleService {
 	/**
 	 * Extract a single subtitle track to WebVTT format using FFmpeg.
 	 */
-	private extractTrack(
-		inputPath: string,
-		streamIndex: number,
-		outputPath: string,
-	): Promise<void> {
+	private extractTrack(inputPath: string, map: string, outputPath: string): Promise<void> {
 		return new Promise((resolve, reject) => {
 			const command = ffmpeg(inputPath).inputOptions([...SAFE_INPUT_OPTIONS]);
 			if (process.platform === 'win32') {
 				command.inputOptions(['-hwaccel', 'none']);
 			}
 			command
-				.outputOptions(['-map', `0:${streamIndex}`, '-c:s', 'webvtt'])
+				.outputOptions(['-map', map, '-c:s', 'webvtt'])
 				.output(outputPath)
 				.on('error', (err: Error) => reject(err))
 				.on('end', () => resolve())

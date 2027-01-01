@@ -19,6 +19,7 @@ import { Roles } from '../../common/decorators/roles.decorator.js';
 import { SubtitleService } from './subtitle.service.js';
 import { SUBTITLE_EXTS, SubtitleIngestionService } from './subtitle-ingestion.service.js';
 import { SubtitleRemoteProxyService } from './subtitle-remote-proxy.service.js';
+import { type SubtitleBackfillState, SubtitleRepairService } from './subtitle-repair.service.js';
 import { SubtitleSearchService } from './subtitle-search.service.js';
 import { SubtitleTrackRow, SubtitleTracksRepository } from './subtitle-tracks.repository.js';
 
@@ -32,6 +33,7 @@ export class SubtitleManageController {
 		private readonly tracksRepo: SubtitleTracksRepository,
 		private readonly remoteProxy: SubtitleRemoteProxyService,
 		private readonly ingestion: SubtitleIngestionService,
+		private readonly repairService: SubtitleRepairService,
 	) {}
 
 	/** GET /subtitles/:movieId — List existing subtitle tracks for a movie */
@@ -349,6 +351,28 @@ export class SubtitleManageController {
 		});
 
 		return { success: true };
+	}
+
+	/**
+	 * POST /subtitles/admin/repair-missing — admin job. Removes stored
+	 * embedded subtitle rows whose stream is missing from the file (older MP4
+	 * conversions dropped them). With `download: true`, each repaired movie
+	 * left without English subtitles joins a quota-aware download backfill.
+	 */
+	@Roles('admin')
+	@RequireAction('edit:app-settings')
+	@Post('admin/repair-missing')
+	repairMissing(@Body() body: { download?: boolean }): { ok: boolean; jobId: string } {
+		return { ok: true, ...this.repairService.enqueueRepair(body?.download === true) };
+	}
+
+	/** GET /subtitles/admin/backfill — progress of the English-subtitle backfill. */
+	@Roles('admin')
+	@RequireAction('edit:app-settings')
+	@Get('admin/backfill')
+	backfillStatus(): Omit<SubtitleBackfillState, 'pending'> & { pendingCount: number } {
+		const { pending, ...rest } = this.repairService.getState();
+		return { ...rest, pendingCount: pending.length };
 	}
 
 	/**

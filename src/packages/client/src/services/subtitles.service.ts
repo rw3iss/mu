@@ -47,6 +47,21 @@ export const subtitlesService = {
 		);
 	},
 
+	/**
+	 * Admin: remove subtitle rows whose embedded stream is missing from the
+	 * file; with `download`, queue a quota-aware English download backfill.
+	 */
+	repairMissing(download: boolean): Promise<{ ok: boolean; jobId: string }> {
+		return api.post<{ ok: boolean; jobId: string }>('/subtitles/admin/repair-missing', {
+			download,
+		});
+	},
+
+	/** Admin: progress of the English-subtitle backfill. */
+	backfillStatus(): Promise<SubtitleBackfillStatus> {
+		return api.get<SubtitleBackfillStatus>('/subtitles/admin/backfill');
+	},
+
 	/** Upload a subtitle file manually */
 	async upload(movieId: string, file: File): Promise<{ subtitle: MovieSubtitleInfo }> {
 		const formData = new FormData();
@@ -67,3 +82,13 @@ export const subtitlesService = {
 		return response.json();
 	},
 };
+
+export interface SubtitleBackfillStatus {
+	pendingCount: number;
+	downloaded: number;
+	notFound: number;
+	failed: number;
+	quotaResetAt: string | null;
+	lastRunAt: string | null;
+	lastMessage: string | null;
+}

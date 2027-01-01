@@ -51,6 +51,26 @@ interface CacheEntry<T> {
 	expiresAt: number;
 }
 
+export interface SubtitleDownload {
+	data: Buffer;
+	fileName: string;
+	format: string;
+	/** Downloads left in the provider's current quota window (OpenSubtitles). */
+	remaining?: number;
+	/** When the quota window resets (ISO, UTC). */
+	resetAt?: string;
+}
+
+/** The provider's download quota is used up (OpenSubtitles 406). */
+export class SubtitleQuotaError extends BadRequestException {
+	constructor(
+		message: string,
+		readonly resetAt: string | null,
+	) {
+		super(message);
+	}
+}
+
 @Injectable()
 export class SubtitleSearchService {
 	private readonly logger = new Logger(SubtitleSearchService.name);
@@ -138,10 +158,7 @@ export class SubtitleSearchService {
 	/**
 	 * Download a subtitle file from a provider and return the content as a Buffer.
 	 */
-	async downloadFromProvider(
-		provider: string,
-		fileId: string,
-	): Promise<{ data: Buffer; fileName: string; format: string }> {
+	async downloadFromProvider(provider: string, fileId: string): Promise<SubtitleDownload> {
 		if (provider === 'opensubtitles') {
 			return this.downloadFromOpenSubtitles(fileId);
 		}
@@ -228,9 +245,7 @@ export class SubtitleSearchService {
 		return results;
 	}
 
-	private async downloadFromOpenSubtitles(
-		fileId: string,
-	): Promise<{ data: Buffer; fileName: string; format: string }> {
+	private async downloadFromOpenSubtitles(fileId: string): Promise<SubtitleDownload> {
 		const response = await fetch(`${this.OS_API_BASE}/download`, {
 			method: 'POST',
 			headers: {
@@ -247,7 +262,8 @@ export class SubtitleSearchService {
 			try {
 				const err = JSON.parse(body);
 				if (response.status === 406 && err.message) {
-					throw new BadRequestException(err.message);
+					// 406 = the 24h download quota is used up.
+					throw new SubtitleQuotaError(err.message, err.reset_time_utc ?? null);
 				}
 			} catch (e) {
 				if (e instanceof BadRequestException) throw e;
@@ -272,8 +288,15 @@ export class SubtitleSearchService {
 
 		const data = Buffer.from(await fileResponse.arrayBuffer());
 		const format = path.extname(fileName).replace('.', '') || 'srt';
+		const remaining = Number(json.remaining);
 
-		return { data, fileName, format };
+		return {
+			data,
+			fileName,
+			format,
+			...(Number.isFinite(remaining) ? { remaining } : {}),
+			...(json.reset_time_utc ? { resetAt: String(json.reset_time_utc) } : {}),
+		};
 	}
 
 	// ── Subdl implementation ──

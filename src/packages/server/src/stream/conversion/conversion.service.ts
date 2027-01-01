@@ -14,6 +14,8 @@ import {
 } from '../../grouping/title-sanitiser.js';
 import { SettingsService } from '../../settings/settings.service.js';
 import { MemoryCacheService } from '../memory-cache/memory-cache.service.js';
+import { SubtitleService } from '../subtitles/subtitle.service.js';
+import type { SubtitleTrackRow } from '../subtitles/subtitle-tracks.repository.js';
 import { TranscoderService } from '../transcoder/transcoder.service.js';
 
 /** What the planner decided to do with a file. */
@@ -153,6 +155,7 @@ export class ConversionService {
 		private readonly settings: SettingsService,
 		private readonly events: EventsService,
 		private readonly memoryCache: MemoryCacheService,
+		private readonly subtitles: SubtitleService,
 	) {}
 
 	getConfig() {
@@ -651,6 +654,10 @@ export class ConversionService {
 			return { ...base, status: 'failed', reason: 'verification-failed' };
 		}
 
+		// The MP4 output carries no subtitle streams: copy the original's text
+		// subtitles to sidecars first (the original is deleted below).
+		const subtitleTracks = inPlace ? await this.keepSubtitles(file, srcPath, finalPath) : null;
+
 		try {
 			await this.safeUnlink(finalPath);
 			await rename(tempPath, finalPath);
@@ -670,7 +677,8 @@ export class ConversionService {
 					filePath: finalPath,
 					fileName: path.basename(finalPath),
 					// Keep the downloaded name (e.g. "…Uncut…") through the rename.
-					originalFileName: file.originalFileName ?? file.fileName ?? path.basename(srcPath),
+					originalFileName:
+						file.originalFileName ?? file.fileName ?? path.basename(srcPath),
 					fileSize: probe.sizeBytes,
 					codecVideo:
 						probe.codecVideo ??
@@ -685,6 +693,9 @@ export class ConversionService {
 					// audio tracks that no longer exist in the file (picking one
 					// silently did nothing).
 					audioTracks: JSON.stringify(probe.audioTracks ?? []),
+					// Same for subtitles: the sidecars written above plus the
+					// existing external ones — never embedded rows the MP4 lacks.
+					...(subtitleTracks ? { subtitleTracks: JSON.stringify(subtitleTracks) } : {}),
 					containerFormat: 'mp4',
 					videoWidth: probe.videoWidth ?? file.videoWidth ?? null,
 					videoHeight: probe.videoHeight ?? file.videoHeight ?? null,
@@ -704,6 +715,8 @@ export class ConversionService {
 			}
 			this.memoryCache.touch(finalPath);
 			await this.transcoder.clearCache(file.id);
+			// Cached VTTs are keyed by track position, which just changed.
+			await this.subtitles.clearCache(file.id);
 		} else {
 			await writeFile(path.join(dir, '.complete'), '').catch(() => {});
 			await this.transcoder.clearHlsCachesExcept(file.id, 'direct');
@@ -726,6 +739,62 @@ export class ConversionService {
 			newSizeBytes: probe.sizeBytes,
 			originalSizeBytes: Number(file.fileSize) || undefined,
 		};
+	}
+
+	/**
+	 * Subtitle rows for the converted file: each embedded text track of the
+	 * source exported to a `.srt` sidecar, then the existing external
+	 * tracks. The default flag follows its track (an embedded default moves
+	 * to its sidecar). Indexes are renumbered by position.
+	 */
+	private async keepSubtitles(
+		file: { subtitleTracks?: string | null },
+		srcPath: string,
+		finalPath: string,
+	): Promise<SubtitleTrackRow[]> {
+		let stored: SubtitleTrackRow[] = [];
+		try {
+			const parsed = JSON.parse(file.subtitleTracks || '[]');
+			if (Array.isArray(parsed)) stored = parsed;
+		} catch {
+			stored = [];
+		}
+		const dir = path.dirname(srcPath);
+		const oldBase = path.basename(srcPath, path.extname(srcPath));
+		const externals = stored
+			.filter((t) => t.external)
+			.map((t) => {
+				if (t.fileName) return t;
+				// Legacy row found by `<base>.<lang>.<ext>`: pin its file name, the
+				// base name may change with the rename.
+				for (const ext of ['.srt', '.vtt', '.ass', '.ssa', '.sub']) {
+					const name = `${oldBase}.${t.language || 'en'}${ext}`;
+					if (existsSync(path.join(dir, name))) return { ...t, fileName: name };
+				}
+				return t;
+			});
+		const exported = await this.subtitles.exportTextTracksToSidecars(srcPath, finalPath);
+		const embeddedDefault = stored.find((t) => t.default && !t.external);
+		const known = new Set(externals.map((t) => t.fileName?.toLowerCase()).filter(Boolean));
+		const rows: SubtitleTrackRow[] = [
+			...exported
+				.filter((e) => !known.has(e.fileName.toLowerCase()))
+				.map((e) => ({
+					index: 0,
+					language: e.language,
+					title: e.title || e.language.toUpperCase(),
+					external: true,
+					fileName: e.fileName,
+					...(embeddedDefault?.index === e.fromIndex ? { default: true } : {}),
+				})),
+			...externals,
+		];
+		if (exported.length) {
+			this.logger.log(
+				`Kept ${exported.length} subtitle track(s) of ${path.basename(srcPath)} as sidecar files`,
+			);
+		}
+		return rows.map((t, i) => ({ ...t, index: i }));
 	}
 
 	private fmt(bytes: unknown): string {

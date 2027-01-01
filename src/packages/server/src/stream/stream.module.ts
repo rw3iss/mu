@@ -13,6 +13,7 @@ import { SubtitleService } from './subtitles/subtitle.service.js';
 import { SubtitleIngestionService } from './subtitles/subtitle-ingestion.service.js';
 import { SubtitleManageController } from './subtitles/subtitle-manage.controller.js';
 import { SubtitleRemoteProxyService } from './subtitles/subtitle-remote-proxy.service.js';
+import { SubtitleRepairService } from './subtitles/subtitle-repair.service.js';
 import { SubtitleSearchService } from './subtitles/subtitle-search.service.js';
 import { SubtitleTracksRepository } from './subtitles/subtitle-tracks.repository.js';
 import { ChunkManagerService } from './transcoder/chunk-manager.service.js';
@@ -46,6 +47,7 @@ import { TranscoderService } from './transcoder/transcoder.service.js';
 		SubtitleRemoteProxyService,
 		SubtitleTracksRepository,
 		SubtitleIngestionService,
+		SubtitleRepairService,
 		TranscodeDebuggerService,
 	],
 	exports: [

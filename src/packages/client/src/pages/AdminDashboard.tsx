@@ -10,7 +10,7 @@ import { groupsService } from '@/services/groups.service';
 import { peopleService } from '@/services/people.service';
 import type { ActiveSession, SessionHistoryEntry } from '@/services/stream.service';
 import { streamService } from '@/services/stream.service';
-import { subtitlesService } from '@/services/subtitles.service';
+import { type SubtitleBackfillStatus, subtitlesService } from '@/services/subtitles.service';
 import { wsService } from '@/services/websocket.service';
 import { musicEnabled } from '@/state/features.state';
 import { fetchMovies } from '@/state/library.state';
@@ -61,8 +61,14 @@ export function AdminDashboard(_props: AdminDashboardProps) {
 	const [clearingHistory, setClearingHistory] = useState(false);
 	const [showClearHistoryConfirm, setShowClearHistoryConfirm] = useState(false);
 
+	const [backfill, setBackfill] = useState<SubtitleBackfillStatus | null>(null);
+
 	useEffect(() => {
 		loadData();
+		subtitlesService
+			.backfillStatus()
+			.then(setBackfill)
+			.catch(() => {});
 	}, []);
 
 	async function loadData() {
@@ -263,6 +269,15 @@ export function AdminDashboard(_props: AdminDashboardProps) {
 			notifyInfo('Series repair started.', 6000, [jobAction(jobId)]);
 		} catch {
 			notifyError('Could not start the series repair.');
+		}
+	}, []);
+
+	const handleRepairSubtitles = useCallback(async () => {
+		try {
+			const { jobId } = await subtitlesService.repairMissing(true);
+			notifyInfo('Subtitle repair started.', 6000, [jobAction(jobId)]);
+		} catch {
+			notifyError('Could not start the subtitle repair.');
 		}
 	}, []);
 
@@ -814,6 +829,26 @@ export function AdminDashboard(_props: AdminDashboardProps) {
 						onClick={() => setShowConvertCacheConfirm(true)}
 						loading={convertingCache}
 						danger
+					/>
+					<ActionRow
+						label="Repair Missing Subtitles"
+						description={`Remove subtitle tracks that point at streams a converted file no longer has, then download English subtitles for those movies (a few per day, as the provider quota allows).${
+							backfill && (backfill.pendingCount > 0 || backfill.downloaded > 0)
+								? ` Downloaded so far: ${backfill.downloaded}; waiting: ${backfill.pendingCount}${
+										backfill.quotaResetAt
+											? ` (next batch after ${new Date(backfill.quotaResetAt).toLocaleString()})`
+											: ''
+									}.`
+								: ''
+						}`}
+						onClick={confirmThen({
+							title: 'Repair Missing Subtitles',
+							message:
+								'Checks every movie whose subtitle list names embedded tracks, removes the ones the file no longer has, and queues an English subtitle download (OpenSubtitles) for each movie left without English. Downloads continue automatically each day until the list is done.',
+							confirmLabel: 'Repair',
+							started: 'Subtitle repair started.',
+							run: handleRepairSubtitles,
+						})}
 					/>
 					<ActionRow
 						label="Clean Up Unused Subtitles"
