@@ -188,7 +188,6 @@ export class SubtitleSearchService {
 		language?: string;
 	}): Promise<SubtitleSearchResult[]> {
 		const queryParams = new URLSearchParams();
-		queryParams.set('api_key', this.SUBDL_API_KEY);
 
 		if (params.imdbId) {
 			const numericId = params.imdbId.replace(/^tt/, '');
@@ -319,6 +318,7 @@ export class SubtitleSearchService {
 		language?: string;
 	}): Promise<SubtitleSearchResult[]> {
 		const queryParams = new URLSearchParams();
+		queryParams.set('api_key', this.SUBDL_API_KEY);
 
 		if (params.imdbId) {
 			queryParams.set('imdb_id', params.imdbId);

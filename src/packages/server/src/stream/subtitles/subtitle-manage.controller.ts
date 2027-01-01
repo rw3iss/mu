@@ -370,8 +370,10 @@ export class SubtitleManageController {
 	@Roles('admin')
 	@RequireAction('edit:app-settings')
 	@Get('admin/backfill')
-	backfillStatus(): Omit<SubtitleBackfillState, 'pending'> & { pendingCount: number } {
-		const { pending, ...rest } = this.repairService.getState();
+	backfillStatus(): Omit<SubtitleBackfillState, 'pending' | 'notFoundIds'> & {
+		pendingCount: number;
+	} {
+		const { pending, notFoundIds: _ids, ...rest } = this.repairService.getState();
 		return { ...rest, pendingCount: pending.length };
 	}
 

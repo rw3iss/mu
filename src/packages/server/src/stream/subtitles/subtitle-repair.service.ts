@@ -26,6 +26,8 @@ export interface SubtitleBackfillState {
 	downloaded: number;
 	/** Files with no English result at the providers. */
 	notFound: number;
+	/** Their ids: a repair run with `download` queues them again (new provider, new uploads). */
+	notFoundIds: string[];
 	failed: number;
 	/** Provider quota is used up until this time (ISO). */
 	quotaResetAt: string | null;
@@ -37,6 +39,7 @@ const EMPTY_STATE: SubtitleBackfillState = {
 	pending: [],
 	downloaded: 0,
 	notFound: 0,
+	notFoundIds: [],
 	failed: 0,
 	quotaResetAt: null,
 	lastRunAt: null,
@@ -153,11 +156,14 @@ export class SubtitleRepairService implements OnModuleInit {
 			if (download && !rows.some((t) => isEnglish(t.language))) queue.push(f.id);
 		}
 
-		if (download && (queue.length || this.getState().pending.length)) {
-			const state = this.getState();
+		const prior = this.getState();
+		if (download && (queue.length || prior.pending.length || prior.notFoundIds.length)) {
+			const state = prior;
 			const pending = new Set(state.pending);
 			for (const id of queue) pending.add(id);
-			this.saveState({ ...state, pending: [...pending] });
+			// Retry earlier misses: a provider may have been down or added since.
+			for (const id of state.notFoundIds) pending.add(id);
+			this.saveState({ ...state, pending: [...pending], notFoundIds: [] });
 			this.jobs.enqueue({
 				type: SUBTITLE_BACKFILL_JOB,
 				label: 'Download missing English subtitles',
@@ -283,7 +289,7 @@ export class SubtitleRepairService implements OnModuleInit {
 			}
 			if (!best) {
 				state.notFound++;
-				state.pending.shift();
+				state.notFoundIds.push(state.pending.shift()!);
 				this.saveState(state);
 				continue;
 			}
