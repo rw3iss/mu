@@ -35,18 +35,18 @@
 // Sizes
 .sm {
   padding: var(--space-xs) var(--space-sm);
-  font-size: var(--font-size-xs);
+  @include role-size(button, xs);
   border-radius: var(--radius-sm);
 }
 
 .md {
   padding: var(--space-sm) var(--space-md);
-  font-size: var(--font-size-sm);
+  @include role-size(button, sm);
 }
 
 .lg {
   padding: var(--space-md) var(--space-xl);
-  font-size: var(--font-size-md);
+  @include role-size(button, md);
 }
 
 // Variants

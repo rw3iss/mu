@@ -34,8 +34,7 @@
 
 .episode {
 	font-family: var(--font-family-mono);
-	font-size: var(--font-size-xs);
-	color: var(--color-text-muted);
+	@include role-text(subtext, xs);
 	padding: 1px 5px;
 	border-radius: var(--radius-xs);
 	background: var(--surface-overlay-1);

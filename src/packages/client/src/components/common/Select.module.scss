@@ -17,8 +17,7 @@
 	background: var(--color-input-bg);
 	border: 1px solid var(--color-border);
 	border-radius: var(--radius-md);
-	color: var(--color-input-text);
-	font-size: var(--font-size-sm);
+	@include role-text(input, sm);
 	font-family: inherit;
 	line-height: 1.2;
 	cursor: pointer;
@@ -47,7 +46,7 @@
 
 .sm {
 	padding: var(--space-xs) var(--space-sm);
-	font-size: var(--font-size-xs);
+	@include role-size(input, xs);
 	border-radius: var(--radius-sm);
 }
 
@@ -112,8 +111,7 @@
 	gap: 2px;
 	padding: var(--space-sm) calc(var(--space-md) + 18px) var(--space-sm) var(--space-md);
 	border-radius: var(--radius-sm);
-	font-size: var(--font-size-sm);
-	color: var(--color-input-text);
+	@include role-text(input, sm);
 	cursor: pointer;
 	transition: background var(--transition-fast), color var(--transition-fast);
 }

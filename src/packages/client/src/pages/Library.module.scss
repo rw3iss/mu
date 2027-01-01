@@ -17,8 +17,7 @@
   background: var(--color-bg-panel, rgba(255, 255, 255, 0.02));
   border: 1px dashed var(--color-border, rgba(255, 255, 255, 0.1));
   border-radius: 8px;
-  color: var(--color-text-muted);
-  font-size: 0.875rem;
+  @include role-text(subtext, 0.875rem);
 }
 
 .header {
@@ -87,14 +86,12 @@
 }
 
 .title {
-  font-size: var(--font-size-2xl);
+  @include role-text(page-title, 2xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
 }
 
 .count {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
 }
 
 .hiddenCount {
@@ -302,9 +299,8 @@
 }
 
 .filterLabel {
-  font-size: var(--font-size-sm);
+  @include role-text(label, sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-secondary);
   margin-bottom: var(--space-sm);
 }
 
@@ -394,8 +390,7 @@
 }
 
 .pageInfo {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-tertiary, var(--color-text-secondary));
+  @include role-text(subtext, xs);
   margin-left: var(--space-sm);
 }
 

@@ -115,8 +115,7 @@
 }
 
 .trackMeta {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
+  @include role-text(subtext, xs);
   white-space: nowrap;
   min-width: 40px;
 }
@@ -197,8 +196,7 @@
 }
 
 .trackExtra {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
+  @include role-text(subtext, xs);
   font-style: italic;
 }
 

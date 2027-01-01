@@ -28,9 +28,8 @@
 }
 
 .sectionTitle {
-  font-size: var(--font-size-md);
+  @include role-text(section-title, md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-label);
 }
 
 .sectionArrow {
@@ -59,8 +58,7 @@
 }
 
 .infoLabel {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(label, sm);
   min-width: 140px;
   flex-shrink: 0;
 }
@@ -120,8 +118,7 @@
   align-items: center;
   gap: var(--space-sm);
   padding: var(--space-md) 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  @include role-text(subtext, sm);
 }
 
 .statsMeta {
@@ -130,8 +127,7 @@
   justify-content: flex-end;
   gap: var(--space-md);
   margin-bottom: var(--space-sm);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
 }
 
 .statsMetaTime {
@@ -310,9 +306,8 @@
 }
 
 .statLabel {
-  font-size: var(--font-size-xs);
+  @include role-text(subtext, xs);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: var(--space-xs);
@@ -338,8 +333,7 @@
 }
 
 .statSegment {
-  font-size: 11px;
-  color: var(--color-text-muted);
+  @include role-text(subtext, 0.6875rem);
 }
 
 .statBar {
@@ -383,8 +377,7 @@
 }
 
 .logSize {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
 }
 
 .select {
@@ -444,8 +437,7 @@
 }
 
 .uptimeLabel {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -460,8 +452,7 @@
 // ── Common ──
 
 .emptyText {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
   padding: var(--space-md) 0;
 }
 

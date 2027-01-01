@@ -38,6 +38,21 @@ export interface ThemeConfig {
 	inputBg?: string;
 	/** Input / select / textarea text (`--color-input-text`). */
 	inputText?: string;
+	/**
+	 * Small secondary "subtext" labels — card meta (year, character, vote
+	 * count), captions, timestamps (`--color-subtext`). Falls back to a mix
+	 * of the theme's secondary and muted text.
+	 */
+	subtextColor?: string;
+	/** Movie / item titles on cards (`--color-card-title`). */
+	cardTitleColor?: string;
+	/** Page titles, the big `<h1>` of each page (`--color-heading`). */
+	headingColor?: string;
+	/**
+	 * Per-role text size multipliers on top of the font scale (1 = default).
+	 * Each maps to `--scale-<role-css>`; see {@link TEXT_ROLES}.
+	 */
+	textScales?: Partial<Record<TextRole, number>>;
 	itemSpacing: string;
 	itemRadius: number;
 	cardBorder: { width: number; color: string; opacity: number };
@@ -46,6 +61,76 @@ export interface ThemeConfig {
 	/** Optional rich-palette override. See {@link ThemeTokens}. */
 	tokens?: ThemeTokens;
 }
+
+/** Text roles a theme can size independently (see `TEXT_ROLES`). */
+export type TextRole =
+	| 'pageTitle'
+	| 'sectionTitle'
+	| 'label'
+	| 'body'
+	| 'subtext'
+	| 'cardTitle'
+	| 'button'
+	| 'input';
+
+export interface TextRoleInfo {
+	role: TextRole;
+	/** CSS suffix: `--scale-<css>` (and the `role-text` SCSS mixin name). */
+	css: string;
+	label: string;
+	description: string;
+}
+
+/**
+ * The text roles with a size multiplier in the theme editor. The client
+ * applies `config.textScales[role]` to `--scale-<css>`; components size
+ * their text with `calc(var(--font-size-*) * var(--scale-<css>))` (SCSS
+ * mixins `role-text` / `role-size`).
+ */
+export const TEXT_ROLES: readonly TextRoleInfo[] = [
+	{
+		role: 'pageTitle',
+		css: 'page-title',
+		label: 'Page Titles',
+		description: 'The big heading of each page',
+	},
+	{
+		role: 'sectionTitle',
+		css: 'section-title',
+		label: 'Section Titles',
+		description: 'Panel and section headings',
+	},
+	{ role: 'label', css: 'label', label: 'Labels', description: 'Field and setting labels' },
+	{
+		role: 'body',
+		css: 'body',
+		label: 'Body Text',
+		description: 'Overviews, biographies, comments, help text',
+	},
+	{
+		role: 'subtext',
+		css: 'subtext',
+		label: 'Subtext',
+		description: 'Card meta (year, role, votes), captions, timestamps',
+	},
+	{
+		role: 'cardTitle',
+		css: 'card-title',
+		label: 'Card Titles',
+		description: 'Movie and item names on cards',
+	},
+	{ role: 'button', css: 'button', label: 'Buttons', description: 'Button text' },
+	{
+		role: 'input',
+		css: 'input',
+		label: 'Inputs',
+		description: 'Text inside fields, search and dropdowns',
+	},
+];
+
+/** Allowed range of a text-role multiplier. */
+export const TEXT_SCALE_MIN = 0.75;
+export const TEXT_SCALE_MAX = 1.5;
 
 export interface ThemeRecord {
 	id: string;

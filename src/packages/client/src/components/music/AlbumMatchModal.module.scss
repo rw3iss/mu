@@ -61,8 +61,7 @@
 }
 
 .meta {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
+  @include role-text(subtext, xs);
 }
 
 .score {

@@ -7,8 +7,7 @@
  */
 
 .hint {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   line-height: 1.5;
 }
 
@@ -45,13 +44,12 @@
 }
 
 .successTitle {
-  font-size: var(--font-size-lg);
+  @include role-text(section-title, lg);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
 }
 
 .successMessage {
-  font-size: var(--font-size-sm);
+  @include role-size(body, sm);
   color: var(--color-text-secondary);
   line-height: 1.6;
 }

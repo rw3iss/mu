@@ -14,16 +14,14 @@
 
 .title {
 	margin: 0;
-	font-size: var(--font-size-2xl);
+	@include role-text(page-title, 2xl);
 	font-weight: var(--font-weight-semibold);
 	letter-spacing: -0.02em;
-	color: var(--color-text-primary);
 }
 
 .count {
 	margin-left: 10px;
-	color: var(--color-text-muted);
-	font-size: var(--font-size-xl);
+	@include role-text(subtext, xl);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -93,10 +91,9 @@
 }
 
 .cardName {
+	@include role-text(card-title, lg);
 	@include truncate(1);
-	font-size: var(--font-size-lg);
 	font-weight: var(--font-weight-medium);
-	color: var(--color-text-primary);
 }
 
 .cardRole {
@@ -133,8 +130,7 @@
 .blurb {
 	@include truncate(2);
 	margin: 0;
-	color: var(--color-text-secondary);
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 	line-height: var(--line-height-normal);
 }
 
@@ -201,8 +197,7 @@
 	gap: var(--space-md);
 	// Pin the stats/joined row to the bottom so cards of equal height line up.
 	margin-top: auto;
-	font-size: var(--font-size-xs);
-	color: var(--color-text-secondary);
+	@include role-text(subtext, xs);
 
 	strong {
 		color: var(--color-text-primary);

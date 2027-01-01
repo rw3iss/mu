@@ -146,9 +146,8 @@
   display: block;
   min-width: 0;
   // Match the card view's title size.
-  font-size: var(--font-size-md);
+  @include role-text(card-title, md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
   @include truncate(1);
 }
 
@@ -171,8 +170,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
   flex-wrap: wrap;
 }
 
@@ -180,8 +178,7 @@
 .year {
   display: block;
   margin-top: 2px;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
 }
 
 .dot {
@@ -192,8 +189,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
   flex-wrap: wrap;
 
   span + span::before {

@@ -17,14 +17,12 @@
 }
 
 .title {
-  font-size: var(--font-size-2xl);
+  @include role-text(page-title, 2xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
 }
 
 .subtitle {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
 }
 
 .empty {
@@ -33,8 +31,7 @@
   justify-content: center;
   min-height: 300px;
   margin-top: var(--space-lg);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-lg);
+  @include role-text(subtext, lg);
 }
 
 // ============================================
@@ -83,27 +80,23 @@
 }
 
 .cardName {
-  font-size: var(--font-size-md);
+  @include role-text(card-title, md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
   @include truncate(1);
 }
 
 .cardVersion {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   flex-shrink: 0;
 }
 
 .cardAuthor {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   font-style: italic;
 }
 
 .cardDescription {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  @include role-text(subtext, sm);
   line-height: var(--line-height-relaxed);
   flex: 1;
 }
@@ -197,8 +190,7 @@
 .settingsEmpty {
   text-align: center;
   padding: var(--space-xl);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  @include role-text(subtext, sm);
 }
 
 .settingsForm {
@@ -232,14 +224,12 @@
 }
 
 .settingLabel {
-  font-size: var(--font-size-sm);
+  @include role-text(label, sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-label);
 }
 
 .settingDescription {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
 }
 
 .settingControl {

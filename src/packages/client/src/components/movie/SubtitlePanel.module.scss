@@ -239,9 +239,8 @@
 }
 
 .fileNameInline {
-  font-size: 10px;
+  @include role-text(subtext, 0.625rem);
   font-weight: 400;
-  color: var(--color-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -393,8 +392,7 @@
 }
 
 .resultDownloads {
-  color: var(--color-text-secondary);
-  font-size: 11px;
+  @include role-text(subtext, 0.6875rem);
   flex-shrink: 0;
 }
 

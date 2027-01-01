@@ -148,13 +148,13 @@
 }
 
 .msgName {
-  font-size: 10px;
+  @include role-size(subtext, 0.625rem);
   font-weight: var(--font-weight-semibold);
   color: var(--on-dark-text-secondary);
 }
 
 .msgText {
-  font-size: var(--font-size-xs);
+  @include role-size(body, xs);
   color: #fff;
   word-break: break-word;
   white-space: pre-wrap;
@@ -182,7 +182,7 @@
   flex: 1;
   min-width: 0;
   padding: 8px 10px;
-  font-size: var(--font-size-xs);
+  @include role-size(input, xs);
   color: #fff;
   background: var(--on-dark-overlay-1);
   border: 1px solid var(--on-dark-overlay-2);

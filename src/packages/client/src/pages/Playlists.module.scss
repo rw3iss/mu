@@ -31,9 +31,8 @@
 }
 
 .title {
-  font-size: var(--font-size-2xl);
+  @include role-text(page-title, 2xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
 }
 
 .headerActions {
@@ -130,8 +129,7 @@
   justify-content: center;
   min-height: 300px;
   gap: var(--space-lg);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-lg);
+  @include role-text(subtext, lg);
 }
 
 // ============================================
@@ -310,8 +308,7 @@
   // Left-aligned under the row header (was centered in a tall strip area).
   padding: var(--space-sm) 0;
   text-align: left;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  @include role-text(subtext, sm);
 }
 
 .stripArrow {
@@ -422,8 +419,7 @@
 }
 
 .emptyIcon {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
 }
 
 .cardInfo {
@@ -431,23 +427,20 @@
 }
 
 .cardName {
-  font-size: var(--font-size-lg);
+  @include role-text(card-title, lg);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
   margin-bottom: var(--space-xs);
   @include truncate(1);
 }
 
 .cardDescription {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  @include role-text(subtext, xs);
   margin-bottom: var(--space-xs);
   @include truncate(2);
 }
 
 .cardCount {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
 }
 
 // ============================================
@@ -487,8 +480,7 @@
 }
 
 .listItemCount {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
 }
 
 /* Tab bar: My Playlists | Public Playlists. */

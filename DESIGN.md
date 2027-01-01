@@ -116,6 +116,14 @@ block is the default; `[data-theme='light']` overrides the **same token names**,
   globally): `--font-size-xs … -4xl` (`0.75rem … 2.5rem`, all `calc(_ * --text-scale)`).
   **Always size with these tokens**, never raw `rem`/`px`, so the user's font-scale
   works.
+- **Text roles** (theme-editable color + size multiplier): `page-title`
+  (`--color-heading`), `section-title` + `label` (`--color-label`), `body`
+  (`--color-text-primary`), `subtext` (`--color-subtext` — small card meta: year,
+  role, votes, captions, timestamps), `card-title` (`--color-card-title`), `button`,
+  `input` (`--color-input-text`); each has `--scale-<role>` (default 1). Style text
+  with `@include role-text(<role>, <size>)` (color + size) or `role-size(...)` (size
+  only); `<size>` is a `--font-size-*` suffix or a raw rem length (still gets
+  `--text-scale`). New text should pick the closest role rather than a bare token.
 - **Line-heights:** `--line-height-tight` 1.2 (display) · `normal` 1.55 (body) ·
   `relaxed` 1.75 (long prose).
 - Bind to the token (`font-family: var(--font-family)`), **never** a literal family.
@@ -262,7 +270,8 @@ Vite `additionalData`, so no `@use` needed):
 - **Fully runtime-themeable.** `ThemeConfig` (`@mu/shared` `theme.ts`) carries the
   editable surface — `accentColor`, `pageBg`, `panelBg`, `hoverBg`, `labelColor`,
   `textColor`, `buttonBg`, `buttonText`, `hoverText`, `inputBg`, `inputText`,
-  `itemSpacing`, `itemRadius`, `cardBorder`, `textScale`, plus a free-form `tokens`
+  `subtextColor`, `cardTitleColor`, `headingColor`, `textScales` (per-role size
+  multipliers, `TEXT_ROLES`), `itemSpacing`, `itemRadius`, `cardBorder`, `textScale`, plus a free-form `tokens`
   map for richer palette overrides. `applyThemeConfig()` writes these to `:root` and
   derives accent variants (`--accent-rgb`, `-hover`, `-active`, `-subtle`) from the
   chosen accent so the palette stays coherent.

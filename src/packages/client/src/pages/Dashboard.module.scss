@@ -43,7 +43,7 @@
 }
 
 .welcomeText {
-  font-size: var(--font-size-lg);
+  @include role-size(body, lg);
   color: var(--color-text-secondary);
   font-weight: var(--font-weight-normal);
   margin: 0;
@@ -57,8 +57,7 @@
 
 .welcomeStat {
   margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
 
   // Dot separator between the welcome message and the stat, 20px on each side.
   &::before {
@@ -398,9 +397,8 @@
 }
 
 .sectionTitle {
-  font-size: var(--font-size-xl);
+  @include role-text(section-title, xl);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-label);
 }
 
 .sectionActions {

@@ -62,15 +62,13 @@
 }
 
 .title {
-  font-size: var(--font-size-2xl);
+  @include role-text(page-title, 2xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
   margin-bottom: var(--space-xs);
 }
 
 .subtitle {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
 }
 
 .progress {
@@ -134,9 +132,8 @@
 }
 
 .label {
-  font-size: var(--font-size-sm);
+  @include role-text(label, sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
 }
 
 .input {
@@ -160,8 +157,7 @@
 }
 
 .hint {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
 }
 
 .buttonRow {
@@ -190,7 +186,7 @@
 }
 
 .completeText {
-  font-size: var(--font-size-md);
+  @include role-size(body, md);
   color: var(--color-text-secondary);
   line-height: var(--line-height-relaxed);
   margin-bottom: var(--space-xl);
@@ -218,9 +214,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
-  font-size: var(--font-size-md);
+  @include role-text(section-title, md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
 }
 
 .switch {

@@ -67,7 +67,7 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | Path | Purpose | Reuse for |
 |---|---|---|
 | `styles/_variables.scss` | All design tokens (`:root` custom props + `[data-theme=light]`) | Every color/space/radius/shadow/easing/z-index |
-| `styles/_mixins.scss` | `@include mobile/tablet/desktop`, `card`, `hover-lift`, `glass`/`glass-surface`, `flex-center`, `truncate($n)`, `scrollbar`, `focus-ring`, `poster-strip` (dark status strip on a poster: ProcessingBadge, Uploading cards), `text-link` | Layout + interaction patterns (auto-injected into every module) |
+| `styles/_mixins.scss` | `@include mobile/tablet/desktop`, `card`, `hover-lift`, `glass`/`glass-surface`, `flex-center`, `truncate($n)`, `scrollbar`, `focus-ring`, `poster-strip` (dark status strip on a poster: ProcessingBadge, Uploading cards), `text-link`, `role-text($role, $size)` / `role-size($role, $size)` (themed text roles: page-title, section-title, label, body, subtext, card-title, button, input) | Layout + interaction patterns (auto-injected into every module) |
 | `styles/global.scss` `.text-link` | Global accent text link (hover underline, focus ring); add a module class for size/spacing | "See stats" links (Dashboard, Library), any inline link-styled action |
 | `components/common/Avatar.module.scss` | `.avatar` gradient-initial style | (via the `Avatar` component) |
 | `components/common/Panel.module.scss` | `.panel` titled surface | (via the `Panel` component) |

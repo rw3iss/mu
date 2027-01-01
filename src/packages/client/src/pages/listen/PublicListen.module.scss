@@ -91,15 +91,15 @@
 
 .title {
 	margin: 0;
-	font-size: clamp(1.6rem, 4vw, 2.6rem);
+	font-size: calc(clamp(1.6rem, 4vw, 2.6rem) * var(--text-scale) * var(--scale-page-title));
+	color: var(--color-heading);
 	line-height: 1.15;
 }
 
 .meta,
 .muted,
 .footer {
-	color: var(--color-text-muted);
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 }
 
 .actions {
@@ -144,9 +144,8 @@
 	width: 24px;
 	flex-shrink: 0;
 	text-align: right;
-	color: var(--color-text-muted);
 	font-variant-numeric: tabular-nums;
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 }
 
 .thumb {
@@ -179,14 +178,12 @@
 }
 
 .rowSub {
-	color: var(--color-text-muted);
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 }
 
 .duration {
-	color: var(--color-text-muted);
 	font-variant-numeric: tabular-nums;
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 }
 
 .footer {

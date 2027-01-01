@@ -8,8 +8,7 @@
 	background: var(--color-input-bg);
 	border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
 	border-radius: 6px;
-	color: var(--color-input-text);
-	font-size: 14px;
+	@include role-text(input, 0.875rem);
 
 	&::placeholder {
 		color: var(--text-muted, rgba(255, 255, 255, 0.45));

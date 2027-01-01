@@ -31,10 +31,9 @@
 }
 
 .seedKind {
-	font-size: 10px;
+	@include role-text(subtext, 0.625rem);
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
-	color: var(--color-text-muted);
 }
 
 .seedRemove {
@@ -61,8 +60,7 @@
 }
 
 .suggestLabel {
-	font-size: var(--font-size-xs);
-	color: var(--color-text-muted);
+	@include role-text(subtext, xs);
 	margin-right: var(--space-xs);
 }
 
@@ -133,8 +131,7 @@
 
 .status {
 	margin-top: var(--space-lg);
-	font-size: var(--font-size-xs);
-	color: var(--color-text-muted);
+	@include role-text(subtext, xs);
 }
 
 .error {
@@ -202,13 +199,11 @@
 }
 
 .trackTitle {
-	font-size: var(--font-size-sm);
-	color: var(--color-text-primary);
+	@include role-text(card-title, sm);
 	@include truncate;
 }
 
 .trackSub {
-	font-size: var(--font-size-xs);
-	color: var(--color-text-secondary);
+	@include role-text(subtext, xs);
 	@include truncate;
 }

@@ -15,14 +15,13 @@
 
 .title {
 	margin: 0;
-	font-size: 1.5rem;
+	@include role-text(page-title, 1.5rem);
 	font-weight: var(--font-weight-semibold);
 }
 
 .subtitle {
 	margin: 0.25rem 0 0;
-	font-size: 0.875rem;
-	color: var(--color-text-muted);
+	@include role-text(subtext, 0.875rem);
 	max-width: 60ch;
 }
 
@@ -271,8 +270,7 @@
 
 .emptyHint {
 	margin: 0.5rem 0 0;
-	font-size: 0.875rem;
-	color: var(--color-text-muted);
+	@include role-text(subtext, 0.875rem);
 }
 
 .error p {

@@ -140,8 +140,7 @@
 }
 
 .groupCount {
-	font-size: 0.65rem;
-	color: var(--color-text-muted);
+	@include role-text(subtext, 0.65rem);
 	background: var(--color-bg-input, rgba(255, 255, 255, 0.06));
 	border-radius: 999px;
 	padding: 0 6px;
@@ -149,8 +148,7 @@
 }
 
 .groupHint {
-	font-size: 0.7rem;
-	color: var(--color-text-muted);
+	@include role-text(subtext, 0.7rem);
 }
 
 /* Scrollable body — a long favorites list can't push the filters off screen. */

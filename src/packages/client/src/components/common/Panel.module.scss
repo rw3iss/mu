@@ -19,16 +19,14 @@
 
 .title {
 	margin: 0;
-	font-size: var(--font-size-lg);
+	@include role-text(section-title, lg);
 	font-weight: var(--font-weight-semibold);
-	color: var(--color-label);
 	letter-spacing: -0.01em;
 }
 
 .subtitle {
 	margin: var(--space-xs) 0 0;
-	font-size: var(--font-size-sm);
-	color: var(--color-text-secondary);
+	@include role-text(subtext, sm);
 }
 
 .actions {

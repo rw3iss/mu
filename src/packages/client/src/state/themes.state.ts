@@ -1,4 +1,5 @@
 import type { ThemeConfig, ThemeRecord } from '@mu/shared';
+import { TEXT_ROLES, TEXT_SCALE_MAX, TEXT_SCALE_MIN } from '@mu/shared';
 import { effect, signal } from '@preact/signals';
 import { getUiSetting, setUiSetting } from '@/hooks/useUiSetting';
 import { themesApi } from '@/services/themes.service';
@@ -142,6 +143,34 @@ function deriveAccentVariants(hex: string): {
 let crossfadeArmed = false;
 
 /** Called once the initial theme load is done, so later switches can crossfade. */
+/**
+ * Hex shown in the theme editor for a text color the theme doesn't set:
+ * the same fallback the SCSS default computes. Subtext = 85% secondary +
+ * 15% muted; card title / heading = primary text.
+ */
+export function effectiveTextColor(
+	config: ThemeConfig,
+	field: 'subtextColor' | 'cardTitleColor' | 'headingColor',
+	mode: 'dark' | 'light',
+): string {
+	const set = config[field];
+	if (set) return set;
+	const t = config.tokens ?? {};
+	const primary =
+		config.textColor || t['color-text-primary'] || (mode === 'dark' ? '#d8dee9' : '#111827');
+	if (field !== 'subtextColor') return primary;
+	const sec = t['color-text-secondary'] || (mode === 'dark' ? '#8892a8' : '#4b5563');
+	const muted = t['color-text-muted'] || (mode === 'dark' ? '#3d4560' : '#9ca3af');
+	if (!/^#[0-9a-f]{6}$/i.test(sec) || !/^#[0-9a-f]{6}$/i.test(muted)) return sec;
+	const a = hexToRgbParts(sec);
+	const b = hexToRgbParts(muted);
+	const mix = (x: number, y: number) =>
+		Math.round(x * 0.85 + y * 0.15)
+			.toString(16)
+			.padStart(2, '0');
+	return `#${mix(a.r, b.r)}${mix(a.g, b.g)}${mix(a.b, b.b)}`;
+}
+
 export function armThemeCrossfade(): void {
 	crossfadeArmed = true;
 }
@@ -246,6 +275,19 @@ export function applyThemeConfig(config: ThemeConfig): void {
 	applyOptional('--color-hover-text', 'color-hover-text', config.hoverText);
 	applyOptional('--color-input-bg', 'color-input-bg', config.inputBg);
 	applyOptional('--color-input-text', 'color-input-text', config.inputText);
+	applyOptional('--color-subtext', 'color-subtext', config.subtextColor);
+	applyOptional('--color-card-title', 'color-card-title', config.cardTitleColor);
+	applyOptional('--color-heading', 'color-heading', config.headingColor);
+	// Per-role text size multipliers; unset roles fall back to the SCSS 1.
+	for (const { role, css } of TEXT_ROLES) {
+		const v = config.textScales?.[role];
+		if (typeof v === 'number' && Number.isFinite(v) && v !== 1) {
+			const clamped = Math.min(TEXT_SCALE_MAX, Math.max(TEXT_SCALE_MIN, v));
+			root.style.setProperty(`--scale-${css}`, String(clamped));
+		} else {
+			root.style.removeProperty(`--scale-${css}`);
+		}
+	}
 	// `textColor` overrides the base primary-text var (which themes set via
 	// tokens). Set when present, else leave the theme's token/default in place.
 	if (config.textColor) {

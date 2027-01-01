@@ -1,3 +1,8 @@
+@use "sass:map";
+@use "sass:meta";
+@use "sass:math";
+@use "sass:list";
+
 // ============================================
 // Responsive Mixins
 // ============================================
@@ -39,6 +44,41 @@ $breakpoint-desktop: 1280px !default;
 // ============================================
 // Utility Mixins
 // ============================================
+
+// Themed text roles. `$role` is one of: page-title, section-title, label,
+// body, subtext, card-title, button, input. `$size` is a font-size token
+// suffix (xs, sm, md, lg, xl, 2xl, 3xl, 4xl) or a raw rem length. The theme editor controls each
+// role's color and size multiplier (--scale-<role>).
+$_role-colors: (
+  'page-title': var(--color-heading),
+  'section-title': var(--color-label),
+  'label': var(--color-label),
+  'body': var(--color-text-primary),
+  'subtext': var(--color-subtext),
+  'card-title': var(--color-card-title),
+  'button': null,
+  'input': var(--color-input-text),
+);
+
+// Size only (keeps the element's own color). `$size` is a token suffix
+// (`xs`…`4xl`) or a raw length (`0.68rem`), which also gets --text-scale.
+@mixin role-size($role, $size) {
+  // `2xl` parses as a number with unit "xl", so test the unit too.
+  @if meta.type-of($size) == "number" and list.index((rem, em, px), math.unit($size)) {
+    font-size: calc(#{$size} * var(--text-scale) * var(--scale-#{$role}));
+  } @else {
+    font-size: calc(var(--font-size-#{$size}) * var(--scale-#{$role}));
+  }
+}
+
+// Size + the role's theme color.
+@mixin role-text($role, $size) {
+  @include role-size($role, $size);
+  $color: map.get($_role-colors, $role);
+  @if $color {
+    color: $color;
+  }
+}
 
 @mixin truncate($lines: 1) {
   @if $lines == 1 {

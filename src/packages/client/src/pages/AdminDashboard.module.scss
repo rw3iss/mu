@@ -10,9 +10,8 @@
 }
 
 .title {
-  font-size: var(--font-size-2xl);
+  @include role-text(page-title, 2xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
   margin-bottom: var(--space-xl);
 }
 
@@ -34,8 +33,7 @@
 }
 
 .statLabel {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -58,9 +56,8 @@
 }
 
 .sectionTitle {
-  font-size: var(--font-size-lg);
+  @include role-text(section-title, lg);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-label);
 
   .sectionHeader > & {
     margin-bottom: 0;
@@ -68,8 +65,7 @@
 }
 
 .endAllNote {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   margin-bottom: var(--space-md);
   margin-top: calc(-1 * var(--space-sm));
 }
@@ -93,8 +89,7 @@
 }
 
 .emptyText {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  @include role-text(subtext, sm);
 }
 
 .sessionList {
@@ -128,16 +123,14 @@
 }
 
 .sessionMovie {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  @include role-text(subtext, xs);
 }
 
 /* Originating IP pill on Active Sessions — small inline tag in the
  * info column, monospace so v4 / v6 addresses align cleanly. */
 .sessionIp {
-  font-size: var(--font-size-xs);
+  @include role-text(subtext, xs);
   font-family: var(--font-family-mono, ui-monospace, SFMono-Regular, monospace);
-  color: var(--color-text-muted);
   background: var(--color-bg-elevated);
   padding: 1px 6px;
   border-radius: var(--radius-sm);
@@ -265,28 +258,24 @@
 }
 
 .actionLabel {
-  font-size: var(--font-size-sm);
+  @include role-text(label, sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
 }
 
 .actionDescription {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   line-height: 1.4;
 }
 
 .sessionTime {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   white-space: nowrap;
 }
 
 // Session History
 .countBadge {
-  font-size: var(--font-size-xs);
+  @include role-text(subtext, xs);
   font-weight: var(--font-weight-normal);
-  color: var(--color-text-muted);
   background: var(--color-bg-elevated);
   padding: 2px 8px;
   border-radius: var(--radius-sm);
@@ -329,8 +318,7 @@
 }
 
 .historyDuration {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
 }
 
 .completedBadge {
@@ -353,9 +341,8 @@
 
 .actionGroupTitle {
   margin: var(--space-md) 0 var(--space-xs);
-  font-size: var(--font-size-sm);
+  @include role-text(section-title, sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }

@@ -16,13 +16,12 @@
 }
 
 .title {
-	font-size: var(--font-size-3xl);
+	@include role-text(page-title, 3xl);
 	font-weight: var(--font-weight-bold);
-	color: var(--color-text-primary);
 	margin: 0;
 
 	@include mobile {
-		font-size: var(--font-size-2xl);
+		@include role-size(page-title, 2xl);
 	}
 }
 
@@ -69,8 +68,7 @@
 }
 
 .count {
-	font-size: var(--font-size-xs);
-	color: var(--color-text-muted);
+	@include role-text(subtext, xs);
 }
 
 .viewToggle {
@@ -107,8 +105,7 @@
 
 .loadingLine {
 	padding: var(--space-md) 0;
-	color: var(--color-text-secondary);
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 }
 
 .rowList {
@@ -167,9 +164,8 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	font-size: var(--font-size-xs);
+	@include role-text(subtext, xs);
 	font-weight: var(--font-weight-semibold);
-	color: var(--color-text-secondary);
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 	white-space: nowrap;
@@ -198,15 +194,14 @@
 .tdNum {
 	text-align: right;
 	font-variant-numeric: tabular-nums;
-	font-size: var(--font-size-sm);
-	color: var(--color-text-secondary);
+	@include role-text(subtext, sm);
 }
 
 .tdTitle,
 .tdMuted {
 	min-width: 0;
 	@include truncate;
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 }
 
 .tdTitle {
@@ -264,8 +259,7 @@
 .tdDuration {
 	text-align: right;
 	font-variant-numeric: tabular-nums;
-	font-size: var(--font-size-sm);
-	color: var(--color-text-secondary);
+	@include role-text(subtext, sm);
 }
 
 .tdRating,
@@ -329,6 +323,5 @@
 }
 
 .genreCount {
-	font-size: var(--font-size-xs);
-	color: var(--color-text-secondary);
+	@include role-text(subtext, xs);
 }

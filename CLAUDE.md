@@ -335,6 +335,7 @@ echo 'tail -50 /c/Users/rw3is/Documents/Sites/other/mu/data/logs/server.log' | s
 - Client uses Preact `class` attribute (not `className`)
 - Client uses Preact Signals for state management, not React useState patterns
 - SCSS Modules for component styling (`*.module.scss`)
+- Text color/size via the themed text roles: `@include role-text(<role>, <size>)` / `role-size(...)` (`_mixins.scss`; roles page-title, section-title, label, body, subtext, card-title, button, input). Each role's color + size multiplier is editable per theme (Settings → Appearance → edit theme → Text / Text Sizes; `ThemeConfig.subtextColor` / `cardTitleColor` / `headingColor` / `textScales`, `TEXT_ROLES` in `@mu/shared`). See DESIGN.md § Typography.
 - UI settings persisted to localStorage via `useUiSetting` hook
 
 ## Gotchas & Patterns

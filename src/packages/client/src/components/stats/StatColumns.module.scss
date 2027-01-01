@@ -6,8 +6,7 @@
 }
 
 .readout {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  @include role-text(subtext, sm);
   font-variant-numeric: tabular-nums;
 
   strong {
@@ -69,7 +68,6 @@
   min-width: 0;
   overflow: visible;
   white-space: nowrap;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   font-variant-numeric: tabular-nums;
 }

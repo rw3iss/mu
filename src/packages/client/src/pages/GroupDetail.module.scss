@@ -82,9 +82,8 @@
 }
 
 .title {
-	font-size: var(--font-size-3xl);
+	@include role-text(page-title, 3xl);
 	font-weight: var(--font-weight-bold);
-	color: var(--color-text-primary);
 	margin: 0;
 	line-height: var(--line-height-tight);
 }
@@ -127,8 +126,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-md);
-	color: var(--color-text-secondary);
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 	margin-bottom: var(--space-md);
 }
 
@@ -138,7 +136,7 @@
 
 .overview {
 	color: var(--color-text-secondary);
-	font-size: var(--font-size-md);
+	@include role-size(body, md);
 	line-height: var(--line-height-normal);
 	margin: 0 0 var(--space-md);
 }
@@ -205,12 +203,11 @@
 .seasonName {
 	flex: 1;
 	font-weight: var(--font-weight-semibold);
-	font-size: var(--font-size-md);
+	@include role-text(section-title, md);
 }
 
 .seasonConfidence {
-	color: var(--color-text-muted);
-	font-size: var(--font-size-xs);
+	@include role-text(subtext, xs);
 }
 
 .episodes {
@@ -235,7 +232,6 @@
 
 .empty {
 	padding: var(--space-md);
-	color: var(--color-text-muted);
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 	font-style: italic;
 }

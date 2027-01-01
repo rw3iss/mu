@@ -27,10 +27,9 @@
 }
 
 .navTitle {
-	font-size: var(--font-size-xs);
+	@include role-text(section-title, xs);
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
-	color: var(--color-text-muted);
 	margin-bottom: var(--space-xs);
 
 	@include mobile {
@@ -59,8 +58,7 @@
 
 .navNote {
 	margin-top: var(--space-md);
-	font-size: var(--font-size-xs);
-	color: var(--color-text-muted);
+	@include role-text(subtext, xs);
 	word-break: break-all;
 
 	@include mobile {
@@ -126,7 +124,7 @@
 .sectionTitle {
 	cursor: pointer;
 	padding: var(--space-md) var(--space-lg);
-	font-size: var(--font-size-lg);
+	@include role-text(section-title, lg);
 	font-weight: var(--font-weight-semibold);
 	display: flex;
 	align-items: center;
@@ -150,8 +148,7 @@
 
 .sectionCount {
 	margin-left: auto;
-	font-size: var(--font-size-xs);
-	color: var(--color-text-muted);
+	@include role-text(subtext, xs);
 	font-weight: var(--font-weight-normal);
 }
 
@@ -159,24 +156,23 @@
 
 .prose {
 	line-height: var(--line-height-relaxed);
-	color: var(--color-text-primary);
-	font-size: var(--font-size-md);
+	@include role-text(body, md);
 
 	:global {
 		h1 {
-			font-size: var(--font-size-2xl);
+			@include role-text(page-title, 2xl);
 			margin: 0 0 var(--space-md);
 		}
 
 		h2 {
-			font-size: var(--font-size-xl);
+			@include role-text(section-title, xl);
 			margin: var(--space-xl) 0 var(--space-sm);
 			padding-bottom: var(--space-xs);
 			border-bottom: 1px solid var(--color-border);
 		}
 
 		h3 {
-			font-size: var(--font-size-md);
+			@include role-text(section-title, md);
 			margin: var(--space-lg) 0 var(--space-xs);
 
 			code {

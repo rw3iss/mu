@@ -43,8 +43,7 @@
 
 	h1 {
 		margin: 0;
-		font-size: var(--font-size-xl);
-		color: var(--color-text-primary);
+		@include role-text(page-title, xl);
 	}
 
 	p {
@@ -104,18 +103,16 @@
 
 .name {
 	margin: 0;
-	font-size: var(--font-size-3xl);
+	@include role-text(page-title, 3xl);
 	font-weight: var(--font-weight-semibold);
 	letter-spacing: -0.02em;
-	color: var(--color-text-primary);
 }
 
 .subline {
 	display: flex;
 	align-items: center;
 	gap: var(--space-sm);
-	color: var(--color-text-secondary);
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 }
 
 .role {
@@ -135,8 +132,7 @@
 }
 
 .stat {
-	color: var(--color-text-secondary);
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 
 	strong {
 		color: var(--color-text-primary);
@@ -189,9 +185,8 @@
 .fieldLabel {
 	display: flex;
 	justify-content: space-between;
-	font-size: var(--font-size-sm);
+	@include role-text(label, sm);
 	font-weight: var(--font-weight-medium);
-	color: var(--color-label);
 }
 
 .counter {

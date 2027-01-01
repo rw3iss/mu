@@ -29,7 +29,7 @@
 }
 
 .title {
-	font-size: var(--font-size-sm);
+	@include role-text(card-title, sm);
 	font-weight: var(--font-weight-medium);
 	max-width: 240px;
 	white-space: nowrap;
@@ -38,8 +38,7 @@
 }
 
 .status {
-	font-size: var(--font-size-xs);
-	color: var(--color-text-secondary);
+	@include role-text(subtext, xs);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }

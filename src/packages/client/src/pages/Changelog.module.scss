@@ -3,15 +3,13 @@
 }
 
 .title {
-  font-size: var(--font-size-2xl);
+  @include role-text(page-title, 2xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
   margin-bottom: var(--space-xs);
 }
 
 .subtitle {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
   margin-bottom: var(--space-xl);
 }
 
@@ -25,8 +23,7 @@
 .empty {
   text-align: center;
   padding: var(--space-2xl);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-md);
+  @include role-text(subtext, md);
 }
 
 .entries {
@@ -43,24 +40,22 @@
 }
 
 .entryHeading {
-  font-size: var(--font-size-lg);
+  @include role-text(section-title, lg);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
   margin-bottom: var(--space-md);
   padding-bottom: var(--space-sm);
   border-bottom: 1px solid var(--color-border);
 }
 
 .entryContent {
-  font-size: var(--font-size-sm);
+  @include role-size(body, sm);
   color: var(--color-text-secondary);
   line-height: var(--line-height-relaxed);
 }
 
 .subHeading {
-  font-size: var(--font-size-md);
+  @include role-text(section-title, md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
   margin-top: var(--space-md);
   margin-bottom: var(--space-sm);
 }

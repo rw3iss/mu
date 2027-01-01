@@ -72,9 +72,8 @@
 }
 
 .title {
-  font-size: var(--font-size-lg);
+  @include role-text(section-title, lg);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
 }
 
 .close {

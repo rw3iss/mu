@@ -33,8 +33,7 @@
 	background: var(--color-input-bg, var(--color-bg-elevated));
 	border: 1px solid var(--color-border);
 	border-radius: var(--radius-sm);
-	color: var(--color-text-primary);
-	font-size: var(--font-size-sm);
+	@include role-text(input, sm);
 
 	&:focus {
 		outline: none;
@@ -104,7 +103,7 @@
 }
 
 .timeChip {
-	font-size: var(--font-size-xs);
+	@include role-size(subtext, xs);
 	font-variant-numeric: tabular-nums;
 	color: var(--color-accent);
 	background: var(--color-bg-hover);
@@ -113,14 +112,12 @@
 }
 
 .when {
-	font-size: var(--font-size-xs);
-	color: var(--color-text-muted);
+	@include role-text(subtext, xs);
 }
 
 .text {
 	margin: 0;
-	font-size: var(--font-size-sm);
-	color: var(--color-text-secondary);
+	@include role-text(body, sm);
 	line-height: 1.45;
 	overflow-wrap: anywhere;
 }

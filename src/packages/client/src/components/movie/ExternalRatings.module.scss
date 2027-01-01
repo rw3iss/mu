@@ -119,8 +119,7 @@
 }
 
 .votes {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  @include role-text(subtext, sm);
   cursor: default;
   margin-left: var(--space-xs);
 }

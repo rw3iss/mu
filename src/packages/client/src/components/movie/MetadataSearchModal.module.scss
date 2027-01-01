@@ -76,13 +76,12 @@
 }
 
 .title {
-	font-size: var(--font-size-md);
+	@include role-text(card-title, md);
 	font-weight: var(--font-weight-semibold);
-	color: var(--color-text-primary);
 }
 
 .year {
-	color: var(--color-text-muted);
+	color: var(--color-subtext);
 	font-weight: var(--font-weight-normal);
 }
 

@@ -30,16 +30,14 @@
 }
 
 .title {
-  font-size: var(--font-size-2xl);
+  @include role-text(page-title, 2xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
   margin: 0 0 var(--space-xs);
 }
 
 .subtitle {
   margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
 }
 
 .loading {
@@ -53,8 +51,7 @@
 
 .muted {
   margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
 }
 
 .tiles {
@@ -83,8 +80,7 @@
 }
 
 .tileLabel {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
 }
 
 .grid {

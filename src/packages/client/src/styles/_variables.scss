@@ -30,6 +30,12 @@
   --color-hover-text: var(--color-text-primary);   // foreground on hovered rows/items
   --color-input-bg: var(--color-bg-elevated);      // input / select / textarea background
   --color-input-text: var(--color-text-primary);   // input / select / textarea text
+  // Text roles (theme editor → Text). Subtext = small secondary labels (card
+  // year / role / vote count, captions); defaults between secondary and
+  // muted so it stays readable on dark cards.
+  --color-subtext: color-mix(in srgb, var(--color-text-secondary) 85%, var(--color-text-muted));
+  --color-card-title: var(--color-text-primary);   // item names on cards
+  --color-heading: var(--color-text-primary);      // page titles (h1)
 
   --color-text-primary: #d8dee9;
   --color-text-secondary: #8892a8;
@@ -121,6 +127,17 @@
   --font-size-2xl: calc(1.5rem * var(--text-scale));
   --font-size-3xl: calc(2rem * var(--text-scale));
   --font-size-4xl: calc(2.5rem * var(--text-scale));
+
+  // Per-role size multipliers (theme editor → Text sizes; 1 = default). Use
+  // via the `role-text` / `role-size` mixins: calc(var(--font-size-*) * var(--scale-*)).
+  --scale-page-title: 1;
+  --scale-section-title: 1;
+  --scale-label: 1;
+  --scale-body: 1;
+  --scale-subtext: 1;
+  --scale-card-title: 1;
+  --scale-button: 1;
+  --scale-input: 1;
 
   --font-weight-light: 300;
   --font-weight-normal: 400;

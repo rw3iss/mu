@@ -12,9 +12,8 @@
   top: 0;
   z-index: 3;
   background: var(--color-bg);
-  font-size: var(--font-size-2xl);
+  @include role-text(page-title, 2xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
   // Fixed rem height matching the tab rail's sticky offset below, so the
   // rail can never scroll up underneath the header (both scale with zoom).
   height: 4.5rem;
@@ -127,18 +126,16 @@
 }
 
 .panelTitle {
-  font-size: var(--font-size-lg);
+  @include role-text(section-title, lg);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-label);
   margin-bottom: var(--space-xl);
   padding-bottom: var(--space-md);
   border-bottom: 1px solid var(--color-border);
 }
 
 .sectionTitle {
-  font-size: var(--font-size-md);
+  @include role-text(section-title, md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-label);
   margin-top: var(--space-xl);
   margin-bottom: var(--space-md);
   padding-top: var(--space-lg);
@@ -148,11 +145,10 @@
 // Sub-section header inside the theme editor — groups related properties
 // (Backgrounds, Text, Items, Hover, Inputs) into spaced, labelled sections.
 .themeGroupHeader {
-  font-size: var(--font-size-xs);
+  @include role-text(section-title, xs);
   font-weight: var(--font-weight-semibold);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--color-text-secondary);
   margin: var(--space-lg) 0 var(--space-xs);
   padding-top: var(--space-md);
   border-top: 1px solid var(--color-border);
@@ -217,14 +213,12 @@
 }
 
 .settingLabel {
-  font-size: var(--font-size-sm);
+  @include role-text(label, sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-label);
 }
 
 .settingDescription {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
 }
 
 .select {
@@ -455,8 +449,7 @@
 }
 
 .rangeValue {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  @include role-text(subtext, xs);
   min-width: 36px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -489,8 +482,7 @@
 }
 
 .borderPreviewLabel {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  @include role-text(label, xs);
 }
 
 .borderEditor {
@@ -513,8 +505,7 @@
 
 .borderEditorLabel {
   min-width: 52px;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(label, xs);
 }
 
 
@@ -539,8 +530,7 @@
   align-items: center;
   gap: var(--space-sm);
   flex-wrap: wrap;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  @include role-text(subtext, sm);
 }
 
 .scanStat {
@@ -590,8 +580,7 @@
 }
 
 .aboutLabel {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(label, xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -603,16 +592,15 @@
 }
 
 .aboutDescription {
-  font-size: var(--font-size-sm);
+  @include role-size(body, sm);
   color: var(--color-text-secondary);
   line-height: var(--line-height-relaxed);
   margin-bottom: var(--space-xl);
 }
 
 .aboutSectionTitle {
-  font-size: var(--font-size-md);
+  @include role-text(section-title, md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
   margin-bottom: var(--space-md);
   padding-top: var(--space-md);
   border-top: 1px solid var(--color-border);
@@ -620,9 +608,8 @@
 
 
 .encodingSectionTitle {
-  font-size: var(--font-size-md);
+  @include role-text(section-title, md);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
   margin-top: var(--space-xl);
   padding-top: var(--space-lg);
   border-top: 1px solid var(--color-border);
@@ -708,8 +695,7 @@
 }
 
 .serverUrl {
-  font-size: 11px;
-  color: var(--color-text-secondary);
+  @include role-text(subtext, 0.6875rem);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -841,8 +827,7 @@
 }
 
 .statBannerLabel {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -856,9 +841,8 @@
 
 // ── Section labels ──
 .statSectionLabel {
-  font-size: 11px;
+  @include role-text(section-title, 0.6875rem);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.8px;
   margin-bottom: var(--space-sm);
@@ -911,8 +895,7 @@
 }
 
 .statCardLabel {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   font-weight: var(--font-weight-medium);
@@ -939,8 +922,7 @@
 }
 
 .statSegmentLabel {
-  font-size: 10px;
-  color: var(--color-text-muted);
+  @include role-text(subtext, 0.625rem);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -1026,8 +1008,7 @@
 }
 
 .statActivityLabel {
-  font-size: 11px;
-  color: var(--color-text-muted);
+  @include role-text(subtext, 0.6875rem);
   white-space: nowrap;
 }
 

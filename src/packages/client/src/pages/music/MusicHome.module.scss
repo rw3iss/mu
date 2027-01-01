@@ -16,13 +16,12 @@
 }
 
 .title {
-	font-size: var(--font-size-3xl);
+	@include role-text(page-title, 3xl);
 	font-weight: var(--font-weight-bold);
-	color: var(--color-text-primary);
 	margin: 0;
 
 	@include mobile {
-		font-size: var(--font-size-2xl);
+		@include role-size(page-title, 2xl);
 	}
 }
 
@@ -45,9 +44,8 @@
 }
 
 .sectionTitle {
-	font-size: var(--font-size-lg);
+	@include role-text(section-title, lg);
 	font-weight: var(--font-weight-semibold);
-	color: var(--color-label);
 	margin: 0 0 var(--space-sm);
 }
 

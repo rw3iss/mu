@@ -165,12 +165,11 @@
 }
 
 .title {
-  font-size: var(--font-size-3xl);
+  @include role-text(page-title, 3xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
 
   @include mobile {
-    font-size: var(--font-size-2xl);
+    @include role-size(page-title, 2xl);
   }
 }
 
@@ -246,7 +245,7 @@
 }
 
 .tagline {
-  font-size: var(--font-size-md);
+  @include role-size(body, md);
   font-style: italic;
   color: var(--color-text-muted);
   margin-bottom: var(--space-sm);
@@ -267,8 +266,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-md);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  @include role-text(subtext, sm);
   margin-bottom: var(--space-md);
 
   span + span:not(.hiddenBadge):not(.remoteBadge)::before {
@@ -349,8 +347,7 @@
 }
 
 .ratingLabel {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 
@@ -358,7 +355,7 @@
     // Drop the all-caps tracking so it doesn't blow out at the
     // shrunk size.
     letter-spacing: 0;
-    font-size: 10px;
+    @include role-size(subtext, 0.625rem);
   }
 }
 
@@ -551,7 +548,7 @@
 
 .overview {
   margin-top: var(--space-md);
-  font-size: var(--font-size-md);
+  @include role-size(body, md);
   color: var(--color-text-secondary);
   line-height: var(--line-height-relaxed);
 }
@@ -711,15 +708,13 @@
 }
 
 .castName {
-  font-size: 15px;
+  @include role-text(card-title, 0.9375rem);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
   @include truncate(1);
 }
 
 .castCharacter {
-  font-size: 13px;
-  color: var(--color-text-muted);
+  @include role-text(subtext, 0.8125rem);
   @include truncate(1);
 }
 
@@ -829,9 +824,8 @@
 }
 
 .trackTitle {
-  font-size: var(--font-size-sm);
+  @include role-text(card-title, sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
   margin-bottom: var(--space-xs);
 }
 
@@ -851,27 +845,23 @@
 
 .trackCodec {
   font-family: monospace;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  @include role-text(subtext, xs);
   background: var(--color-bg-elevated);
   padding: 1px 5px;
   border-radius: var(--radius-sm);
 }
 
 .trackMeta {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
+  @include role-text(subtext, xs);
 }
 
 .trackLang {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
+  @include role-text(subtext, xs);
   font-weight: var(--font-weight-semibold);
 }
 
 .trackExtraTitle {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
+  @include role-text(subtext, xs);
   font-style: italic;
 }
 
@@ -880,8 +870,7 @@
 // ============================================
 
 .playSettingsDescription {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
   margin-bottom: var(--space-md);
 }
 
@@ -893,8 +882,7 @@
 }
 
 .playSettingsLabel {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  @include role-text(label, xs);
   white-space: nowrap;
 }
 
@@ -1008,7 +996,7 @@
 
   p {
     color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
+    @include role-size(body, sm);
     line-height: var(--line-height-relaxed);
   }
 }
@@ -1128,8 +1116,7 @@
 }
 
 .soundtrackMeta {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
 }
 
 .trackList {
@@ -1157,8 +1144,7 @@
   width: 1.75rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  @include role-text(subtext, sm);
 }
 
 .trackTitle {
@@ -1173,8 +1159,7 @@
 }
 
 .trackArtist {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
 }
 
 // Context override for the shared CopyButton on a soundtrack row: subtle until
@@ -1240,8 +1225,7 @@
   flex-shrink: 0;
   margin-left: auto;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  @include role-text(subtext, sm);
 }
 
 .soundtrackSource {
@@ -1257,8 +1241,7 @@
 }
 
 .soundtrackEmpty {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  @include role-text(subtext, sm);
   margin: 0;
 }
 

@@ -48,8 +48,7 @@
 	min-width: 0;
 	background: transparent;
 	border: none;
-	color: var(--color-input-text);
-	font-size: var(--font-size-md);
+	@include role-text(input, md);
 	font-family: var(--font-family);
 	outline: none;
 

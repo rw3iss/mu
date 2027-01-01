@@ -45,21 +45,19 @@
 }
 
 .title {
-  font-size: var(--font-size-2xl);
+  @include role-text(page-title, 2xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
 }
 
 .description {
-  font-size: var(--font-size-md);
+  @include role-size(body, md);
   color: var(--color-text-secondary);
   line-height: var(--line-height-relaxed);
   max-width: 600px;
 }
 
 .movieCount {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
 }
 
 .headerActions {
@@ -75,8 +73,7 @@
   justify-content: center;
   min-height: 300px;
   gap: var(--space-lg);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-lg);
+  @include role-text(subtext, lg);
 }
 
 .movieList {
@@ -144,9 +141,8 @@
 }
 
 .movieTitle {
-  font-size: var(--font-size-md);
+  @include role-text(card-title, md);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-primary);
   @include truncate(1);
 }
 
@@ -154,8 +150,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  @include role-text(subtext, xs);
 
   span + span::before {
     content: '\2022';
@@ -185,7 +180,7 @@
 }
 
 .confirmText {
-  font-size: var(--font-size-md);
+  @include role-size(body, md);
   color: var(--color-text-secondary);
   line-height: var(--line-height-relaxed);
 }

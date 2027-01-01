@@ -19,7 +19,7 @@
 
 .title {
 	margin: 0;
-	font-size: var(--font-size-xl);
+	@include role-text(page-title, xl);
 	font-weight: var(--font-weight-bold);
 }
 

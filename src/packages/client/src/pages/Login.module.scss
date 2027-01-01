@@ -59,15 +59,13 @@
 }
 
 .title {
-  font-size: var(--font-size-2xl);
+  @include role-text(page-title, 2xl);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
   margin-bottom: var(--space-xs);
 }
 
 .subtitle {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  @include role-text(subtext, sm);
 }
 
 .form {
@@ -92,9 +90,8 @@
 }
 
 .label {
-  font-size: var(--font-size-sm);
+  @include role-text(label, sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
 }
 
 /* Secondary action below the sign-in form (e.g. "Register a new account"). */

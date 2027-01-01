@@ -12,14 +12,13 @@
 
 .heading {
 	margin: 0;
-	font-size: 1.1rem;
+	@include role-text(section-title, 1.1rem);
 	font-weight: var(--font-weight-semibold);
 }
 
 .lede {
 	margin: 0;
-	font-size: 0.875rem;
-	color: var(--color-text-muted);
+	@include role-text(subtext, 0.875rem);
 	line-height: 1.45;
 	max-width: 60ch;
 }
@@ -42,14 +41,13 @@
 
 .sectionTitle {
 	margin: 0;
-	font-size: 0.95rem;
+	@include role-text(section-title, 0.95rem);
 	font-weight: var(--font-weight-semibold);
 }
 
 .sectionLede {
 	margin: 0;
-	font-size: 0.8rem;
-	color: var(--color-text-muted);
+	@include role-text(subtext, 0.8rem);
 	line-height: 1.4;
 	max-width: 60ch;
 }
@@ -62,8 +60,7 @@
 }
 
 .controlLabel {
-	font-size: 0.85rem;
-	color: var(--color-text);
+	@include role-text(label, 0.85rem);
 }
 
 .select {
@@ -91,8 +88,7 @@
 	border: 1px dashed var(--color-border, rgba(255, 255, 255, 0.08));
 	border-radius: 6px;
 	padding: 1rem;
-	color: var(--color-text-muted);
-	font-size: 0.875rem;
+	@include role-text(subtext, 0.875rem);
 	line-height: 1.6;
 	max-width: 60ch;
 
@@ -111,13 +107,11 @@
 	min-width: 3ch;
 	text-align: right;
 	font-variant-numeric: tabular-nums;
-	font-size: 0.8rem;
-	color: var(--color-text-muted);
+	@include role-text(subtext, 0.8rem);
 }
 
 .helpText {
-	font-size: 0.75rem;
-	color: var(--color-text-muted);
+	@include role-text(subtext, 0.75rem);
 }
 
 /* Toggle row: label + description on the left, switch on the right.
@@ -140,14 +134,12 @@
 }
 
 .toggleLabel {
-	font-size: 0.85rem;
+	@include role-text(label, 0.85rem);
 	font-weight: var(--font-weight-medium);
-	color: var(--color-text);
 }
 
 .toggleDescription {
-	font-size: 0.75rem;
-	color: var(--color-text-muted);
+	@include role-text(subtext, 0.75rem);
 	line-height: 1.4;
 }
 

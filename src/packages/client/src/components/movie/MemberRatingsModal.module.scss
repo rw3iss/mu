@@ -64,8 +64,7 @@
 }
 
 .summaryCount {
-	font-size: var(--font-size-xs);
-	color: var(--color-text-secondary);
+	@include role-text(subtext, xs);
 }
 
 .spread {
@@ -106,7 +105,7 @@
 }
 
 .name {
-	color: var(--color-text-primary);
+	color: var(--color-card-title);
 	text-decoration: none;
 	font-weight: var(--font-weight-medium);
 	white-space: nowrap;
@@ -119,8 +118,7 @@
 }
 
 .date {
-	font-size: var(--font-size-xs);
-	color: var(--color-text-muted);
+	@include role-text(subtext, xs);
 	white-space: nowrap;
 }
 

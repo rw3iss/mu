@@ -60,8 +60,7 @@
 }
 
 .playlistName {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
+  @include role-text(card-title, sm);
   transition: color var(--transition-fast);
 }
 

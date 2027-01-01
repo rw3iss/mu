@@ -2,6 +2,9 @@ import {
 	DEFAULT_THUMBNAIL_SIZE,
 	RATING_PROVIDERS,
 	type RatingDisplayPrefs,
+	TEXT_ROLES,
+	TEXT_SCALE_MAX,
+	TEXT_SCALE_MIN,
 	type ThemeConfig,
 	type ThumbnailSize,
 } from '@mu/shared';
@@ -56,6 +59,7 @@ import {
 	applyActiveTheme,
 	applyThemeConfig,
 	editingThemeId,
+	effectiveTextColor,
 	fetchThemes,
 	selectedDarkId,
 	selectedLightId,
@@ -1724,6 +1728,77 @@ export function Settings(props: SettingsProps) {
 												</div>
 											</div>
 
+											{/* Subtext */}
+											<div class={styles.settingRow}>
+												<div class={styles.settingInfo}>
+													<span class={styles.settingLabel}>Subtext</span>
+													<span class={styles.settingDescription}>
+														Small secondary labels: card year, role and
+														vote count, captions, timestamps
+													</span>
+												</div>
+												<div class={styles.settingControl}>
+													<ColorPicker
+														value={effectiveTextColor(
+															editConfig,
+															'subtextColor',
+															editingTheme.mode,
+														)}
+														onChange={(v) =>
+															updateEditConfig({ subtextColor: v })
+														}
+													/>
+												</div>
+											</div>
+
+											{/* Card Titles */}
+											<div class={styles.settingRow}>
+												<div class={styles.settingInfo}>
+													<span class={styles.settingLabel}>
+														Card Titles
+													</span>
+													<span class={styles.settingDescription}>
+														Movie and item names on cards
+													</span>
+												</div>
+												<div class={styles.settingControl}>
+													<ColorPicker
+														value={effectiveTextColor(
+															editConfig,
+															'cardTitleColor',
+															editingTheme.mode,
+														)}
+														onChange={(v) =>
+															updateEditConfig({ cardTitleColor: v })
+														}
+													/>
+												</div>
+											</div>
+
+											{/* Page Titles */}
+											<div class={styles.settingRow}>
+												<div class={styles.settingInfo}>
+													<span class={styles.settingLabel}>
+														Page Titles
+													</span>
+													<span class={styles.settingDescription}>
+														The big heading of each page
+													</span>
+												</div>
+												<div class={styles.settingControl}>
+													<ColorPicker
+														value={effectiveTextColor(
+															editConfig,
+															'headingColor',
+															editingTheme.mode,
+														)}
+														onChange={(v) =>
+															updateEditConfig({ headingColor: v })
+														}
+													/>
+												</div>
+											</div>
+
 											<div class={styles.themeGroupHeader}>Inputs</div>
 											{/* Input Background */}
 											<div class={styles.settingRow}>
@@ -1777,7 +1852,7 @@ export function Settings(props: SettingsProps) {
 												</div>
 											</div>
 
-											<div class={styles.themeGroupHeader}>Text Size</div>
+											<div class={styles.themeGroupHeader}>Text Sizes</div>
 											{/* Theme Font Scale (multiplier on top of base) */}
 											<div class={styles.settingRow}>
 												<div class={styles.settingInfo}>
@@ -1814,6 +1889,58 @@ export function Settings(props: SettingsProps) {
 													</div>
 												</div>
 											</div>
+
+											{/* Per-role text sizes */}
+											{TEXT_ROLES.map((r) => {
+												const value = editConfig.textScales?.[r.role] ?? 1;
+												const setScale = (v: number) => {
+													const next = {
+														...(editConfig.textScales ?? {}),
+													};
+													if (v === 1) delete next[r.role];
+													else next[r.role] = v;
+													updateEditConfig({ textScales: next });
+												};
+												return (
+													<div class={styles.settingRow} key={r.role}>
+														<div class={styles.settingInfo}>
+															<span class={styles.settingLabel}>
+																{r.label}
+															</span>
+															<span class={styles.settingDescription}>
+																{r.description} (double-click to
+																reset)
+															</span>
+														</div>
+														<div class={styles.settingControl}>
+															<div class={styles.rangeWithValue}>
+																<input
+																	type="range"
+																	class={styles.rangeInput}
+																	min={String(TEXT_SCALE_MIN)}
+																	max={String(TEXT_SCALE_MAX)}
+																	step="0.05"
+																	value={value}
+																	aria-label={`${r.label} size`}
+																	onInput={(e) =>
+																		setScale(
+																			parseFloat(
+																				(
+																					e.target as HTMLInputElement
+																				).value,
+																			),
+																		)
+																	}
+																	onDblClick={() => setScale(1)}
+																/>
+																<span class={styles.rangeValue}>
+																	{Math.round(value * 100)}%
+																</span>
+															</div>
+														</div>
+													</div>
+												);
+											})}
 
 											{/* Editor Actions */}
 											<div

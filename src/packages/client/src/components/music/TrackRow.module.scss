@@ -11,8 +11,7 @@
 	min-width: 24px;
 	text-align: right;
 	font-variant-numeric: tabular-nums;
-	font-size: var(--font-size-sm);
-	color: var(--color-text-secondary);
+	@include role-text(subtext, sm);
 }
 
 .sub {
@@ -54,8 +53,7 @@
 
 .duration {
 	font-variant-numeric: tabular-nums;
-	font-size: var(--font-size-sm);
-	color: var(--color-text-secondary);
+	@include role-text(subtext, sm);
 	min-width: 44px;
 	text-align: right;
 }

@@ -12,14 +12,13 @@
 
 .heading {
 	margin: 0;
-	font-size: 1.1rem;
+	@include role-text(section-title, 1.1rem);
 	font-weight: var(--font-weight-semibold);
 }
 
 .lede {
 	margin: 0;
-	font-size: 0.875rem;
-	color: var(--color-text-muted);
+	@include role-text(subtext, 0.875rem);
 	line-height: 1.45;
 	max-width: 60ch;
 }
@@ -63,14 +62,12 @@
 }
 
 .systemToggleLabel {
-	font-size: var(--font-size-md);
+	@include role-text(label, md);
 	font-weight: var(--font-weight-semibold);
-	color: var(--color-label);
 }
 
 .systemToggleDesc {
-	font-size: var(--font-size-sm);
-	color: var(--color-text-secondary);
+	@include role-text(subtext, sm);
 	line-height: var(--line-height-normal);
 	max-width: 64ch;
 
@@ -106,8 +103,7 @@
 	th {
 		background: rgba(255, 255, 255, 0.03);
 		font-weight: var(--font-weight-medium);
-		color: var(--color-text-muted);
-		font-size: 0.75rem;
+		@include role-text(subtext, 0.75rem);
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
@@ -182,7 +178,7 @@
 
 .modalTitle {
 	margin: 0;
-	font-size: 1rem;
+	@include role-text(section-title, 1rem);
 	font-weight: var(--font-weight-semibold);
 }
 
@@ -193,8 +189,7 @@
 }
 
 .formLabel {
-	font-size: 0.8rem;
-	color: var(--color-text-muted);
+	@include role-text(label, 0.8rem);
 }
 
 .input {

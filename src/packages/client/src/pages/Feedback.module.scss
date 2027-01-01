@@ -10,15 +10,13 @@
 }
 
 .title {
-	font-size: var(--font-size-2xl);
+	@include role-text(page-title, 2xl);
 	font-weight: var(--font-weight-bold);
-	color: var(--color-text-primary);
 }
 
 .subtitle {
 	margin-top: var(--space-xs);
-	color: var(--color-text-muted);
-	font-size: var(--font-size-sm);
+	@include role-text(subtext, sm);
 }
 
 .denied {

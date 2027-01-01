@@ -75,7 +75,7 @@
 }
 
 .title {
-	font-size: var(--font-size-sm);
+	@include role-text(card-title, sm);
 	font-weight: var(--font-weight-medium);
 	white-space: nowrap;
 	overflow: hidden;
@@ -83,8 +83,7 @@
 }
 
 .meta {
-	font-size: var(--font-size-xs);
-	color: var(--color-text-muted);
+	@include role-text(subtext, xs);
 	display: flex;
 	gap: var(--space-sm);
 	flex-wrap: wrap;
