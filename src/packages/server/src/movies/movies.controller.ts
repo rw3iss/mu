@@ -150,6 +150,13 @@ export class MoviesController {
 		return this.moviesService.getGenres();
 	}
 
+	/** Library directors with movie counts (Library "Director" filter suggestions). */
+	@RequireAction('view:library')
+	@Get('directors')
+	getDirectors() {
+		return this.moviesService.getDirectors();
+	}
+
 	/**
 	 * Library-growth stats for the dashboard header: titles added since the
 	 * user's last session + a rolling 24h count. Cheap COUNT queries; the

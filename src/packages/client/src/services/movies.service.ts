@@ -246,6 +246,11 @@ export const moviesService = {
 		return api.get<string[]>('/movies/genres');
 	},
 
+	/** Library directors with movie counts, most first. */
+	getDirectors(): Promise<{ name: string; count: number }[]> {
+		return api.get<{ name: string; count: number }[]>('/movies/directors');
+	},
+
 	/**
 	 * Update movie details (title, year, overview, etc.)
 	 */

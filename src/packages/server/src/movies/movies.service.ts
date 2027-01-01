@@ -1647,6 +1647,43 @@ export class MoviesService implements OnModuleInit {
 		}
 	}
 
+	private directorsCache: { at: number; data: { name: string; count: number }[] } | null = null;
+
+	/**
+	 * Every director in the library with how many movies they directed (most
+	 * first) — suggestions for the Library "Director" filter. Cached 60s.
+	 */
+	getDirectors(): { name: string; count: number }[] {
+		if (this.directorsCache && Date.now() - this.directorsCache.at < 60_000) {
+			return this.directorsCache.data;
+		}
+		const rows = this.database.db
+			.select({ directors: movieMetadata.directors })
+			.from(movieMetadata)
+			.innerJoin(movies, eq(movies.id, movieMetadata.movieId))
+			.where(sql`(${movies.source} IS NULL OR ${movies.source} = 'library')`)
+			.all();
+		const counts = new Map<string, { name: string; count: number }>();
+		for (const row of rows) {
+			const seen = new Set<string>();
+			for (const d of parseJsonArray<unknown>(row.directors)) {
+				if (typeof d !== 'string' || !d.trim()) continue;
+				const name = d.trim();
+				const key = name.toLowerCase();
+				if (seen.has(key)) continue;
+				seen.add(key);
+				const entry = counts.get(key);
+				if (entry) entry.count++;
+				else counts.set(key, { name, count: 1 });
+			}
+		}
+		const data = [...counts.values()].sort(
+			(a, b) => b.count - a.count || a.name.localeCompare(b.name),
+		);
+		this.directorsCache = { at: Date.now(), data };
+		return data;
+	}
+
 	getGenres(): string[] {
 		const rows = this.database.db
 			.select({ genres: movieMetadata.genres })

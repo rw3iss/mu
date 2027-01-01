@@ -63,6 +63,7 @@ import {
 	setSelectedLightId,
 	themesList,
 } from '@/state/themes.state';
+import { setVolumeStep, VOLUME_STEP_OPTIONS, volumeStep } from '@/state/volumeOsd.state';
 import { setZoomStep, ZOOM_STEP_OPTIONS, zoomStep } from '@/state/zoom.state';
 import { copyToClipboard } from '@/utils/clipboard';
 import { estimateSpriteLibrarySize } from '@/utils/sprite-size-estimate';
@@ -2016,6 +2017,27 @@ export function Settings(props: SettingsProps) {
 										{ value: 'nothing', label: 'Nothing' },
 									]}
 								/>
+							</div>
+
+							<div class={styles.settingRow}>
+								<div class={styles.settingInfo}>
+									<span class={styles.settingLabel}>Volume Step</span>
+									<span class={styles.settingDescription}>
+										How much one mouse-wheel notch over the video, or the ↑ / ↓
+										keys in full screen, change the volume
+									</span>
+								</div>
+								<div class={styles.settingControl}>
+									<Select
+										value={String(volumeStep.value)}
+										onChange={(v) => setVolumeStep(Number(v))}
+										options={VOLUME_STEP_OPTIONS.map((p) => ({
+											value: String(p),
+											label: `${p}%`,
+										}))}
+										aria-label="Volume step"
+									/>
+								</div>
 							</div>
 
 							<div class={styles.settingRow}>

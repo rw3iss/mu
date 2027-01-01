@@ -40,12 +40,10 @@ import {
 	isPlaying,
 	restoreAudioTrackChoice,
 	restoreSubtitleChoice,
-	setVolume,
 	showControls,
 	showInfoPanel,
 	streamError,
 	subtitleTrack,
-	volume,
 } from '@/state/player.state';
 import { shareMode } from '@/state/share.state';
 import {
@@ -60,6 +58,7 @@ import {
 	showVoicePanel,
 } from '@/state/shared-session.state';
 import { setSharedVideoEngine } from '@/state/videoEngineRef';
+import { nudgeVolume, wheelToVolumeSteps } from '@/state/volumeOsd.state';
 import { clearVideoSubtitles } from '@/utils/subtitle-dom';
 import { AudioPlayerSurface } from './audio/AudioPlayerSurface';
 import { EffectsPanel } from './EffectsPanel';
@@ -70,6 +69,7 @@ import { SnippetDialog } from './SnippetDialog';
 import { SessionOverlays } from './session/SessionOverlays';
 import { useVideoEngine } from './useVideoEngine';
 import { VideoEnhancer } from './VideoEnhancer';
+import { VolumeOsd } from './VolumeOsd';
 
 // Subtitle timing-offset is applied at runtime by mutating each loaded
 // cue's startTime/endTime directly (see Effect B below). The cue's
@@ -218,6 +218,12 @@ export function GlobalPlayer() {
 					video.currentTime = newTime;
 					currentTime.value = newTime;
 				}
+			} else if (
+				(e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+				playerMode.value === 'full'
+			) {
+				e.preventDefault();
+				nudgeVolume(e.key === 'ArrowUp' ? 1 : -1);
 			} else if (e.key === 'Escape' || e.key === 'Backspace') {
 				// In full mode (whether or not browser-fullscreen): exit fullscreen
 				// and drop to mini. In mini/split it's a no-op so Escape/Backspace
@@ -408,8 +414,8 @@ export function GlobalPlayer() {
 			const handleWheel = (e: WheelEvent) => {
 				if (playerMode.value === 'mini') return;
 				e.preventDefault();
-				const delta = e.deltaY > 0 ? -0.05 : 0.05;
-				setVolume(volume.value + delta);
+				// Step size from Settings → Playback; trackpad deltas accumulate.
+				nudgeVolume(wheelToVolumeSteps(e));
 			};
 
 			video.addEventListener('click', handleClick);
@@ -1135,6 +1141,8 @@ export function GlobalPlayer() {
 				    available. When active it covers the underlying <video>
 				    (which keeps playing for audio/seek/HLS). */}
 				<VideoEnhancer />
+
+				{!isMini && <VolumeOsd />}
 
 				{/* Mini mode overlays */}
 				{isMini && (

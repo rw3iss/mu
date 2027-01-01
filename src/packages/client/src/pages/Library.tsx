@@ -9,6 +9,7 @@ import { Select } from '@/components/common/Select';
 import { Tooltip } from '@/components/common/Tooltip';
 import { ZoomArea, ZoomControl } from '@/components/common/ZoomControl';
 import { ActiveFilterChips } from '@/components/library/ActiveFilterChips';
+import { DirectorFilterInput } from '@/components/library/DirectorFilterInput';
 import { UploadingMovies } from '@/components/library/UploadingMovies';
 import { UploadMovieModal } from '@/components/library/UploadMovieModal';
 import type { BulkAction } from '@/components/movie/BulkActionsBar';
@@ -57,7 +58,12 @@ import {
 	viewMode,
 	watchedCount,
 } from '@/state/library.state';
-import { EMPTY_FILTERS, filtersFromSearch, writeFiltersToUrl } from '@/state/libraryUrlFilters';
+import {
+	describeFilters,
+	EMPTY_FILTERS,
+	filtersFromSearch,
+	writeFiltersToUrl,
+} from '@/state/libraryUrlFilters';
 import styles from './Library.module.scss';
 
 const PAGE_SIZE_OPTIONS = [20, 40, 60, 80, 100];
@@ -545,8 +551,10 @@ export function Library(_props: LibraryProps) {
 					</button>
 
 					<Button variant="ghost" size="sm" onClick={() => setShowFilters(!showFilters)}>
-						Filters{' '}
-						{filters.value.genres.length > 0 ? `(${filters.value.genres.length})` : ''}
+						Filters {(() => {
+							const n = describeFilters(filters.value).length;
+							return n > 0 ? `(${n})` : '';
+						})()}
 					</Button>
 
 					<button
@@ -605,6 +613,19 @@ export function Library(_props: LibraryProps) {
 					</div>
 
 					<div class={styles.filterFieldsRow}>
+						<div class={styles.filterGroup}>
+							<h3 class={styles.filterLabel}>Director</h3>
+							<DirectorFilterInput
+								value={filters.value.attrs.director}
+								onChange={(director) => {
+									const attrs = { ...filters.value.attrs };
+									if (director) attrs.director = director;
+									else delete attrs.director;
+									setFilters({ attrs });
+								}}
+							/>
+						</div>
+
 						<div class={styles.filterGroup}>
 							<h3 class={styles.filterLabel}>Year</h3>
 							<div class={styles.filterNumRow}>

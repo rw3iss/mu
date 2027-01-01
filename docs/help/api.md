@@ -305,6 +305,15 @@ All genre names in the library, normalized (`Sci-Fi` is listed as `Science Ficti
 ["Action", "Comedy", "Drama"]
 ```
 
+### `GET /api/v1/movies/directors`
+Every director in the library with the number of movies they directed, most first. Use a name as the `director` filter of `GET /movies`.
+
+**Scope:** `library:read`
+
+```json
+[{ "name": "Steven Spielberg", "count": 24 }]
+```
+
 ### `GET /api/v1/movies/continue-watching`
 Your unfinished movies, last watched first (up to 20).
 
