@@ -205,11 +205,18 @@ export class SubtitleRepairService implements OnModuleInit {
 	async backfill(helpers: JobHelpers | null): Promise<{ downloaded: number; left: number }> {
 		const state = this.getState();
 		if (state.pending.length === 0) return { downloaded: 0, left: 0 };
-		if (state.quotaResetAt && Date.parse(state.quotaResetAt) > Date.now()) {
+		// `quotaResetAt` is the OpenSubtitles quota. While it is used up, Subdl
+		// (when it has a key) keeps going on its own.
+		const subdl = this.search.hasSubdl();
+		let osBlocked = !!state.quotaResetAt && Date.parse(state.quotaResetAt) > Date.now();
+		if (osBlocked && !subdl) {
 			helpers?.setDetails(`Waiting for the provider quota (resets ${state.quotaResetAt})`);
 			return { downloaded: 0, left: state.pending.length };
 		}
-		state.quotaResetAt = null;
+		if (!osBlocked) state.quotaResetAt = null;
+		// Files only OpenSubtitles can serve while its quota is used up: kept
+		// for the next run, in order.
+		const deferred: string[] = [];
 		state.lastRunAt = new Date().toISOString();
 		state.pending = this.prioritize(state.pending);
 		const total = state.pending.length;
@@ -259,14 +266,21 @@ export class SubtitleRepairService implements OnModuleInit {
 				this.saveState(state);
 				continue;
 			}
-			const best = results
-				.filter((r) => isEnglish(r.language))
+			const english = results.filter((r) => isEnglish(r.language));
+			const best = english
+				.filter((r) => !(osBlocked && r.provider === 'opensubtitles'))
 				.sort(
 					(a, b) =>
 						Number(!!b.hashMatch) - Number(!!a.hashMatch) ||
+						// Subdl before OpenSubtitles: save the small OS quota.
+						Number(b.provider === 'subdl') - Number(a.provider === 'subdl') ||
 						Number(!!a.hearingImpaired) - Number(!!b.hearingImpaired) ||
 						(b.downloads ?? 0) - (a.downloads ?? 0),
 				)[0];
+			if (!best && english.length > 0) {
+				deferred.push(state.pending.shift()!);
+				continue;
+			}
 			if (!best) {
 				state.notFound++;
 				state.pending.shift();
@@ -298,15 +312,25 @@ export class SubtitleRepairService implements OnModuleInit {
 				if (dl.remaining === 0) {
 					state.quotaResetAt =
 						dl.resetAt ?? new Date(Date.now() + QUOTA_FALLBACK_MS).toISOString();
-					this.saveState(state);
-					break;
+					osBlocked = true;
+					if (!subdl) {
+						this.saveState(state);
+						break;
+					}
 				}
 			} catch (err) {
 				if (err instanceof SubtitleQuotaError) {
 					state.quotaResetAt =
 						err.resetAt ?? new Date(Date.now() + QUOTA_FALLBACK_MS).toISOString();
 					state.lastMessage = err.message;
+					osBlocked = true;
 					this.saveState(state);
+					if (subdl) continue; // same file again, Subdl only
+					break;
+				}
+				if (best.provider === 'subdl' && /\b429\b/.test((err as Error).message)) {
+					// Subdl daily limit: stop; the next tick tries again.
+					state.lastMessage = (err as Error).message;
 					break;
 				}
 				state.failed++;
@@ -317,6 +341,7 @@ export class SubtitleRepairService implements OnModuleInit {
 			await new Promise((r) => setTimeout(r, PAUSE_BETWEEN_MS));
 		}
 
+		state.pending.push(...deferred);
 		this.saveState(state);
 		this.logger.log(
 			`Subtitle backfill: ${downloadedNow} downloaded, ${state.pending.length} left` +

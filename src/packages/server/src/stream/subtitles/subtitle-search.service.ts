@@ -83,8 +83,16 @@ export class SubtitleSearchService {
 
 	private readonly SUBDL_API_BASE = 'https://api.subdl.com/api/v1/subtitles';
 
+	private readonly SUBDL_API_KEY: string;
+
 	constructor(private readonly config: ConfigService) {
 		this.OS_API_KEY = this.config.get<string>('thirdParty.opensubtitles.apiKey', '');
+		this.SUBDL_API_KEY = this.config.get<string>('thirdParty.subdl.apiKey', '');
+	}
+
+	/** True when Subdl has an API key (it answers 403 without one). */
+	hasSubdl(): boolean {
+		return !!this.SUBDL_API_KEY;
 	}
 
 	/**
@@ -118,13 +126,14 @@ export class SubtitleSearchService {
 			);
 		}
 
-		// Subdl — no API key required
-		searches.push(
-			this.searchSubdl(params).catch((err) => {
-				this.logger.warn(`Subdl search failed: ${err}`);
-				return [];
-			}),
-		);
+		// Subdl — needs a (free) API key since 2026; without one it answers 403.
+		if (this.SUBDL_API_KEY)
+			searches.push(
+				this.searchSubdl(params).catch((err) => {
+					this.logger.warn(`Subdl search failed: ${err}`);
+					return [];
+				}),
+			);
 
 		const allResults = await Promise.all(searches);
 		const results = allResults.flat();
@@ -179,6 +188,7 @@ export class SubtitleSearchService {
 		language?: string;
 	}): Promise<SubtitleSearchResult[]> {
 		const queryParams = new URLSearchParams();
+		queryParams.set('api_key', this.SUBDL_API_KEY);
 
 		if (params.imdbId) {
 			const numericId = params.imdbId.replace(/^tt/, '');
@@ -319,26 +329,9 @@ export class SubtitleSearchService {
 			if (params.year) queryParams.set('year', String(params.year));
 		}
 
-		// Subdl uses full language names or ISO 639-1 codes
-		const langMap: Record<string, string> = {
-			en: 'english',
-			es: 'spanish',
-			fr: 'french',
-			de: 'german',
-			it: 'italian',
-			pt: 'portuguese',
-			ru: 'russian',
-			ja: 'japanese',
-			ko: 'korean',
-			zh: 'chinese',
-			ar: 'arabic',
-			nl: 'dutch',
-			pl: 'polish',
-			sv: 'swedish',
-			tr: 'turkish',
-		};
+		// Subdl takes upper-case ISO 639-1 codes ("EN,FR").
 		const lang = params.language || 'en';
-		queryParams.set('languages', langMap[lang] || lang);
+		queryParams.set('languages', lang.slice(0, 2).toUpperCase());
 		queryParams.set('type', 'movie');
 
 		const url = `${this.SUBDL_API_BASE}?${queryParams.toString()}`;
@@ -351,6 +344,7 @@ export class SubtitleSearchService {
 		});
 
 		if (!response.ok) {
+			// 403 = key missing/unknown; 429 = daily or per-minute limit.
 			throw new Error(`Subdl API error ${response.status}`);
 		}
 

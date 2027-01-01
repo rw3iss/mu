@@ -195,6 +195,11 @@ export const configSchema = z.object({
 					apiKey: z.string().default(''),
 				})
 				.default(() => ({}) as any),
+			subdl: z
+				.object({
+					apiKey: z.string().default(''),
+				})
+				.default(() => ({}) as any),
 		})
 		.default(() => ({}) as any),
 
