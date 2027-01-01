@@ -1,6 +1,13 @@
 import type { EntityRef } from '@mu/shared';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import type { MovieComment } from '@/services/comments.service';
+import {
+	AttachedImage,
+	AttachImageButton,
+	AttachmentPreview,
+	type ImageAttachmentState,
+	useImageAttachment,
+} from '@/components/common/ImageAttachment';
+import { commentsService, type MovieComment } from '@/services/comments.service';
 import { currentUser } from '@/state/auth.state';
 import {
 	addComment,
@@ -32,6 +39,11 @@ interface CommentsPanelProps {
 	onSeek?: (timeSeconds: number) => void;
 }
 
+/** Upload the pending attachment (if any) and return its URL. */
+async function uploadAttachment(att: ImageAttachmentState): Promise<string | undefined> {
+	return att.file ? commentsService.uploadImage(att.file) : undefined;
+}
+
 function fmtTime(t: number): string {
 	const s = Math.max(0, Math.floor(t));
 	const m = Math.floor(s / 60);
@@ -60,6 +72,7 @@ export function CommentsPanel({ movieId, entity, onSeek }: CommentsPanelProps) {
 	// A track comment can be pinned to the current position while that track plays.
 	const trackPlaying = trackId !== null && currentTrack.value?.track.id === trackId;
 	const [atTime, setAtTime] = useState(true);
+	const attachment = useImageAttachment();
 
 	useEffect(() => {
 		if (!key) return;
@@ -68,24 +81,32 @@ export function CommentsPanel({ movieId, entity, onSeek }: CommentsPanelProps) {
 
 	const submit = useCallback(async () => {
 		const t = draft.trim();
-		if (!t || busy) return;
+		if ((!t && !attachment.file) || busy) return;
 		setBusy(true);
 		try {
+			const imageUrl = await uploadAttachment(attachment);
 			await addComment(target, {
 				text: t,
+				imageUrl,
 				timeSeconds: trackPlaying && atTime ? Math.floor(currentTime.value) : undefined,
 			});
 			setDraft('');
+			attachment.clear();
 		} catch (err) {
 			notifyError((err as Error)?.message || 'Failed to add comment');
 		} finally {
 			setBusy(false);
 		}
-	}, [draft, busy, key, trackPlaying, atTime]);
+	}, [draft, busy, key, trackPlaying, atTime, attachment.file]);
 
 	return (
 		<div class={styles.panel}>
-			<div class={styles.entry}>
+			<div
+				class={`${styles.entry} ${attachment.dragging ? styles.dropping : ''}`}
+				onDragOver={attachment.onDragOver}
+				onDragLeave={attachment.onDragLeave}
+				onDrop={attachment.onDrop}
+			>
 				<textarea
 					class={styles.textarea}
 					rows={2}
@@ -93,10 +114,12 @@ export function CommentsPanel({ movieId, entity, onSeek }: CommentsPanelProps) {
 					placeholder="Add a comment…"
 					value={draft}
 					onInput={(e) => setDraft((e.target as HTMLTextAreaElement).value)}
+					onPaste={attachment.onPaste}
 					onKeyDown={(e: KeyboardEvent) => {
 						if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit();
 					}}
 				/>
+				<AttachmentPreview attachment={attachment} />
 				{trackPlaying && (
 					<label class={styles.atTime} title="Pin the comment to the current position">
 						<input
@@ -107,9 +130,16 @@ export function CommentsPanel({ movieId, entity, onSeek }: CommentsPanelProps) {
 						at {fmtTime(currentTime.value)}
 					</label>
 				)}
-				<button class={styles.submitBtn} disabled={busy || !draft.trim()} onClick={submit}>
-					Comment
-				</button>
+				<div class={styles.entryActions}>
+					<AttachImageButton attachment={attachment} disabled={busy} />
+					<button
+						class={styles.submitBtn}
+						disabled={busy || (!draft.trim() && !attachment.file)}
+						onClick={submit}
+					>
+						Comment
+					</button>
+				</div>
 			</div>
 
 			{comments === null ? (
@@ -154,6 +184,7 @@ function CommentItem({
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState('');
 	const [busy, setBusy] = useState(false);
+	const replyAttachment = useImageAttachment();
 
 	const act = useCallback(
 		async (fn: () => Promise<unknown>) => {
@@ -236,7 +267,10 @@ function CommentItem({
 					</div>
 				</div>
 			) : (
-				<p class={styles.text}>{comment.text}</p>
+				<>
+					{comment.text && <p class={styles.text}>{comment.text}</p>}
+					{comment.imageUrl && <AttachedImage src={comment.imageUrl} />}
+				</>
 			)}
 
 			<div class={styles.itemActions}>
@@ -291,21 +325,30 @@ function CommentItem({
 						placeholder={`Reply to ${comment.authorName}…`}
 						value={draft}
 						onInput={(e) => setDraft((e.target as HTMLTextAreaElement).value)}
+						onPaste={replyAttachment.onPaste}
+						onDragOver={replyAttachment.onDragOver}
+						onDragLeave={replyAttachment.onDragLeave}
+						onDrop={replyAttachment.onDrop}
 					/>
+					<AttachmentPreview attachment={replyAttachment} />
 					<div class={styles.inlineActions}>
+						<AttachImageButton attachment={replyAttachment} disabled={busy} />
 						<button class={styles.linkBtn} onClick={() => setReplying(false)}>
 							Cancel
 						</button>
 						<button
 							class={styles.submitBtn}
-							disabled={busy || !draft.trim()}
+							disabled={busy || (!draft.trim() && !replyAttachment.file)}
 							onClick={() =>
-								act(() =>
-									addComment(target, {
+								act(async () => {
+									const imageUrl = await uploadAttachment(replyAttachment);
+									await addComment(target, {
 										text: draft.trim(),
 										parentId: comment.id,
-									}),
-								)
+										imageUrl,
+									});
+									replyAttachment.clear();
+								})
 							}
 						>
 							Reply

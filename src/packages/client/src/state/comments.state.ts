@@ -74,7 +74,12 @@ export async function loadComments(target: CommentTarget, force = false): Promis
 
 export async function addComment(
 	target: CommentTarget,
-	body: { text: string; timeSeconds?: number | null; parentId?: string | null },
+	body: {
+		text: string;
+		timeSeconds?: number | null;
+		parentId?: string | null;
+		imageUrl?: string | null;
+	},
 ) {
 	const ref = asRef(target);
 	const r =

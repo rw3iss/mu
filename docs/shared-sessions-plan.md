@@ -1,6 +1,6 @@
 # Shared Sessions — Implementation Plan
 
-**Status:** Draft for approval · **Date:** 2026-08-03 · **Author:** Claude (with Ryan)
+**Status:** Built (phases 1–7 + follow-ups, see §15) · **Date:** 2026-08-03 · **Author:** Claude (with Ryan)
 
 A "watch party" feature: any member can invite other members into their current
 movie, sync playback across everyone, chat over WebSocket, and talk over voice
@@ -584,3 +584,19 @@ API so the client barely changes.
 *On approval I'll start with **Phase 1** (foundations: WS auth + types + DB +
 invitable endpoint) — the load-bearing prerequisite — and check in before **Phase 3**
 (playback interception/gating) and **Phase 6** (voice/TURN), the two highest-risk areas.*
+
+---
+
+## 15. Built follow-ups (2027-01-01)
+
+| Item | Status | How |
+|---|---|---|
+| Online roster ("doesn't see X online") | **Built** | Root cause: the client opened its WebSocket at app start, BEFORE login, so the socket stayed anonymous and every `user:` / `session:` subscribe was refused (no invites, no room). `wsService.reconnect()` now runs after login / setup / logout, and the server replies `subscribe:rejected` to a refused privileged subscribe so the client reconnects with the current token (rate-limited, 30s). The gateway tracks who has a live socket in each `session:<id>` room and pushes `session:presence` `{sessionId, online: userId[]}` on every room join / leave / socket drop (the full list, to the whole room, so a late joiner gets it at once). `SharedSessionMemberView.connected` carries the same state in REST views. `session:left` handling fixed (the client expected `member`, the server sends `userId`, so departed members lingered). After a WS reconnect the client refetches the view. New peers trigger a presence re-announce (mic muted state). UI: `SessionRoster` — list in the session menu, avatar strip in the chat header (online dot, speaking / muted mic, Admin / Invited badges). |
+| Chat pop-ups | **Built** | While the chat window is closed (or the player is fullscreen), a peer's message shows as a pop-up over the player (avatar, name, text / image thumb), max 3, ~6s, click opens the chat (`ChatPopups`). Portals into the fullscreen element when fullscreen. Reduced motion → no animation. Per-user toggle `mu_session_chat_popups` (default on). |
+| Images (GIF/PNG/JPEG/WebP) in chat + comments | **Built** | No GIF search API (no key): file picker, paste, drag-drop (`ImageAttachment` component + `useImageAttachment`). ≤ 8 MB, type checked by magic bytes server-side. `POST /shared-sessions/:id/chat-image` and `POST /comments/image` → `{url}` under `/uploads/chat/` / `/uploads/comments/`; the URL is then sent as `imageUrl` on the chat WS message / comment create, and only URLs matching our own upload pattern are stored. Columns `shared_session_messages.image_url`, `entity_comments.image_url`. "Over the movie" option: a chat image arriving during playback also shows large over the movie for ~5s (per-user `mu_session_chat_image_overlay`, default on). |
+| Movie ducking | **Built** | `duckMovieEnabled` (`mu_voice_duck`) was stored but unused. `session-voice-reactions.ts` (mounted by `SessionOverlays`) ramps `duckMultiplier` (player.state) to 0.35 over 200ms while any OTHER member talks, back to 1 over 400ms after a 600ms hold. The video engine multiplies it into the element volume / master gain, so the saved volume never changes. Toggle now also in Session Settings → My settings. |
+| Auto-subtitles while others talk | **Built** | Per-user `mu_session_auto_subtitles` (default off). If subtitles are off, show the last chosen track (else saved / default / first) while someone else talks; hide 1.5s after, unless the user picked a track meanwhile. Not saved as the movie's choice. |
+
+Session Settings is now open to every member: **My settings** (the four per-user
+toggles above) for all, the session-wide sections for the admin only.
+

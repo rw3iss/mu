@@ -16,7 +16,12 @@ export interface SharedSessionRelay {
 	isMember(userId: string, sessionId: string): boolean;
 	/**
 	 * Persist + return a chat message, or `null` if it must not be relayed
-	 * (not a joined member, chat disabled, or empty text).
+	 * (not a joined member, chat disabled, or no text and no valid image).
 	 */
-	recordChat(userId: string, sessionId: string, text: string): ChatMessage | null;
+	recordChat(
+		userId: string,
+		sessionId: string,
+		text: string,
+		imageUrl?: string | null,
+	): ChatMessage | null;
 }

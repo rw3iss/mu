@@ -20,6 +20,8 @@ export enum HwAccel {
 export enum WsEvent {
 	SUBSCRIBE = 'subscribe',
 	UNSUBSCRIBE = 'unsubscribe',
+	/** Server → client: a privileged channel subscribe was refused (socket not authenticated as that user). */
+	SUBSCRIBE_REJECTED = 'subscribe:rejected',
 	PLAYER_HEARTBEAT = 'player:heartbeat',
 	LIBRARY_MOVIE_ADDED = 'library:movie-added',
 	LIBRARY_MOVIE_UPDATED = 'library:movie-updated',

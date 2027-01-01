@@ -13,6 +13,18 @@
 	max-width: 600px;
 }
 
+.entryActions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.dropping {
+	outline: 2px dashed var(--color-accent);
+	outline-offset: 4px;
+	border-radius: var(--radius-md);
+}
+
 .textarea {
 	width: 100%;
 	resize: vertical;

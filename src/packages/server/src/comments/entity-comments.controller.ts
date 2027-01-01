@@ -35,7 +35,13 @@ export class EntityCommentsController {
 		@Param('type') type: string,
 		@Param('id') id: string,
 		@CurrentUser('id') userId: string,
-		@Body() body: { text: string; timeSeconds?: number | null; parentId?: string | null },
+		@Body()
+		body: {
+			text: string;
+			timeSeconds?: number | null;
+			parentId?: string | null;
+			imageUrl?: string | null;
+		},
 	) {
 		const ref = await this.registry.require(type, id);
 		return { comments: this.comments.create(ref, userId, body ?? ({} as any)) };

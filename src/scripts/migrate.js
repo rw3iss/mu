@@ -608,6 +608,9 @@ const alters = [
 	'ALTER TABLE movie_files ADD COLUMN original_file_name TEXT',
 	'ALTER TABLE movies ADD COLUMN mu_rating REAL',
 	'ALTER TABLE movies ADD COLUMN mu_rating_count INTEGER DEFAULT 0',
+	// Image attachments (GIF/PNG/JPEG/WebP) on session chat + entity comments.
+	'ALTER TABLE shared_session_messages ADD COLUMN image_url TEXT',
+	'ALTER TABLE entity_comments ADD COLUMN image_url TEXT',
 ];
 
 for (const sql of alters) {

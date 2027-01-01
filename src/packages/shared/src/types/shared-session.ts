@@ -65,6 +65,8 @@ export interface SharedSessionMemberView {
 	avatarUrl: string | null;
 	role: SharedSessionRole;
 	state: SharedSessionMemberState;
+	/** True while the member has a live socket in the session room (server-tracked). */
+	connected?: boolean;
 }
 
 /** Full session payload returned by REST + used to hydrate the client. */
@@ -100,7 +102,10 @@ export interface ChatMessage {
 	sessionId: string;
 	userId: string;
 	name: string;
+	/** May be empty when the message is an image only. */
 	text: string;
+	/** Optional attached image (GIF/PNG/JPEG/WebP) under `/uploads/chat/`. */
+	imageUrl?: string | null;
 	at: string;
 }
 
@@ -131,3 +136,23 @@ export interface RTCIceServerConfig {
 	username?: string;
 	credential?: string;
 }
+
+/**
+ * Live room roster pushed on `session:presence` whenever a member's socket
+ * joins or leaves the session room (and in full to every socket that joins).
+ * `online` = user ids of joined members with at least one open socket.
+ */
+export interface SharedSessionOnline {
+	sessionId: string;
+	online: string[];
+}
+
+/** Max size of an image attached to session chat or a comment. */
+export const CHAT_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+/** Image types accepted for chat + comment attachments (checked by magic bytes server-side). */
+export const CHAT_IMAGE_MIME_TYPES = [
+	'image/gif',
+	'image/png',
+	'image/jpeg',
+	'image/webp',
+] as const;

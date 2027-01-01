@@ -44,6 +44,8 @@ export const entityComments = sqliteTable(
 		/** Playback timestamp; only meaningful for movies and tracks. */
 		timeSeconds: real('time_seconds'),
 		text: text('text').notNull(),
+		/** Optional attached image (`/uploads/comments/...`). */
+		imageUrl: text('image_url'),
 		edited: integer('edited', { mode: 'boolean' }).default(false),
 		createdAt: text('created_at').notNull(),
 		updatedAt: text('updated_at').notNull(),

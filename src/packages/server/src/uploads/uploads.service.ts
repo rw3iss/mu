@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '../config/config.service.js';
+import { sniffImageMime } from './image-upload.js';
 
 /** Supported image MIME types → file extension. */
 const IMAGE_EXT_BY_MIME: Record<string, string> = {
@@ -100,6 +101,17 @@ export class UploadsService {
 		await writeFile(join(dir, name), buffer);
 		this.logger.log(`Saved upload ${subdir}/${name} (${buffer.length} bytes)`);
 		return `/uploads/${subdir}/${name}`;
+	}
+
+	/**
+	 * Persist a chat/comment attachment. The type is detected from the magic
+	 * bytes (GIF/PNG/JPEG/WebP only); anything else is a 400. Returns the public
+	 * `/uploads/<subdir>/<uuid>.<ext>` URL.
+	 */
+	async saveAttachmentImage(buffer: Buffer, subdir: string): Promise<string> {
+		const mime = sniffImageMime(buffer);
+		if (!mime) throw new BadRequestException('Image must be a GIF, PNG, JPEG or WebP');
+		return this.saveImage(buffer, mime, subdir);
 	}
 
 	/** Best-effort delete of a previously-saved upload, addressed by its URL. */

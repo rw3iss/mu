@@ -1,11 +1,29 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { RequireAction } from '../common/decorators/require-action.decorator.js';
+import { readSingleFilePart } from '../uploads/image-upload.js';
+import { UploadsService } from '../uploads/uploads.service.js';
 import { CommentsService } from './comments.service.js';
 
 @Controller('comments')
 export class CommentsController {
-	constructor(private readonly comments: CommentsService) {}
+	constructor(
+		private readonly comments: CommentsService,
+		private readonly uploads: UploadsService,
+	) {}
+
+	/**
+	 * Upload an image (GIF/PNG/JPEG/WebP by magic bytes, ≤ 8 MB, multipart, one
+	 * file) to attach to a comment. Returns `{ url }`; send it as `imageUrl`
+	 * when creating the comment.
+	 */
+	@RequireAction('view:own-data')
+	@Post('image')
+	async uploadImage(@Req() req: FastifyRequest) {
+		const buffer = await readSingleFilePart(req);
+		return { url: await this.uploads.saveAttachmentImage(buffer, 'comments') };
+	}
 
 	/**
 	 * Comment tree for a movie. `view:library` is satisfied by a valid
@@ -42,7 +60,13 @@ export class CommentsController {
 	create(
 		@Param('movieId') movieId: string,
 		@CurrentUser('id') userId: string,
-		@Body() body: { text: string; timeSeconds?: number | null; parentId?: string | null },
+		@Body()
+		body: {
+			text: string;
+			timeSeconds?: number | null;
+			parentId?: string | null;
+			imageUrl?: string | null;
+		},
 	) {
 		return {
 			comments: this.comments.create(

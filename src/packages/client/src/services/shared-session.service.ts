@@ -16,6 +16,7 @@ import {
 } from '@mu/shared';
 import { micAudioEngine } from '@/audio/mic-audio-engine';
 import { api } from '@/services/api';
+import { uploadImageFile } from '@/services/image-upload';
 import {
 	applyRemoteCommand,
 	isApplyingRemote,
@@ -32,14 +33,19 @@ import {
 	sharedSessionHooks,
 } from '@/state/globalPlayer.state';
 import { notifyError, notifyInfo } from '@/state/notifications.state';
-import { currentTime, isPlaying } from '@/state/player.state';
+import { currentTime, isFullscreen, isPlaying } from '@/state/player.state';
 import {
 	activeSession,
 	allVoicesMuted,
 	canControlPlayback,
+	chatImageOverlay,
+	chatImageOverlayEnabled,
 	chatMessages,
+	chatPopups,
+	chatPopupsEnabled,
 	chatUnread,
 	clearSessionState,
+	onlineUserIds,
 	peerPresence,
 	pendingInvite,
 	sessionSettings,
@@ -48,7 +54,10 @@ import {
 } from '@/state/shared-session.state';
 import { initVoiceEffects } from '@/state/voice-effects.state';
 
-/** Command envelope carried over the session channel (SessionCommand + routing). */
+/** How long a chat pop-up stays over the player. */
+const CHAT_POPUP_MS = 6000;
+/** How long a chat image stays large over the movie. */
+const CHAT_IMAGE_OVERLAY_MS = 5000;
 
 /** Presence/roster envelope. */
 interface PresenceEnvelope {
@@ -56,6 +65,8 @@ interface PresenceEnvelope {
 	userId?: string;
 	/** Ad-hoc handshake: a fresh joiner asking the controller for an immediate heartbeat. */
 	request?: 'sync';
+	/** Server-pushed room roster: user ids with a live socket (see SharedSessionOnline). */
+	online?: string[];
 	members?: SharedSessionMemberView[];
 	presence?: SharedSessionPresence[];
 	view?: SharedSessionView;
@@ -64,6 +75,8 @@ interface PresenceEnvelope {
 /** Join/left envelope. */
 interface RosterEnvelope {
 	sessionId: string;
+	/** `session:left` carries only the user id. */
+	userId?: string;
 	member?: SharedSessionMemberView;
 	view?: SharedSessionView;
 }
@@ -103,6 +116,13 @@ class SharedSessionService {
 		wsService.on(WsEvent.SHARED_SESSION_JOINED, (d) => this.onJoined(d as RosterEnvelope));
 		wsService.on(WsEvent.SHARED_SESSION_LEFT, (d) => this.onLeft(d as RosterEnvelope));
 		wsService.on(WsEvent.SHARED_SESSION_ENDED, (d) => this.onEnded(d as { sessionId: string }));
+
+		// After a socket drop we may have missed join/leave/admin events — refetch
+		// the view. (The server re-sends the online roster when the room
+		// subscription is replayed on open.)
+		wsService.on('ws:open', () => {
+			void this.refreshView();
+		});
 
 		// Invites arrive on the generic notification channel.
 		wsService.on(WsEvent.NOTIFICATION, (d) => this.onNotification(d as NotificationDto));
@@ -221,14 +241,50 @@ class SharedSessionService {
 		});
 	}
 
+	/** Re-read the session view (roster, admin, settings) from the server. */
+	async refreshView(): Promise<void> {
+		const s = activeSession.value;
+		if (!s) return;
+		try {
+			const view = await api.get<SharedSessionView>(`/shared-sessions/${s.id}`);
+			if (activeSession.value?.id !== s.id) return;
+			if (view.status !== 'active' || !view.myRole) {
+				this.teardownLocal();
+				return;
+			}
+			activeSession.value = view;
+			voiceMesh.syncPeers(this.joinedPeerIds(view));
+		} catch {
+			/* transient — the next event / reconnect will catch up */
+		}
+	}
+
 	// ── Chat ──
 
-	/** Send a chat message; the server persists + relays it back to everyone. */
-	sendChat(text: string): void {
+	/**
+	 * Send a chat message; the server persists + relays it back to everyone.
+	 * `imageUrl` comes from {@link uploadChatImage}; text may be empty with one.
+	 */
+	sendChat(text: string, imageUrl?: string | null): void {
 		const s = activeSession.value;
 		const trimmed = text.trim();
-		if (!s || !trimmed || !sessionSettings.value.enableChat) return;
-		wsService.send(WsEvent.SHARED_SESSION_CHAT, { sessionId: s.id, text: trimmed });
+		if (!s || (!trimmed && !imageUrl) || !sessionSettings.value.enableChat) return;
+		wsService.send(WsEvent.SHARED_SESSION_CHAT, {
+			sessionId: s.id,
+			text: trimmed,
+			imageUrl: imageUrl ?? null,
+		});
+	}
+
+	/** Upload an image for chat; returns its `/uploads/chat/...` URL. */
+	async uploadChatImage(file: File): Promise<string> {
+		const s = activeSession.value;
+		if (!s) throw new Error('Not in a session');
+		const r = await uploadImageFile<{ url: string }>(
+			`/shared-sessions/${s.id}/chat-image`,
+			file,
+		);
+		return r.url;
 	}
 
 	/** Backfill persisted chat history (call when opening the chat window). */
@@ -435,6 +491,27 @@ class SharedSessionService {
 		if (chatMessages.value.some((m) => m.id === msg.id)) return;
 		chatMessages.value = [...chatMessages.value, msg];
 		if (!showChatWindow.value) chatUnread.value += 1;
+		if (msg.userId !== currentUser.value?.id) this.popChat(msg);
+	}
+
+	/**
+	 * Surface a peer's message as a pop-up over the player (when the chat window
+	 * is closed or the player is fullscreen) and, during playback, show an
+	 * attached image large over the movie. Each is auto-dismissed; max 3 pop-ups.
+	 */
+	private popChat(msg: ChatMessage): void {
+		if (chatPopupsEnabled.value && (!showChatWindow.value || isFullscreen.value)) {
+			chatPopups.value = [...chatPopups.value, msg].slice(-3);
+			setTimeout(() => {
+				chatPopups.value = chatPopups.value.filter((m) => m.id !== msg.id);
+			}, CHAT_POPUP_MS);
+		}
+		if (msg.imageUrl && chatImageOverlayEnabled.value && isPlaying.value) {
+			chatImageOverlay.value = msg;
+			setTimeout(() => {
+				if (chatImageOverlay.value?.id === msg.id) chatImageOverlay.value = null;
+			}, CHAT_IMAGE_OVERLAY_MS);
+		}
 	}
 
 	private onSignal(msg: SignalMessage): void {
@@ -450,6 +527,33 @@ class SharedSessionService {
 		// A joiner asked for a sync heartbeat and we're the controller → oblige.
 		if (env.request === 'sync') {
 			this.broadcastLocalCommand('heartbeat', currentTime.value);
+			return;
+		}
+
+		// Server room roster: who has a live socket right now.
+		if (Array.isArray(env.online)) {
+			const before = new Set(onlineUserIds.value ?? []);
+			const me = currentUser.value?.id;
+			const newcomer = env.online.some((u) => u !== me && !before.has(u));
+			onlineUserIds.value = env.online;
+			// Presence (mic muted etc.) is only sent on change, so someone who just
+			// came online never saw ours — re-announce it.
+			if (newcomer && sessionSettings.value.enableVoice) {
+				this.publishPresence({});
+			}
+			const view = activeSession.value;
+			if (view) {
+				activeSession.value = {
+					...view,
+					members: view.members.map((m) => ({
+						...m,
+						connected: env.online!.includes(m.userId),
+					})),
+				};
+				// A member whose socket dropped can't be heard; one who came back
+				// needs a fresh peer connection.
+				voiceMesh.syncPeers(this.joinedPeerIds(activeSession.value!));
+			}
 			return;
 		}
 
@@ -506,15 +610,21 @@ class SharedSessionService {
 	private onLeft(env: RosterEnvelope): void {
 		const s = activeSession.value;
 		if (!s || env.sessionId !== s.id) return;
-		const view = env.view ?? this.mergeMember(s, env.member, /*left*/ true);
-		if (!view) return;
+		// The server sends only `{sessionId, userId}` — drop that member from the
+		// roster (the server's view omits left members too). Previously this
+		// expected `member`, so a departed member lingered as joined forever.
+		const uid = env.member?.userId ?? env.userId;
+		if (!uid) return;
+		if (uid === currentUser.value?.id) return; // our own leave → teardownLocal handles it
+		const gone = s.members.find((m) => m.userId === uid);
+		const view = env.view ?? { ...s, members: s.members.filter((m) => m.userId !== uid) };
 		activeSession.value = view;
 		voiceMesh.syncPeers(this.joinedPeerIds(view));
-		if (env.member) {
-			const next = { ...peerPresence.value };
-			delete next[env.member.userId];
-			peerPresence.value = next;
-		}
+		const next = { ...peerPresence.value };
+		delete next[uid];
+		peerPresence.value = next;
+		if (onlineUserIds.value) onlineUserIds.value = onlineUserIds.value.filter((u) => u !== uid);
+		if (gone) notifyInfo(`${gone.name} left the session`, 3000);
 	}
 
 	private onEnded(env: { sessionId: string }): void {
@@ -549,14 +659,10 @@ class SharedSessionService {
 	private mergeMember(
 		view: SharedSessionView,
 		member: SharedSessionMemberView | undefined,
-		left = false,
 	): SharedSessionView | null {
 		if (!member) return view;
 		const others = view.members.filter((m) => m.userId !== member.userId);
-		const members = left
-			? [...others, { ...member, state: 'left' as const }]
-			: [...others, member];
-		return { ...view, members };
+		return { ...view, members: [...others, member] };
 	}
 }
 

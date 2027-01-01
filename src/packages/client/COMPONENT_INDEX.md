@@ -36,9 +36,14 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | `components/movie/MemberRatingsModal.tsx` | Mu member ratings for a movie: average + 1–10 spread, scrollable list (name, rating, date; latest first) | Showing who rated an entity |
 | `components/stats/StatBarList.tsx` | Horizontal single-hue bar list (label link, bar, count link, optional avatar + note, "Show all") | Any ranked count list (stats, top-N breakdowns) |
 | `components/stats/StatColumns.tsx` | Time-series column chart with hover readout; each column can link | Counts per year / month |
+| `components/library/DirectorFilterInput.tsx` | Combobox of library directors (name + count, `GET /movies/directors`), ↑/↓/Enter/Esc, × clears | The Library "Director" filter; pattern for other name filters (cast, studio) |
+| `components/player/VolumeOsd.tsx` + `state/volumeOsd.state.ts` | Volume readout over the video after wheel/↑↓ changes; `nudgeVolume(steps)`, `wheelToVolumeSteps(e)`, `volumeStep` (Settings → Playback → Volume Step) | Any control that changes volume and should show feedback |
 | `components/library/ActiveFilterChips.tsx` | Removable chip per active Library filter + "Clear all" | The Library filter row |
 | `pages/LibraryStats.tsx` | `/library/stats` — library breakdown; rows link to person pages or filtered Library | The stats route |
 | `components/playlists/NewPlaylistModal.tsx` | App-root host for `openNewPlaylist()` — creates the playlist, then adds the item | "New Playlist…" options in item menus |
+| `components/common/ImageAttachment.tsx` | `useImageAttachment()` (pending image from file picker / paste / drag-drop, GIF·PNG·JPEG·WebP ≤ 8 MB, local preview) + `AttachImageButton`, `AttachmentPreview`, `AttachedImage` (inline capped image, click opens full) | Any composer that can attach an image (session chat, comments) — upload on send via `services/image-upload.ts` |
+| `components/player/session/SessionRoster.tsx` | Session members with online dot (server socket presence), speaking / muted mic, Admin / Invited badges; `compact` = avatar strip | Showing who is in a shared session |
+| `components/player/session/ChatPopups.tsx` | Chat pop-ups over the player + chat image large over the movie (portals into the fullscreen element) | Transient over-player message surfaces |
 
 ## Shared utilities & hooks
 
@@ -54,6 +59,7 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | `state/libraryUrlFilters.ts` | Library filters ↔ URL (`filtersFromSearch`, `writeFiltersToUrl`, `libraryFilterHref`, `describeFilters`, `EMPTY_FILTERS`) | Linking into a filtered Library (`libraryFilterHref({ director: 'X' })`) |
 | `services/library-stats.service.ts` | `GET /library/stats` | Library stats data |
 | `hooks/useUiSetting.ts` | `useUiSetting(key, default)` — localStorage-backed signal | Persisted per-browser UI prefs |
+| `services/image-upload.ts` | `validateAttachmentImage`, `imageFromDataTransfer`, `uploadImageFile(path, file)` (multipart `file` → JSON), `ATTACHMENT_ACCEPT` | Uploading an image attachment to any endpoint |
 | `services/api.ts` | `api.get/post/put/patch/delete` (the only HTTP seam) | Any backend call — go through a `services/*.service.ts` |
 
 ## Shared SCSS (mixins · classes · tokens)

@@ -13,6 +13,8 @@ export const sharedSessionMessages = sqliteTable('shared_session_messages', {
 		.notNull()
 		.references(() => users.id, { onDelete: 'cascade' }),
 	text: text('text').notNull(),
+	/** Optional attached image (`/uploads/chat/...`). */
+	imageUrl: text('image_url'),
 	createdAt: text('created_at').notNull(),
 });
 

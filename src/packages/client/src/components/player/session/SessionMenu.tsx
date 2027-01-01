@@ -13,6 +13,7 @@ import {
 } from '@/state/shared-session.state';
 import { ChatIcon, LogOutIcon, MicIcon, UserPlusIcon } from './SessionIcons';
 import styles from './SessionMenu.module.scss';
+import { SessionRoster } from './SessionRoster';
 import { openEndModal, openInviteModal, openLeaveModal } from './session-ui.state';
 
 /**
@@ -33,6 +34,8 @@ export function SessionMenu() {
 
 	return (
 		<div class={styles.menu} data-session-menu onClick={(e: Event) => e.stopPropagation()}>
+			<SessionRoster />
+			<div class={styles.divider} />
 			{canInvite && (
 				<button
 					class={styles.item}
@@ -108,20 +111,18 @@ export function SessionMenu() {
 				</div>
 			)}
 
-			{admin && (
-				<button
-					class={styles.item}
-					onClick={() => {
-						close();
-						toggleSessionSettingsPanel();
-					}}
-				>
-					<span class={styles.itemIcon}>
-						<Icon name="settings" size={15} />
-					</span>
-					<span class={styles.itemLabel}>Settings</span>
-				</button>
-			)}
+			<button
+				class={styles.item}
+				onClick={() => {
+					close();
+					toggleSessionSettingsPanel();
+				}}
+			>
+				<span class={styles.itemIcon}>
+					<Icon name="settings" size={15} />
+				</span>
+				<span class={styles.itemLabel}>Settings</span>
+			</button>
 
 			<div class={styles.divider} />
 

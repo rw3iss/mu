@@ -1,9 +1,16 @@
 import type { JSX } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import {
+	AttachedImage,
+	AttachImageButton,
+	AttachmentPreview,
+	useImageAttachment,
+} from '@/components/common/ImageAttachment';
 import { useUiSetting } from '@/hooks/useUiSetting';
 import { sharedSessionService } from '@/services/shared-session.service';
 import { currentUser } from '@/state/auth.state';
+import { notifyError } from '@/state/notifications.state';
 import {
 	chatMessages,
 	closeChatWindow,
@@ -12,6 +19,7 @@ import {
 } from '@/state/shared-session.state';
 import styles from './SessionChatWindow.module.scss';
 import { SendIcon } from './SessionIcons';
+import { SessionRoster } from './SessionRoster';
 
 type Dock = 'floating' | 'top' | 'right' | 'bottom' | 'left';
 
@@ -36,6 +44,8 @@ export function SessionChatWindow() {
 	const [dock, setDock] = useUiSetting<Dock>('mu_session_chat_dock', 'floating');
 	const [pos, setPos] = useUiSetting<FloatPos>('mu_session_chat_pos', DEFAULT_POS);
 	const [draft, setDraft] = useState('');
+	const [sending, setSending] = useState(false);
+	const attachment = useImageAttachment();
 	const listRef = useRef<HTMLDivElement>(null);
 
 	const open = showChatWindow.value;
@@ -55,17 +65,32 @@ export function SessionChatWindow() {
 
 	if (!open || !sessionSettings.value.enableChat) return null;
 
-	const send = () => {
+	const send = async () => {
 		const text = draft.trim();
-		if (!text) return;
-		sharedSessionService.sendChat(text);
-		setDraft('');
+		const file = attachment.file;
+		if ((!text && !file) || sending) return;
+		if (!file) {
+			sharedSessionService.sendChat(text);
+			setDraft('');
+			return;
+		}
+		setSending(true);
+		try {
+			const imageUrl = await sharedSessionService.uploadChatImage(file);
+			sharedSessionService.sendChat(text, imageUrl);
+			setDraft('');
+			attachment.clear();
+		} catch (err) {
+			notifyError((err as Error)?.message || 'Image upload failed');
+		} finally {
+			setSending(false);
+		}
 	};
 
 	const onKeyDown = (e: KeyboardEvent) => {
 		if (e.key === 'Enter' && !e.shiftKey) {
 			e.preventDefault();
-			send();
+			void send();
 		}
 	};
 
@@ -143,9 +168,17 @@ export function SessionChatWindow() {
 	];
 
 	return createPortal(
-		<div class={`${styles.window} ${dockClass}`} style={floatStyle} data-session-chat>
+		<div
+			class={`${styles.window} ${dockClass} ${attachment.dragging ? styles.dropping : ''}`}
+			style={floatStyle}
+			data-session-chat
+			onDragOver={attachment.onDragOver}
+			onDragLeave={attachment.onDragLeave}
+			onDrop={attachment.onDrop}
+		>
 			<div class={styles.header} onMouseDown={startDrag}>
 				<span class={styles.title}>Session Chat</span>
+				<SessionRoster compact />
 				<div class={styles.headerActions}>
 					<select
 						class={styles.dockSelect}
@@ -190,13 +223,20 @@ export function SessionChatWindow() {
 							class={`${styles.msg} ${m.userId === meId ? styles.msgMine : ''}`}
 						>
 							{m.userId !== meId && <span class={styles.msgName}>{m.name}</span>}
-							<span class={styles.msgText}>{m.text}</span>
+							{m.text && <span class={styles.msgText}>{m.text}</span>}
+							{m.imageUrl && <AttachedImage src={m.imageUrl} />}
 						</div>
 					))
 				)}
 			</div>
 
+			{attachment.previewUrl && (
+				<div class={styles.attachRow}>
+					<AttachmentPreview attachment={attachment} />
+				</div>
+			)}
 			<div class={styles.inputRow}>
+				<AttachImageButton attachment={attachment} disabled={sending} />
 				<input
 					class={styles.input}
 					type="text"
@@ -204,11 +244,12 @@ export function SessionChatWindow() {
 					value={draft}
 					onInput={(e) => setDraft((e.target as HTMLInputElement).value)}
 					onKeyDown={onKeyDown}
+					onPaste={attachment.onPaste}
 				/>
 				<button
 					class={styles.sendBtn}
-					onClick={send}
-					disabled={!draft.trim()}
+					onClick={() => void send()}
+					disabled={sending || (!draft.trim() && !attachment.file)}
 					aria-label="Send message"
 				>
 					<SendIcon size={16} />

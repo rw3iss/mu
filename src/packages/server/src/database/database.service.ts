@@ -96,6 +96,26 @@ export class DatabaseService implements OnModuleDestroy {
 			this.createTablesIfNotExist();
 		}
 		this.applyMediaKindsSchema();
+		this.applyAdditiveColumns();
+	}
+
+	/**
+	 * Guarded `ADD COLUMN`s that must run on every boot, whichever path created
+	 * the tables (migrate.js has the same list; its ALTERs can run before a table
+	 * exists on a fresh DB). Each one no-ops when the column is already there.
+	 */
+	private applyAdditiveColumns() {
+		for (const ddl of [
+			// Image attachments on session chat + entity comments.
+			'ALTER TABLE shared_session_messages ADD COLUMN image_url TEXT',
+			'ALTER TABLE entity_comments ADD COLUMN image_url TEXT',
+		]) {
+			try {
+				this.sqlite.exec(ddl);
+			} catch {
+				// Column already exists (or the table doesn't exist yet)
+			}
+		}
 	}
 
 	/**

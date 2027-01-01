@@ -2,6 +2,7 @@ import { type Action, roleCan } from '@mu/shared';
 import { computed, signal } from '@preact/signals';
 import { route } from 'preact-router';
 import { api } from '@/services/api';
+import { wsService } from '@/services/websocket.service';
 import { invalidateFavorites } from '@/state/favorites.state';
 import { resetHistoryCache } from '@/state/history.state';
 import { fetchUserSettings, userSettings } from '@/state/userSettings.state';
@@ -61,6 +62,9 @@ export async function login(username: string, password: string): Promise<void> {
 	});
 
 	localStorage.setItem('mu_token', response.accessToken);
+	// The socket opened before login is anonymous — re-open it as this user so
+	// invites + shared-session rooms work without a page reload.
+	wsService.reconnect();
 	// Drop any prior session's cached history before the new user's UI loads.
 	resetHistoryCache();
 	currentUser.value = response.user;
@@ -77,6 +81,8 @@ export async function logout(): Promise<void> {
 		localStorage.removeItem('mu_player_state');
 		localStorage.removeItem('mu_last_movie');
 		localStorage.removeItem('mu_is_playing');
+		// Drop the socket's user identity along with the token.
+		wsService.reconnect();
 		currentUser.value = null;
 		userSettings.value = {};
 		invalidateFavorites();
@@ -161,6 +167,7 @@ export async function setup(
 
 	if (response.accessToken) {
 		localStorage.setItem('mu_token', response.accessToken);
+		wsService.reconnect();
 	}
 	currentUser.value = response.user ?? (response as any);
 	isSetupComplete.value = true;

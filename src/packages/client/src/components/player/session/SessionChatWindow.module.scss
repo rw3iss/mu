@@ -62,12 +62,17 @@
 }
 
 .title {
+  flex-shrink: 0;
+  margin-right: 8px;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: #fff;
 }
 
 .headerActions {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-left: 8px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -153,6 +158,16 @@
   color: #fff;
   word-break: break-word;
   white-space: pre-wrap;
+}
+
+.dropping {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: -4px;
+}
+
+.attachRow {
+  padding: 6px 12px 0;
+  border-top: 1px solid var(--on-dark-overlay-1);
 }
 
 .inputRow {

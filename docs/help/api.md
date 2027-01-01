@@ -917,7 +917,7 @@ The comment tree of an item.
 
 ```json
 {
-  "comments": [{ "id": "…", "userId": "…", "authorName": "Sam", "text": "Great scene", "timeSeconds": 1260, "parentId": null, "edited": false, "createdAt": "…", "reactions": [{ "emoji": "👍", "count": 1, "mine": false }], "replies": [] }],
+  "comments": [{ "id": "…", "userId": "…", "authorName": "Sam", "text": "Great scene", "imageUrl": null, "timeSeconds": 1260, "parentId": null, "edited": false, "createdAt": "…", "reactions": [{ "emoji": "👍", "count": 1, "mine": false }], "replies": [] }],
   "count": 1
 }
 ```
@@ -932,6 +932,16 @@ Add a comment or a reply. Returns the updated `comments` tree.
 | text | body | string | Required |
 | timeSeconds | body | number or null | Attach to a playback time |
 | parentId | body | string or null | Reply to a comment |
+| imageUrl | body | string or null | An image from `POST /api/v1/comments/image`. With an image, `text` may be empty |
+
+### `POST /api/v1/comments/image`
+Upload an image to attach to a comment. Send one file as `multipart/form-data`. GIF, PNG, JPEG or WebP (the server checks the file bytes), at most 8 MB. Then send the returned `url` as `imageUrl` when you create the comment.
+
+**Scope:** `user:write`
+
+```json
+{ "url": "/uploads/comments/2f0c…e1.gif" }
+```
 
 ### `GET /api/v1/comments/movie/:movieId`
 The comment tree of a movie (same shape as above).

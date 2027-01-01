@@ -1,5 +1,10 @@
 import type { IncomingMessage } from 'node:http';
-import { type SessionCommand, type SignalMessage, WsEvent } from '@mu/shared';
+import {
+	type SessionCommand,
+	type SharedSessionOnline,
+	type SignalMessage,
+	WsEvent,
+} from '@mu/shared';
 import { Logger } from '@nestjs/common';
 import {
 	ConnectedSocket,
@@ -119,8 +124,16 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 	}
 
 	handleDisconnect(client: WebSocket) {
+		const meta = this.clients.get(client);
 		this.clients.delete(client);
 		this.logger.debug(`Client disconnected (${this.clients.size} total)`);
+		// A dropped socket leaves every session room it was in → re-broadcast
+		// the room's online roster so the others see the member go offline.
+		if (meta?.userId) {
+			for (const channel of meta.channels) {
+				if (channel.startsWith('session:')) this.emitSessionOnline(channel.slice(8));
+			}
+		}
 	}
 
 	/** The authenticated identity for a socket, if any (used by relay handlers). */
@@ -157,10 +170,23 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 				this.logger.warn(
 					`Rejected subscribe to "${channel}" (user=${meta.userId ?? 'anon'})`,
 				);
+				// Tell the client so it can reconnect with a fresh token (a socket
+				// opened before login / with an expired token stays anonymous).
+				if (client.readyState === WebSocket.OPEN) {
+					client.send(
+						JSON.stringify({ event: WsEvent.SUBSCRIBE_REJECTED, data: { channel } }),
+					);
+				}
 				return;
 			}
 			meta.channels.add(channel);
 			this.logger.debug(`Client subscribed to: ${channel}`);
+			// Joining a session room: push the full online roster to the whole
+			// room (the new socket included) — late joiners and reconnects get
+			// the current state, the others see this member come online.
+			if (channel.startsWith('session:') && meta.userId) {
+				this.emitSessionOnline(channel.slice(8));
+			}
 		}
 	}
 
@@ -170,7 +196,10 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 		if (!meta) return;
 		const channel = typeof data === 'string' ? data : (data as any)?.channel;
 		if (typeof channel === 'string') {
-			meta.channels.delete(channel);
+			const had = meta.channels.delete(channel);
+			if (had && channel.startsWith('session:') && meta.userId) {
+				this.emitSessionOnline(channel.slice(8));
+			}
 		}
 	}
 
@@ -192,6 +221,31 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 	}
 
 	// ── Shared Sessions relay ─────────────────────────────────────────────────
+
+	/**
+	 * User ids with at least one OPEN authenticated socket subscribed to the
+	 * `session:<id>` room. Unfiltered — callers intersect with membership.
+	 */
+	sessionSocketUserIds(sessionId: string): Set<string> {
+		const channel = `session:${sessionId}`;
+		const out = new Set<string>();
+		for (const [client, meta] of this.clients) {
+			if (meta.userId && client.readyState === WebSocket.OPEN && meta.channels.has(channel)) {
+				out.add(meta.userId);
+			}
+		}
+		return out;
+	}
+
+	/** Broadcast the room's online roster (joined members with a live socket). */
+	private emitSessionOnline(sessionId: string): void {
+		const relay = this.sharedSessionRelay;
+		const online = [...this.sessionSocketUserIds(sessionId)].filter(
+			(u) => !relay || relay.isMember(u, sessionId),
+		);
+		const payload: SharedSessionOnline = { sessionId, online };
+		this.broadcastToChannel(`session:${sessionId}`, WsEvent.SHARED_SESSION_PRESENCE, payload);
+	}
 
 	/** SharedSessionsService registers its relay authorizer here (on init). */
 	registerSharedSessionRelay(relay: SharedSessionRelay): void {
@@ -226,11 +280,19 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 	handleSessionChat(@ConnectedSocket() client: WebSocket, @MessageBody() data: unknown) {
 		const identity = this.getIdentity(client);
 		if (!identity || !this.sharedSessionRelay) return;
-		const payload = data as { sessionId?: string; text?: string } | undefined;
+		const payload = data as
+			| { sessionId?: string; text?: string; imageUrl?: string | null }
+			| undefined;
 		const sessionId = payload?.sessionId;
-		const text = payload?.text;
-		if (typeof sessionId !== 'string' || typeof text !== 'string') return;
-		const message = this.sharedSessionRelay.recordChat(identity.userId, sessionId, text);
+		const text = typeof payload?.text === 'string' ? payload.text : '';
+		if (typeof sessionId !== 'string') return;
+		const imageUrl = typeof payload?.imageUrl === 'string' ? payload.imageUrl : null;
+		const message = this.sharedSessionRelay.recordChat(
+			identity.userId,
+			sessionId,
+			text,
+			imageUrl,
+		);
 		if (!message) return;
 		this.broadcastToChannel(`session:${sessionId}`, WsEvent.SHARED_SESSION_CHAT, {
 			sessionId,

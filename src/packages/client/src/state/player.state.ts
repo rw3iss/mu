@@ -62,6 +62,13 @@ export const quality = signal<string>('auto');
 export const subtitleTrack = signal<string | null>(null);
 
 /**
+ * Temporary movie-volume multiplier (0–1) applied on top of the user's volume
+ * by the video engine — used by shared-session ducking while a peer talks.
+ * Never persisted and never written into `volume`, so the saved level is safe.
+ */
+export const duckMultiplier = signal(1);
+
+/**
  * Sentinel for "the user explicitly turned subtitles OFF".
  *
  * Previously OFF deleted the key, which is indistinguishable from "never

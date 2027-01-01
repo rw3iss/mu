@@ -1,7 +1,9 @@
 import type { SharedSessionSettings } from '@mu/shared';
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Req } from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { RequireAction } from '../common/decorators/require-action.decorator.js';
+import { readSingleFilePart } from '../uploads/image-upload.js';
 import { SharedSessionsService } from './shared-sessions.service.js';
 
 /**
@@ -91,6 +93,23 @@ export class SharedSessionsController {
 		@Body() body: { settings: Partial<SharedSessionSettings> },
 	) {
 		return this.sessions.updateSettings(id, userId, body?.settings ?? {});
+	}
+
+	/**
+	 * Upload an image (GIF/PNG/JPEG/WebP, ≤ 8 MB, multipart, one file) for chat.
+	 * Returns `{ url }`; the client sends it as `imageUrl` in a chat message.
+	 */
+	@RequireAction('view:library')
+	@Post(':id/chat-image')
+	async chatImage(
+		@CurrentUser('id') userId: string,
+		@Param('id') id: string,
+		@Req() req: FastifyRequest,
+	) {
+		// Check membership before buffering the upload.
+		this.sessions.assertCanChat(id, userId);
+		const buffer = await readSingleFilePart(req);
+		return this.sessions.uploadChatImage(id, userId, buffer);
 	}
 
 	/** Chat backlog for the session. */

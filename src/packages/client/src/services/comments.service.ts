@@ -1,4 +1,5 @@
 import { api } from './api';
+import { uploadImageFile } from './image-upload';
 
 export interface CommentReactionSummary {
 	emoji: string;
@@ -13,6 +14,8 @@ export interface MovieComment {
 	parentId: string | null;
 	timeSeconds: number | null;
 	text: string;
+	/** Optional attached image (`/uploads/comments/...`). */
+	imageUrl?: string | null;
 	edited: boolean;
 	createdAt: string;
 	updatedAt: string;
@@ -60,7 +63,12 @@ export const commentsService = {
 
 	create(
 		movieId: string,
-		body: { text: string; timeSeconds?: number | null; parentId?: string | null },
+		body: {
+			text: string;
+			timeSeconds?: number | null;
+			parentId?: string | null;
+			imageUrl?: string | null;
+		},
 	): Promise<CommentsResponse> {
 		return api.post<CommentsResponse>(`/comments/movie/${movieId}`, body);
 	},
@@ -70,6 +78,12 @@ export const commentsService = {
 		body: { text?: string; timeSeconds?: number | null },
 	): Promise<CommentsResponse> {
 		return api.patch<CommentsResponse>(`/comments/${id}`, body);
+	},
+
+	/** Upload a comment image (GIF/PNG/JPEG/WebP, ≤ 8 MB); returns its URL for `imageUrl`. */
+	async uploadImage(file: File): Promise<string> {
+		const r = await uploadImageFile<{ url: string }>('/comments/image', file);
+		return r.url;
 	},
 
 	remove(id: string): Promise<CommentsResponse> {

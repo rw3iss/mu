@@ -20,6 +20,7 @@ import {
 	clampVolume,
 	currentSession,
 	currentTime,
+	duckMultiplier,
 	duration,
 	getSavedAudioTrack,
 	isBuffering,
@@ -466,17 +467,21 @@ export function useVideoEngine(enabled: boolean = true): VideoEngine {
 		if (!enabled) return;
 		const video = videoRef.current;
 		if (!video) return;
+		// duckMultiplier: shared-session ducking (1 = none); applied here so the
+		// user's saved volume is never touched.
+		const level = clampVolume(volume.value) * clampVolume(duckMultiplier.value);
 		if (audioEngine.isAttached()) {
 			video.muted = false;
 			video.volume = 1;
-			audioEngine.setMasterOutput(clampVolume(volume.value), isMuted.value);
+			audioEngine.setMasterOutput(level, isMuted.value);
 		} else {
-			video.volume = clampVolume(volume.value);
+			video.volume = level;
 			video.muted = isMuted.value;
 		}
 	}, [
 		enabled,
 		volume.value,
+		duckMultiplier.value,
 		isMuted.value,
 		eqEnabled.value,
 		compressorEnabled.value,

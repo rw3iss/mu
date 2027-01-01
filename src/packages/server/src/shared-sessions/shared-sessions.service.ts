@@ -33,6 +33,8 @@ import {
 } from '../database/schema/index.js';
 import { EventsGateway } from '../events/events.gateway.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { isOwnAttachmentUrl } from '../uploads/image-upload.js';
+import { UploadsService } from '../uploads/uploads.service.js';
 import type { SharedSessionRelay } from './shared-session-relay.interface.js';
 
 /** Short-lived TURN credential validity. */
@@ -75,6 +77,7 @@ export class SharedSessionsService implements OnModuleInit, SharedSessionRelay {
 		private readonly notifications: NotificationsService,
 		private readonly gateway: EventsGateway,
 		private readonly config: ConfigService,
+		private readonly uploads: UploadsService,
 	) {}
 
 	onModuleInit(): void {
@@ -353,6 +356,7 @@ export class SharedSessionsService implements OnModuleInit, SharedSessionRelay {
 			.orderBy(asc(sharedSessionMembers.joinedAt))
 			.all();
 
+		const online = this.gateway.sessionSocketUserIds(sessionId);
 		const members: SharedSessionMemberView[] = memberRows
 			.filter((m) => m.state !== 'left')
 			.map((m) => ({
@@ -361,6 +365,7 @@ export class SharedSessionsService implements OnModuleInit, SharedSessionRelay {
 				avatarUrl: m.avatarUrl ?? null,
 				role: m.role === 'admin' ? 'admin' : 'member',
 				state: m.state === 'joined' ? 'joined' : 'invited',
+				connected: m.state === 'joined' && online.has(m.userId),
 			}));
 
 		const mine = memberRows.find((m) => m.userId === forUserId && m.state !== 'left');
@@ -435,6 +440,7 @@ export class SharedSessionsService implements OnModuleInit, SharedSessionRelay {
 				sessionId: sharedSessionMessages.sessionId,
 				userId: sharedSessionMessages.userId,
 				text: sharedSessionMessages.text,
+				imageUrl: sharedSessionMessages.imageUrl,
 				createdAt: sharedSessionMessages.createdAt,
 				username: users.username,
 				displayName: users.displayName,
@@ -450,21 +456,64 @@ export class SharedSessionsService implements OnModuleInit, SharedSessionRelay {
 			userId: r.userId,
 			name: r.displayName?.trim() || r.username || 'Unknown',
 			text: r.text,
+			imageUrl: r.imageUrl ?? null,
 			at: r.createdAt,
 		}));
 	}
 
-	/** Persist a chat message + return its view (no relay — caller relays). */
-	addMessage(sessionId: string, userId: string, text: string): ChatMessage {
+	/**
+	 * Persist a chat message + return its view (no relay — caller relays).
+	 * Text may be empty when an image is attached; the image URL must be one we
+	 * issued under `/uploads/chat/` (anything else is dropped).
+	 */
+	addMessage(
+		sessionId: string,
+		userId: string,
+		text: string,
+		imageUrl?: string | null,
+	): ChatMessage {
 		const clean = (text ?? '').trim().slice(0, 2000);
-		if (!clean) throw new BadRequestException('Message text is required');
+		const image = isOwnAttachmentUrl(imageUrl, 'chat') ? imageUrl : null;
+		if (!clean && !image) throw new BadRequestException('Message text is required');
 		const id = crypto.randomUUID();
 		const at = nowISO();
 		this.database.db
 			.insert(sharedSessionMessages)
-			.values({ id, sessionId, userId, text: clean, createdAt: at })
+			.values({ id, sessionId, userId, text: clean, imageUrl: image, createdAt: at })
 			.run();
-		return { id, sessionId, userId, name: this.userName(userId), text: clean, at };
+		return {
+			id,
+			sessionId,
+			userId,
+			name: this.userName(userId),
+			text: clean,
+			imageUrl: image,
+			at,
+		};
+	}
+
+	/**
+	 * Store an image for session chat (joined members only, chat enabled).
+	 * Returns its `/uploads/chat/...` URL; the client then sends it in a chat
+	 * message over the socket.
+	 */
+	async uploadChatImage(
+		sessionId: string,
+		userId: string,
+		buffer: Buffer,
+	): Promise<{ url: string }> {
+		this.assertCanChat(sessionId, userId);
+		const url = await this.uploads.saveAttachmentImage(buffer, 'chat');
+		return { url };
+	}
+
+	/** Throws unless `userId` is a joined member of an active session with chat on. */
+	assertCanChat(sessionId: string, userId: string): void {
+		const state = this.relayState(sessionId);
+		if (!state || !state.joined.has(userId)) {
+			throw new ForbiddenException('You are not a member of this session');
+		}
+		if (!state.settings.enableChat) throw new ForbiddenException('Chat is disabled');
 	}
 
 	/** STUN + short-lived HMAC TURN credentials for WebRTC voice. */
@@ -522,12 +571,18 @@ export class SharedSessionsService implements OnModuleInit, SharedSessionRelay {
 		return !!state && state.joined.has(userId);
 	}
 
-	recordChat(userId: string, sessionId: string, text: string): ChatMessage | null {
+	recordChat(
+		userId: string,
+		sessionId: string,
+		text: string,
+		imageUrl?: string | null,
+	): ChatMessage | null {
 		const state = this.relayState(sessionId);
 		if (!state || !state.joined.has(userId) || !state.settings.enableChat) return null;
 		const clean = (text ?? '').trim();
-		if (!clean) return null;
-		return this.addMessage(sessionId, userId, clean);
+		const image = isOwnAttachmentUrl(imageUrl, 'chat') ? imageUrl : null;
+		if (!clean && !image) return null;
+		return this.addMessage(sessionId, userId, clean, image);
 	}
 
 	// ── Helpers ───────────────────────────────────────────────────────────────

@@ -47,6 +47,21 @@ export const canSeekPlayback = computed(
 /** The session roster. */
 export const sessionMembers = computed(() => activeSession.value?.members ?? []);
 
+/**
+ * User ids of joined members with a live socket in the session room. Pushed by
+ * the server (`session:presence` `{online}`) whenever a socket joins/leaves the
+ * room, and in full to each socket on join — the source of truth for "online".
+ * Null until the first roster push (fall back to the view's `connected` flags).
+ */
+export const onlineUserIds = signal<string[] | null>(null);
+
+/** Whether a member is connected right now. */
+export function isMemberOnline(userId: string): boolean {
+	const ids = onlineUserIds.value;
+	if (ids) return ids.includes(userId);
+	return !!sessionMembers.value.find((m) => m.userId === userId)?.connected;
+}
+
 // ── Chat ──
 
 export const chatMessages = signal<ChatMessage[]>([]);
@@ -67,6 +82,12 @@ export const speakingUsers = computed(() =>
 		.map((p) => p.userId),
 );
 
+/** Members OTHER than me who are talking (drives ducking + auto-subtitles). */
+export const othersSpeaking = computed(() => {
+	const me = currentUser.value?.id;
+	return speakingUsers.value.some((id) => id !== me);
+});
+
 // ── Invite ──
 
 /** A received-but-not-yet-accepted invite (drives the accept modal). */
@@ -80,6 +101,39 @@ export function setDuckMovieEnabled(enabled: boolean): void {
 	duckMovieEnabled.value = enabled;
 	setUiSetting(DUCK_KEY, enabled);
 }
+
+// ── Per-user client settings (persisted per browser) ──
+
+const CHAT_POPUPS_KEY = 'mu_session_chat_popups';
+const CHAT_IMAGE_OVERLAY_KEY = 'mu_session_chat_image_overlay';
+const AUTO_SUBS_KEY = 'mu_session_auto_subtitles';
+
+/** Show new chat messages as pop-ups over the player when the chat is closed. Default on. */
+export const chatPopupsEnabled = signal<boolean>(getUiSetting(CHAT_POPUPS_KEY, true));
+export function setChatPopupsEnabled(enabled: boolean): void {
+	chatPopupsEnabled.value = enabled;
+	setUiSetting(CHAT_POPUPS_KEY, enabled);
+}
+
+/** Show a chat image large over the movie for a few seconds during playback. Default on. */
+export const chatImageOverlayEnabled = signal<boolean>(getUiSetting(CHAT_IMAGE_OVERLAY_KEY, true));
+export function setChatImageOverlayEnabled(enabled: boolean): void {
+	chatImageOverlayEnabled.value = enabled;
+	setUiSetting(CHAT_IMAGE_OVERLAY_KEY, enabled);
+}
+
+/** Turn subtitles on while another member talks (only if they were off). Default off. */
+export const autoSubtitlesOnTalk = signal<boolean>(getUiSetting(AUTO_SUBS_KEY, false));
+export function setAutoSubtitlesOnTalk(enabled: boolean): void {
+	autoSubtitlesOnTalk.value = enabled;
+	setUiSetting(AUTO_SUBS_KEY, enabled);
+}
+
+// ── Chat pop-ups (transient, newest last) ──
+
+export const chatPopups = signal<ChatMessage[]>([]);
+/** A chat image currently shown large over the movie. */
+export const chatImageOverlay = signal<ChatMessage | null>(null);
 
 // ── Panels / menus ──
 
@@ -130,6 +184,9 @@ export function clearSessionState(): void {
 		voiceMuted.value = false;
 		allVoicesMuted.value = false;
 		peerPresence.value = {};
+		onlineUserIds.value = null;
+		chatPopups.value = [];
+		chatImageOverlay.value = null;
 		pendingInvite.value = null;
 		showSessionMenu.value = false;
 		showSessionSettingsPanel.value = false;

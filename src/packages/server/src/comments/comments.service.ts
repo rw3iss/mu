@@ -12,6 +12,7 @@ import { entityCommentReactions, entityComments, movies, users } from '../databa
 import { EntityLifecycleService } from '../entities/entity-lifecycle.service.js';
 import { EntityResolverRegistry } from '../entities/entity-resolver.registry.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { isOwnAttachmentUrl } from '../uploads/image-upload.js';
 
 export interface CommentReactionSummary {
 	emoji: string;
@@ -30,6 +31,8 @@ export interface CommentView {
 	parentId: string | null;
 	timeSeconds: number | null;
 	text: string;
+	/** Optional attached image (`/uploads/comments/...`). */
+	imageUrl: string | null;
 	edited: boolean;
 	createdAt: string;
 	updatedAt: string;
@@ -172,6 +175,7 @@ export class CommentsService implements OnModuleInit {
 				parentId: entityComments.parentId,
 				timeSeconds: entityComments.timeSeconds,
 				text: entityComments.text,
+				imageUrl: entityComments.imageUrl,
 				edited: entityComments.edited,
 				createdAt: entityComments.createdAt,
 				updatedAt: entityComments.updatedAt,
@@ -233,6 +237,7 @@ export class CommentsService implements OnModuleInit {
 				parentId: entityComments.parentId,
 				timeSeconds: entityComments.timeSeconds,
 				text: entityComments.text,
+				imageUrl: entityComments.imageUrl,
 				edited: entityComments.edited,
 				createdAt: entityComments.createdAt,
 				movieTitle: movies.title,
@@ -254,10 +259,17 @@ export class CommentsService implements OnModuleInit {
 	create(
 		ref: EntityRef,
 		userId: string,
-		body: { text: string; timeSeconds?: number | null; parentId?: string | null },
+		body: {
+			text: string;
+			timeSeconds?: number | null;
+			parentId?: string | null;
+			imageUrl?: string | null;
+		},
 	) {
 		const text = (body.text ?? '').trim();
-		if (!text) throw new ForbiddenException('Comment text is required');
+		// Only URLs we issued from POST /comments/image are accepted.
+		const imageUrl = isOwnAttachmentUrl(body.imageUrl, 'comments') ? body.imageUrl : null;
+		if (!text && !imageUrl) throw new ForbiddenException('Comment text is required');
 		if (body.parentId) {
 			// Walk the ancestor chain to validate the parent exists, belongs to
 			// the same entity, and the new reply wouldn't exceed MAX_DEPTH. If the
@@ -305,6 +317,7 @@ export class CommentsService implements OnModuleInit {
 						? body.timeSeconds
 						: null,
 				text: text.slice(0, 2000),
+				imageUrl,
 				createdAt: now,
 				updatedAt: now,
 			})
@@ -326,7 +339,7 @@ export class CommentsService implements OnModuleInit {
 						fromUserName: this.userName(userId),
 						commentId: body.parentId,
 						replyId: id,
-						snippet: text.slice(0, 140),
+						snippet: text ? text.slice(0, 140) : '[image]',
 					},
 					parent.userId,
 				);

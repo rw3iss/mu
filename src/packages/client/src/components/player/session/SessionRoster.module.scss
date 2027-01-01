@@ -1,0 +1,143 @@
+.list {
+  padding: 4px 4px 6px;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 2px 6px 6px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--on-dark-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.count {
+  font-weight: var(--font-weight-normal);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  color: var(--on-dark-text-primary);
+}
+
+.invited {
+  opacity: 0.6;
+}
+
+.avatarWrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--on-dark-text-secondary);
+  border: 2px solid var(--color-bg-elevated);
+}
+
+.online {
+  background: var(--color-success);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.badge,
+.pending {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+
+.badge {
+  background: var(--color-accent);
+  color: var(--on-dark-text-primary);
+}
+
+.pending {
+  border: 1px solid var(--on-dark-overlay-2);
+  color: var(--on-dark-text-secondary);
+}
+
+.mic {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--on-dark-text-secondary);
+}
+
+.micTalking {
+  color: var(--color-success);
+}
+
+.micMuted {
+  color: var(--color-error);
+}
+
+// ── Compact strip (chat header) ──
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stripItem {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 50%;
+
+  .dot {
+    width: 8px;
+    height: 8px;
+  }
+}
+
+.speaking {
+  box-shadow: 0 0 0 2px var(--color-success);
+}

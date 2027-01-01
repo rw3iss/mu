@@ -35,7 +35,12 @@ export const entitiesService = {
 	},
 	createComment(
 		ref: EntityRef,
-		body: { text: string; timeSeconds?: number | null; parentId?: string | null },
+		body: {
+			text: string;
+			timeSeconds?: number | null;
+			parentId?: string | null;
+			imageUrl?: string | null;
+		},
 	): Promise<CommentsResponse> {
 		return api.post<CommentsResponse>(`${base(ref)}/comments`, body);
 	},
