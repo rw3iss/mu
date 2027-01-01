@@ -44,6 +44,9 @@ export async function computeOpenSubtitlesHash(filePath: string): Promise<string
 	return hash.toString(16).padStart(16, '0');
 }
 
+const SUBDL_DOWNLOAD_HOST = 'dl.subdl.com';
+const SUBDL_DOWNLOAD_ORIGIN = `https://${SUBDL_DOWNLOAD_HOST}`;
+
 // ── Cache entry ──
 
 interface CacheEntry<T> {
@@ -64,6 +67,26 @@ export interface SubtitleDownload {
 	remaining?: number;
 	/** When the quota window resets (ISO, UTC). */
 	resetAt?: string;
+}
+
+export interface SubtitleSearchParams {
+	title: string;
+	imdbId?: string;
+	tmdbId?: number;
+	year?: number;
+	filePath?: string;
+	language?: string;
+}
+
+export interface SubtitleProviderError {
+	provider: 'opensubtitles' | 'subdl';
+	message: string;
+}
+
+export interface SubtitleSearchOutcome {
+	results: SubtitleSearchResult[];
+	/** Providers that failed during this search (empty = every provider answered). */
+	errors: SubtitleProviderError[];
 }
 
 /** The provider's download quota is used up (OpenSubtitles 406). */
@@ -102,48 +125,55 @@ export class SubtitleSearchService {
 
 	/**
 	 * Search for subtitles using available providers.
-	 * Combines results from OpenSubtitles and Subdl.
+	 * Combines results from OpenSubtitles and Subdl. A provider that fails
+	 * contributes no results (see `searchDetailed` to learn about failures).
 	 */
-	async search(params: {
-		title: string;
-		imdbId?: string;
-		tmdbId?: number;
-		year?: number;
-		filePath?: string;
-		language?: string;
-	}): Promise<SubtitleSearchResult[]> {
+	async search(params: SubtitleSearchParams): Promise<SubtitleSearchResult[]> {
+		return (await this.searchDetailed(params)).results;
+	}
+
+	/**
+	 * Like `search`, but also reports which providers failed, so a caller can
+	 * tell "nothing found" from "provider down / rate limited". Results of a
+	 * search where a provider failed are not cached.
+	 */
+	async searchDetailed(params: SubtitleSearchParams): Promise<SubtitleSearchOutcome> {
 		const cacheKey = `${params.title}:${params.imdbId || ''}:${params.language || 'en'}`;
 		const cached = this.cache.get(cacheKey);
 		if (cached && cached.expiresAt > Date.now()) {
 			this.logger.debug(`Subtitle search cache hit for "${params.title}"`);
-			return cached.data;
+			return { results: cached.data, errors: [] };
 		}
+
+		const errors: SubtitleProviderError[] = [];
+		const guard =
+			(provider: SubtitleProviderError['provider'], label: string) =>
+			(err: unknown): SubtitleSearchResult[] => {
+				this.logger.warn(`${label} search failed: ${err}`);
+				errors.push({
+					provider,
+					message: err instanceof Error ? err.message : String(err),
+				});
+				return [];
+			};
 
 		// Search all providers in parallel
 		const searches: Promise<SubtitleSearchResult[]>[] = [];
 
 		if (this.OS_API_KEY) {
 			searches.push(
-				this.searchOpenSubtitles(params).catch((err) => {
-					this.logger.warn(`OpenSubtitles search failed: ${err}`);
-					return [];
-				}),
+				this.searchOpenSubtitles(params).catch(guard('opensubtitles', 'OpenSubtitles')),
 			);
 		}
 
 		// Subdl — needs a (free) API key since 2026; without one it answers 403.
 		if (this.SUBDL_API_KEY)
-			searches.push(
-				this.searchSubdl(params).catch((err) => {
-					this.logger.warn(`Subdl search failed: ${err}`);
-					return [];
-				}),
-			);
+			searches.push(this.searchSubdl(params).catch(guard('subdl', 'Subdl')));
 
 		const allResults = await Promise.all(searches);
 		const results = allResults.flat();
 
-		// Deduplicate by release name + language
+		// Deduplicate by provider + file id
 		const seen = new Set<string>();
 		const deduped = results.filter((r) => {
 			const key = `${r.provider}:${r.fileId}`;
@@ -152,11 +182,13 @@ export class SubtitleSearchService {
 			return true;
 		});
 
-		// Cache results
-		this.cache.set(cacheKey, {
-			data: deduped,
-			expiresAt: Date.now() + this.CACHE_TTL_MS,
-		});
+		// Cache only complete answers: a failed provider should be asked again.
+		if (errors.length === 0) {
+			this.cache.set(cacheKey, {
+				data: deduped,
+				expiresAt: Date.now() + this.CACHE_TTL_MS,
+			});
+		}
 
 		// Evict old cache entries periodically
 		if (this.cache.size > 200) {
@@ -166,7 +198,7 @@ export class SubtitleSearchService {
 			}
 		}
 
-		return deduped;
+		return { results: deduped, errors };
 	}
 
 	/**
@@ -387,9 +419,23 @@ export class SubtitleSearchService {
 	private async downloadFromSubdl(
 		fileUrl: string,
 	): Promise<{ data: Buffer; fileName: string; format: string }> {
-		// Subdl fileId is the download URL path
+		// Subdl fileId is the download URL path. It comes from the caller, so
+		// only Subdl's own download host may receive the API key.
 		const base = stripApiKey(fileUrl);
-		const url = new URL(base.startsWith('http') ? base : `https://dl.subdl.com${base}`);
+		let url: URL;
+		try {
+			if (base.startsWith('/') && !base.startsWith('//')) {
+				url = new URL(base, SUBDL_DOWNLOAD_ORIGIN);
+			} else {
+				url = new URL(base);
+				if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error();
+			}
+		} catch {
+			throw new BadRequestException('Invalid Subdl download id');
+		}
+		if (url.hostname !== SUBDL_DOWNLOAD_HOST) {
+			throw new BadRequestException('Invalid Subdl download id');
+		}
 		if (this.SUBDL_API_KEY) url.searchParams.set('api_key', this.SUBDL_API_KEY);
 		const downloadUrl = url.toString();
 

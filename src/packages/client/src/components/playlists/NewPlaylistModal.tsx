@@ -33,22 +33,21 @@ export function NewPlaylistModal() {
 		}
 		invalidatePlaylists();
 		await ensurePlaylistsLoaded().catch(() => []);
-		let added = false;
 		if (req.entity) {
+			// One toast: success only when the item was added too.
 			try {
 				if (req.entity.type === 'movie' && req.remoteInfo) {
 					await addMovieToPlaylist(created.id, req.entity.id, req.remoteInfo);
 				} else {
 					await addEntityToPlaylist(created.id, req.entity);
 				}
-				added = true;
+				notifySuccess(`Created ${created.name} and added to it`);
 			} catch {
 				notifyError(`Created ${created.name}, but failed to add the item`);
 			}
+		} else {
+			notifySuccess(`Created ${created.name}`);
 		}
-		notifySuccess(
-			added ? `Created ${created.name} and added to it` : `Created ${created.name}`,
-		);
 		req.resolve(created);
 		newPlaylistRequest.value = null;
 	};

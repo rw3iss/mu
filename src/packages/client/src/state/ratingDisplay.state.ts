@@ -35,13 +35,17 @@ export function isRatingShown(id: RatingProviderId): boolean {
 
 let loaded = false;
 let loading: Promise<void> | null = null;
+/** Bumped on reset (logout) so a load started before it can't write afterwards. */
+let generation = 0;
 
 export function loadRatingDisplay(force = false): Promise<void> {
 	if (loaded && !force) return Promise.resolve();
 	if (loading) return loading;
-	loading = api
+	const gen = generation;
+	const p: Promise<void> = api
 		.get<RatingDisplayResponse>('/settings/rating-display')
 		.then((res) => {
+			if (gen !== generation) return;
 			ratingPrefs.value = normalizeRatingDisplay(res?.providers);
 			systemExternalRatings.value = res?.showExternalRatings !== false;
 			loaded = true;
@@ -50,19 +54,29 @@ export function loadRatingDisplay(force = false): Promise<void> {
 			/* keep the defaults (all on) */
 		})
 		.finally(() => {
-			loading = null;
+			if (loading === p) loading = null;
 		});
-	return loading;
+	loading = p;
+	return p;
 }
 
+/** Optimistic save; restores the previous toggles and rethrows on failure. */
 export async function saveRatingPrefs(next: RatingDisplayPrefs): Promise<void> {
 	const value = normalizeRatingDisplay(next);
+	const prev = ratingPrefs.value;
+	const gen = generation;
 	ratingPrefs.value = value;
-	await api.put('/settings/rating-display', { value });
+	try {
+		await api.put('/settings/rating-display', { value });
+	} catch (err) {
+		if (gen === generation && ratingPrefs.value === value) ratingPrefs.value = prev;
+		throw err;
+	}
 }
 
 /** Clear on logout so the next user starts from defaults. */
 export function resetRatingDisplay(): void {
+	generation++;
 	ratingPrefs.value = { ...DEFAULT_RATING_DISPLAY };
 	systemExternalRatings.value = true;
 	loaded = false;

@@ -15,6 +15,9 @@ export interface Movie {
 	imdbId?: string;
 	tmdbId?: number;
 	contentRating?: string;
+	/** Average member rating (1–10) and how many members rated; null/0 = none. */
+	muRating?: number | null;
+	muRatingCount?: number;
 	addedAt: string;
 	updatedAt: string;
 }

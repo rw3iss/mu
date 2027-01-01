@@ -2,7 +2,7 @@
 	display: flex;
 	justify-content: center;
 	padding: var(--space-2xl) var(--space-md);
-	animation: fadeIn 300ms ease;
+	animation: fadeIn var(--transition-normal);
 }
 
 .card {
@@ -30,21 +30,14 @@
 }
 
 .codeInput {
+	// Border, background, radius and focus come from the global input style;
+	// only the large monospace code look is specific here.
 	padding: var(--space-md);
-	border-radius: var(--radius-md);
-	border: 1px solid var(--color-border);
-	background: var(--color-bg-tertiary);
-	color: var(--color-text-primary);
 	font-family: var(--font-family-mono);
-	font-size: 1.6rem;
+	font-size: var(--font-size-3xl);
 	letter-spacing: 0.2em;
 	text-align: center;
 	text-transform: uppercase;
-
-	&:focus {
-		outline: none;
-		border-color: var(--color-accent);
-	}
 }
 
 .review {
@@ -76,15 +69,15 @@
 
 .badge {
 	font-size: var(--font-size-xs);
-	padding: 1px 8px;
-	border-radius: 999px;
+	padding: 1px var(--space-sm);
+	border-radius: var(--radius-full);
 	background: var(--color-accent-subtle);
 	color: var(--color-accent);
 }
 
 .done {
 	margin: 0;
-	line-height: 1.6;
+	line-height: var(--line-height-normal);
 }
 
 .error {

@@ -16,7 +16,7 @@
 // Mu — member average; the app's own accent so it reads as "ours".
 .mu {
 	background: var(--color-accent);
-	color: #fff;
+	color: var(--color-btn-text);
 }
 
 // Brand-ish colours; identity is carried entirely by hue now that the

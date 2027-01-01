@@ -4,7 +4,6 @@ import {
 	type ApiScope,
 	DEFAULT_DEVELOPER_POLICY,
 	type DeveloperPolicy,
-	normalizeScopes,
 	PERSONAL_TOKEN_PREFIX,
 	scopesForRole,
 } from '@mu/shared';
@@ -13,12 +12,36 @@ import { eq } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
 import { apiApps, apiTokens, settings, users } from '../../database/schema/index.js';
 import type { ApiPrincipal } from './api-principal.js';
+import { parseScopes } from './parse-scopes.js';
 
 /** Settings key of the admin developer policy blob. */
 export const DEVELOPER_POLICY_KEY = 'developer';
 
 const CACHE_MS = 60_000;
 const TOUCH_MS = 60_000;
+/** Above this many cached lookups, expired entries are pruned on insert. */
+const CACHE_PRUNE_SIZE = 1000;
+
+type CacheEntry = { p: ApiPrincipal; at: number };
+
+/** Cache a resolved principal. Misses are never cached (a bogus token must not grow memory). */
+function remember(map: Map<string, CacheEntry>, key: string, p: ApiPrincipal | null): void {
+	if (!p) {
+		map.delete(key);
+		return;
+	}
+	const now = Date.now();
+	if (map.size >= CACHE_PRUNE_SIZE) {
+		for (const [k, v] of map) if (now - v.at >= CACHE_MS) map.delete(k);
+		// Still full of live entries: drop the oldest (Map keeps insertion order).
+		while (map.size >= CACHE_PRUNE_SIZE) {
+			const oldest = map.keys().next().value;
+			if (oldest === undefined) break;
+			map.delete(oldest);
+		}
+	}
+	map.set(key, { p, at: now });
+}
 
 export function hashSecret(secret: string): string {
 	return createHash('sha256').update(secret).digest('hex');
@@ -46,8 +69,8 @@ export function isApiTokenSecret(value: string | null | undefined): value is str
  */
 @Injectable()
 export class ApiTokenVerifier {
-	private readonly byHash = new Map<string, { p: ApiPrincipal | null; at: number }>();
-	private readonly byId = new Map<string, { p: ApiPrincipal | null; at: number }>();
+	private readonly byHash = new Map<string, CacheEntry>();
+	private readonly byId = new Map<string, CacheEntry>();
 	private readonly touched = new Map<string, number>();
 	private policyCache: { v: DeveloperPolicy; at: number } | null = null;
 
@@ -58,7 +81,7 @@ export class ApiTokenVerifier {
 		const hit = this.byHash.get(hash);
 		if (hit && Date.now() - hit.at < CACHE_MS) return hit.p;
 		const p = this.load(eq(apiTokens.keyHash, hash));
-		this.byHash.set(hash, { p, at: Date.now() });
+		remember(this.byHash, hash, p);
 		return p;
 	}
 
@@ -66,7 +89,7 @@ export class ApiTokenVerifier {
 		const hit = this.byId.get(tokenId);
 		if (hit && Date.now() - hit.at < CACHE_MS) return hit.p;
 		const p = this.load(eq(apiTokens.id, tokenId));
-		this.byId.set(tokenId, { p, at: Date.now() });
+		remember(this.byId, tokenId, p);
 		return p;
 	}
 
@@ -140,8 +163,8 @@ export class ApiTokenVerifier {
 
 		const isApp = !!row.appId;
 		const allowed = new Set<ApiScope>(scopesForRole(row.role, { app: isApp }));
-		const appAllowed = isApp ? new Set(normalizeScopes(safeJson(row.appScopes))) : null;
-		const scopes = normalizeScopes(safeJson(row.scopes)).filter(
+		const appAllowed = isApp ? new Set(parseScopes(row.appScopes)) : null;
+		const scopes = parseScopes(row.scopes).filter(
 			(s) => allowed.has(s) && (!appAllowed || appAllowed.has(s)),
 		);
 		return {
@@ -153,14 +176,6 @@ export class ApiTokenVerifier {
 			tokenId: row.id,
 			appId: row.appId ?? null,
 		};
-	}
-}
-
-function safeJson(raw: string | null | undefined): unknown {
-	try {
-		return raw ? JSON.parse(raw) : null;
-	} catch {
-		return null;
 	}
 }
 

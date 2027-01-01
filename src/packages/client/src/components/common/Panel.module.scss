@@ -36,6 +36,16 @@
 	display: flex;
 	align-items: center;
 	gap: var(--space-sm);
+	max-width: 100%;
+}
+
+// Phones: header actions (segmented controls, buttons) drop under the title
+// instead of pushing the header past the panel edge.
+@include mobile {
+	.header {
+		flex-wrap: wrap;
+		gap: var(--space-sm) var(--space-md);
+	}
 }
 
 .body {

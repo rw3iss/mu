@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { access, mkdir, readdir, rm } from 'node:fs/promises';
+import { access, copyFile, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { Injectable, Logger } from '@nestjs/common';
 import ffmpeg from 'fluent-ffmpeg';
@@ -49,6 +50,18 @@ export interface ExportedSubtitle {
 	forced: boolean;
 	/** The embedded stream it came from. */
 	fromIndex: number;
+	/** This call wrote the file (false = an identical sidecar already existed). */
+	created: boolean;
+}
+
+async function sameContent(filePath: string, data: Buffer): Promise<boolean> {
+	try {
+		const info = await stat(filePath);
+		if (info.size !== data.length) return false;
+		return (await readFile(filePath)).equals(data);
+	} catch {
+		return false;
+	}
 }
 
 /** Folders next to a video that hold its subtitle files. */
@@ -592,28 +605,46 @@ export class SubtitleService {
 			const tags: string[] = [];
 			if (track.forced) tags.push('forced');
 			if (track.hearingImpaired) tags.push('sdh');
-			let name = `${base}.${lang}${tags.length ? `.${tags.join('.')}` : ''}.srt`;
-			for (let n = 2; used.has(name.toLowerCase()) || existsSync(path.join(dir, name)); n++) {
-				name = `${base}.${lang}${tags.length ? `.${tags.join('.')}` : ''}.track${n}.srt`;
-			}
-			used.add(name.toLowerCase());
+			const stem = `${base}.${lang}${tags.length ? `.${tags.join('.')}` : ''}`;
+			// Extract to a temp file first: a retry after a failed conversion
+			// finds its own earlier sidecar and reuses it instead of writing a
+			// `.trackN` duplicate.
+			const tmp = path.join(
+				os.tmpdir(),
+				`mu-sub-${process.pid}-${Date.now()}-${track.index}-${Math.random().toString(36).slice(2)}.srt`,
+			);
 			try {
-				await this.runFfmpeg(
-					srcPath,
-					['-map', `0:s:${track.index}`, '-c:s', 'srt'],
-					path.join(dir, name),
-				);
+				await this.runFfmpeg(srcPath, ['-map', `0:s:${track.index}`, '-c:s', 'srt'], tmp);
+				const data = await readFile(tmp);
+				let name = `${stem}.srt`;
+				let created = true;
+				for (let n = 2; ; n++) {
+					if (!used.has(name.toLowerCase())) {
+						const target = path.join(dir, name);
+						if (!existsSync(target)) break;
+						if (await sameContent(target, data)) {
+							created = false;
+							break;
+						}
+					}
+					name = `${stem}.track${n}.srt`;
+				}
+				used.add(name.toLowerCase());
+				if (created) await copyFile(tmp, path.join(dir, name));
 				out.push({
 					fileName: name,
 					language: lang,
 					title: track.title,
 					forced: track.forced,
 					fromIndex: track.index,
+					created,
 				});
 			} catch (err) {
 				this.logger.warn(
 					`Failed to export subtitle stream ${track.index} of ${path.basename(srcPath)}: ${err}`,
 				);
+			} finally {
+				await rm(tmp, { force: true }).catch(() => {});
 			}
 		}
 		return out;

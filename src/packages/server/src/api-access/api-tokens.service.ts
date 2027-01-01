@@ -17,20 +17,17 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { and, desc, eq, isNull } from 'drizzle-orm';
-import { ApiTokenVerifier, generateSecret, hashSecret } from '../common/api-access/index.js';
+import {
+	ApiTokenVerifier,
+	generateSecret,
+	hashSecret,
+	parseScopes,
+} from '../common/api-access/index.js';
 import { DatabaseService } from '../database/database.service.js';
 import { apiApps, apiTokens, users } from '../database/schema/index.js';
 
 const DISPLAY_PREFIX_LEN = 12;
 const DAY_MS = 86_400_000;
-
-function parseScopes(raw: string | null): ApiScope[] {
-	try {
-		return normalizeScopes(raw ? JSON.parse(raw) : []);
-	} catch {
-		return [];
-	}
-}
 
 /** Personal + app token storage: create, list, revoke. */
 @Injectable()

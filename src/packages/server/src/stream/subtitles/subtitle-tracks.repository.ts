@@ -23,6 +23,26 @@ export interface SubtitleTrackRow {
 }
 
 /**
+ * The `movie_files.subtitleTracks` JSON for a track list. Optional fields are
+ * written only when set, to keep the JSON lean.
+ */
+export function serializeTracks(tracks: SubtitleTrackRow[]): string {
+	return JSON.stringify(
+		tracks.map((t) => ({
+			index: t.index,
+			language: t.language,
+			title: t.title,
+			external: t.external ?? false,
+			...(t.codec ? { codec: t.codec } : {}),
+			...(t.forced ? { forced: true } : {}),
+			...(t.default ? { default: true } : {}),
+			...(t.fileName ? { fileName: t.fileName } : {}),
+			...(t.sourceId ? { sourceId: t.sourceId } : {}),
+		})),
+	);
+}
+
+/**
  * DB access for subtitle-track metadata. The actual VTT cache + ffmpeg
  * lookups live in SubtitleService; this repo only owns the movieFiles
  * row's `subtitleTracks` JSON column and the two movie-lookup helpers
@@ -62,7 +82,8 @@ export class SubtitleTracksRepository {
 	parseTracks(json: string | null): SubtitleTrackRow[] {
 		if (!json) return [];
 		try {
-			return JSON.parse(json) as SubtitleTrackRow[];
+			const parsed = JSON.parse(json);
+			return Array.isArray(parsed) ? (parsed as SubtitleTrackRow[]) : [];
 		} catch {
 			return [];
 		}
@@ -71,20 +92,7 @@ export class SubtitleTracksRepository {
 	async setTracks(fileId: string, tracks: SubtitleTrackRow[]): Promise<void> {
 		await this.database.db
 			.update(movieFiles)
-			.set({
-				subtitleTracks: JSON.stringify(
-					tracks.map((t) => ({
-						index: t.index,
-						language: t.language,
-						title: t.title,
-						external: t.external ?? false,
-						// Preserve the default flag (only set when true to keep the JSON lean).
-						...(t.default ? { default: true } : {}),
-						...(t.fileName ? { fileName: t.fileName } : {}),
-						...(t.sourceId ? { sourceId: t.sourceId } : {}),
-					})),
-				),
-			})
+			.set({ subtitleTracks: serializeTracks(tracks) })
 			.where(eq(movieFiles.id, fileId));
 	}
 

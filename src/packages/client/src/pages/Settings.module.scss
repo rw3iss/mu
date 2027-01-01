@@ -517,54 +517,6 @@
   color: var(--color-text-muted);
 }
 
-.toggle {
-  position: relative;
-  display: inline-block;
-  width: 44px;
-  height: 24px;
-  cursor: pointer;
-  /* Settings rows are flex containers, and long descriptions
-   * (e.g. Chunked / Debug Transcoding) would otherwise shrink
-   * the toggle below 44px and push the handle's translateX(20px)
-   * past the right edge of the track. Lock the width. */
-  flex-shrink: 0;
-
-  input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-    position: absolute;
-
-    &:checked + .toggleTrack {
-      background: var(--color-accent);
-
-      &::after {
-        transform: translateX(20px);
-      }
-    }
-  }
-}
-
-.toggleTrack {
-  position: absolute;
-  inset: 0;
-  background: var(--color-bg-elevated);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-  transition: background var(--transition-fast);
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
-    background: #ffffff;
-    border-radius: 50%;
-    transition: transform var(--transition-fast);
-  }
-}
 
 .scanSection {
   display: flex;

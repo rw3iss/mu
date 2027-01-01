@@ -4,6 +4,7 @@ import { and, count, eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { entityRatings, movies } from '../database/schema/index.js';
 import { EntityRatingsService } from '../entities/entity-ratings.service.js';
+import { MoviesService } from './movies.service.js';
 
 const isMovie = eq(entityRatings.entityType, 'movie');
 
@@ -15,11 +16,15 @@ export class RatingsService implements OnModuleInit {
 	constructor(
 		private readonly database: DatabaseService,
 		private readonly ratings: EntityRatingsService,
+		private readonly movies: MoviesService,
 	) {}
 
 	onModuleInit() {
 		this.ratings.onChange((ref) => {
-			if (ref.type === 'movie') this.refreshMuRating(ref.id);
+			if (ref.type !== 'movie') return;
+			this.refreshMuRating(ref.id);
+			// List rows carry muRating (and may sort/filter by it).
+			this.movies.invalidateListCache();
 		});
 		// Full recompute once per boot: covers ratings removed with a deleted
 		// user, and fills the cache the first time the columns exist.
@@ -32,17 +37,18 @@ export class RatingsService implements OnModuleInit {
 
 	/**
 	 * Recompute the cached member-rating average + count on `movies`, for one
-	 * movie or (no id) all of them.
+	 * movie or (no id) all of them. Only rows whose value actually changed are
+	 * written, so the boot-time full pass is a no-op on a settled library.
 	 */
 	refreshMuRating(movieId?: string): void {
-		const where = movieId ? sql`WHERE ${movies.id} = ${movieId}` : sql``;
+		const avg = sql`(SELECT AVG(r.rating) FROM entity_ratings r
+			WHERE r.entity_type = 'movie' AND r.entity_id = ${movies.id})`;
+		const cnt = sql`(SELECT COUNT(*) FROM entity_ratings r
+			WHERE r.entity_type = 'movie' AND r.entity_id = ${movies.id})`;
+		const scope = movieId ? sql`${movies.id} = ${movieId} AND` : sql``;
 		this.database.db.run(sql`
-			UPDATE ${movies} SET
-				mu_rating = (SELECT AVG(r.rating) FROM entity_ratings r
-					WHERE r.entity_type = 'movie' AND r.entity_id = ${movies.id}),
-				mu_rating_count = (SELECT COUNT(*) FROM entity_ratings r
-					WHERE r.entity_type = 'movie' AND r.entity_id = ${movies.id})
-			${where}`);
+			UPDATE ${movies} SET mu_rating = ${avg}, mu_rating_count = ${cnt}
+			WHERE ${scope} (mu_rating IS NOT ${avg} OR mu_rating_count IS NOT ${cnt})`);
 	}
 
 	rate(userId: string, movieId: string, rating: number) {

@@ -41,9 +41,19 @@ export function movieAttributeConditions(query: MovieListQuery): SQL[] {
 		const depth = num(q.castDepth);
 		const depthCond =
 			depth != null && depth > 0 ? sql`AND j.key < ${Math.floor(depth)}` : sql``;
-		const match = /^\d+$/.test(cast)
-			? sql`(j.type = 'object' AND json_extract(j.value, '$.tmdbId') = ${Number(cast)})`
-			: sql`lower(CASE WHEN j.type = 'object' THEN json_extract(j.value, '$.name') ELSE j.value END) = lower(${cast})`;
+		const entryName = sql`lower(trim(CASE WHEN j.type = 'object' THEN json_extract(j.value, '$.name') ELSE j.value END))`;
+		const castName = str(q.castName);
+		let match: SQL;
+		if (/^\d+$/.test(cast)) {
+			const byId = sql`(j.type = 'object' AND json_extract(j.value, '$.tmdbId') = ${Number(cast)})`;
+			// Stats fold id-less entries into a same-named TMDB person, so the
+			// Library link (castName) must count them too.
+			match = castName
+				? sql`(${byId} OR ((j.type = 'text' OR COALESCE(CAST(json_extract(j.value, '$.tmdbId') AS INTEGER), 0) <= 0) AND ${entryName} = lower(${castName})))`
+				: byId;
+		} else {
+			match = sql`${entryName} = lower(${cast})`;
+		}
 		out.push(sql`EXISTS (
 			SELECT 1 FROM ${movieMetadata} mm, json_each(CASE WHEN json_valid(mm.cast_members) THEN mm.cast_members ELSE '[]' END) j
 			WHERE mm.movie_id = ${movies.id} AND ${match} ${depthCond}
@@ -124,13 +134,14 @@ function genreConditions(query: MovieListQuery): SQL[] {
 		.filter(Boolean);
 	if (list.length === 0) return [];
 	const tests = list.map((g) => {
-		const labels = genreRawLabels(g).map(
-			(label) => sql`${movieMetadata.genres} LIKE ${`%"${label}"%`}`,
-		);
+		// Exact (case-insensitive) label match per JSON element — no LIKE, so
+		// `%`/`_` in a label are literal and substrings never match.
+		const labels = genreRawLabels(g).map((label) => sql`${label.trim().toLowerCase()}`);
 		return sql`EXISTS (
-			SELECT 1 FROM ${movieMetadata}
-			WHERE ${movieMetadata.movieId} = ${movies.id}
-				AND (${sql.join(labels, sql` OR `)})
+			SELECT 1 FROM ${movieMetadata} mm, json_each(CASE WHEN json_valid(mm.genres) THEN mm.genres ELSE '[]' END) j
+			WHERE mm.movie_id = ${movies.id}
+				AND j.type = 'text'
+				AND lower(trim(j.value)) IN (${sql.join(labels, sql`, `)})
 		)`;
 	});
 	if (String(query.genreMode) === 'and' || tests.length === 1) return tests;

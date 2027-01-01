@@ -2,6 +2,7 @@ import type { LibraryStatPerson, LibraryStatRange, LibraryStatRow, LibraryStats 
 import {
 	CAST_LEAD_DEPTH,
 	classifyGroupType,
+	displayCodeName,
 	normalizeGenres,
 	RESOLUTION_BUCKETS,
 	resolutionBucket,
@@ -131,7 +132,8 @@ export class LibraryStatsService {
 				(SELECT count(*) || ':' || coalesce(max(updated_at), '') FROM movies) || '|' ||
 				(SELECT count(*) || ':' || coalesce(max(updated_at), '') FROM movie_metadata) || '|' ||
 				(SELECT count(*) || ':' || coalesce(max(added_at), '') FROM movie_files) || '|' ||
-				(SELECT count(*) || ':' || coalesce(max(last_played_at), '') FROM play_history) AS fp
+				(SELECT count(*) || ':' || coalesce(max(last_played_at), '') FROM play_history) || '|' ||
+				(SELECT count(*) || ':' || coalesce(max(updated_at), '') FROM entity_ratings WHERE entity_type = 'movie') AS fp
 		`);
 		return row?.fp ?? '';
 	}
@@ -201,15 +203,17 @@ export class LibraryStatsService {
 
 		// Cast entries with no TMDB id: map name → id when the name is unique.
 		const nameIds = new Map<string, Set<number>>();
+		// `billing` = index in the stored array (matches `j.key` in the list's
+		// castDepth filter), kept before empty names are dropped.
 		const parsedCast = new Map<
 			string,
-			{ name: string; tmdbId: number | null; profileUrl: string | null }[]
+			{ name: string; tmdbId: number | null; profileUrl: string | null; billing: number }[]
 		>();
 		for (const r of rows) {
 			const list = parseJsonArray<unknown>(r.cast)
-				.map((c) => {
+				.map((c, billing) => {
 					if (typeof c === 'string')
-						return { name: c.trim(), tmdbId: null, profileUrl: null };
+						return { name: c.trim(), tmdbId: null, profileUrl: null, billing };
 					if (c && typeof c === 'object') {
 						const o = c as { name?: unknown; tmdbId?: unknown; profileUrl?: unknown };
 						const name = typeof o.name === 'string' ? o.name.trim() : '';
@@ -218,9 +222,10 @@ export class LibraryStatsService {
 							name,
 							tmdbId: Number.isFinite(id) && id > 0 ? id : null,
 							profileUrl: typeof o.profileUrl === 'string' ? o.profileUrl : null,
+							billing,
 						};
 					}
-					return { name: '', tmdbId: null, profileUrl: null };
+					return { name: '', tmdbId: null, profileUrl: null, billing };
 				})
 				.filter((c) => c.name);
 			parsedCast.set(r.id, list);
@@ -232,9 +237,6 @@ export class LibraryStatsService {
 				ids.add(c.tmdbId);
 			}
 		}
-
-		const languageName = displayNames('language');
-		const regionName = displayNames('region');
 
 		for (const r of rows) {
 			const titleKey = r.parentGroupId
@@ -273,14 +275,14 @@ export class LibraryStatsService {
 			if (lang) coverage.language++;
 			languages.add(
 				lang.toLowerCase(),
-				lang ? labelWithCode(languageName(lang), lang) : 'Unknown',
+				lang ? (displayCodeName('language', lang) ?? lang) : 'Unknown',
 				titleKey,
 			);
 			const country = (r.country ?? '').trim();
 			if (country) coverage.country++;
 			countries.add(
 				country.toUpperCase(),
-				country ? labelWithCode(regionName(country), country) : 'Unknown',
+				country ? (displayCodeName('region', country) ?? country) : 'Unknown',
 				titleKey,
 			);
 			const cert = (r.contentRating ?? '').trim();
@@ -315,7 +317,7 @@ export class LibraryStatsService {
 
 			const cast = parsedCast.get(r.id) ?? [];
 			if (cast.length) coverage.cast++;
-			cast.forEach((c, billing) => {
+			for (const c of cast) {
 				let id = c.tmdbId;
 				if (id == null) {
 					const ids = nameIds.get(c.name.toLowerCase());
@@ -327,9 +329,9 @@ export class LibraryStatsService {
 					filter: id != null ? String(id) : c.name,
 				};
 				castAll.add(key, c.name, titleKey, extra);
-				if (billing < 10) castTop10.add(key, c.name, titleKey, extra);
-				if (billing < CAST_LEAD_DEPTH) castTop5.add(key, c.name, titleKey, extra);
-			});
+				if (c.billing < 10) castTop10.add(key, c.name, titleKey, extra);
+				if (c.billing < CAST_LEAD_DEPTH) castTop5.add(key, c.name, titleKey, extra);
+			}
 		}
 
 		const files = this.fileStats(titleKeyOf);
@@ -536,24 +538,4 @@ function stringList(raw: string | null): string[] {
 		.filter((v): v is string => typeof v === 'string')
 		.map((v) => v.trim())
 		.filter(Boolean);
-}
-
-function displayNames(type: 'language' | 'region'): (code: string) => string | null {
-	let names: Intl.DisplayNames | null = null;
-	try {
-		names = new Intl.DisplayNames(['en'], { type });
-	} catch {
-		names = null;
-	}
-	return (code) => {
-		try {
-			return names?.of(type === 'region' ? code.toUpperCase() : code.toLowerCase()) ?? null;
-		} catch {
-			return null;
-		}
-	};
-}
-
-function labelWithCode(name: string | null, code: string): string {
-	return name && name.toLowerCase() !== code.toLowerCase() ? name : code;
 }

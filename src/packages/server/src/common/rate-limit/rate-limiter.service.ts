@@ -38,8 +38,11 @@ export class RateLimiterService {
 	}
 }
 
-/** Client IP for rate-limit keys (honors X-Forwarded-For behind the proxy). */
+/**
+ * Client IP for rate-limit keys. Uses Fastify's `req.ip`, which honors
+ * X-Forwarded-For only from trusted (loopback) proxies — see `trustProxy` in
+ * main.ts. Never read the header directly: any caller can set it.
+ */
 export function clientIp(req: any): string {
-	const fwd = req?.headers?.['x-forwarded-for'] as string | undefined;
-	return (fwd ? fwd.split(',')[0]?.trim() : undefined) || req?.ip || 'unknown';
+	return req?.ip || 'unknown';
 }

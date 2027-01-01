@@ -19,11 +19,15 @@ export class LibraryUploadController {
 		return { targets: this.uploads.listTargets() };
 	}
 
-	/** Finalized upload files still waiting for the scan (restores "Processing" cards after a reload). */
+	/**
+	 * Upload files still waiting for the scan (restores "Processing" cards
+	 * after a reload). Only the caller's own uploads; admins see all.
+	 */
 	@RequireAction('edit:movie')
 	@Get('pending')
-	pending() {
-		return { files: this.uploads.pendingImports() };
+	pending(@CurrentUser() user: { id?: string; sub?: string; role?: string }) {
+		const userId = String(user?.sub ?? user?.id ?? '');
+		return { files: this.uploads.pendingImports(userId, user?.role === 'admin') };
 	}
 
 	@RequireAction('edit:movie')

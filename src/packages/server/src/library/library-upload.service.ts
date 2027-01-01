@@ -17,7 +17,7 @@ import {
 	NotFoundException,
 	PayloadTooLargeException,
 } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { movieFiles, movies } from '../database/schema/index.js';
 import { EventsService } from '../events/events.service.js';
@@ -72,6 +72,12 @@ const IMPORT_POLL_MS = 3000;
 const IMPORT_GRACE_MS = 20_000;
 /** Give up on a finalized upload whose scan never reported (scan failed / queued). */
 const IMPORT_TIMEOUT_MS = 20 * 60 * 1000;
+/** Drop a written file whose upload was never finalized (cancelled / tab closed). */
+const UNFINALIZED_TTL_MS = 2 * 60 * 60 * 1000;
+/** Forget scan start times after this (a scan that never reported completion). */
+const SCAN_START_TTL_MS = 24 * 60 * 60 * 1000;
+/** Max paths per `file_path IN (…)` poll query (SQLite variable limit headroom). */
+const POLL_BATCH = 500;
 /** TMDB lookups per detect call (the rest show the parsed name only). */
 const DETECT_TMDB_LIMIT = 12;
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w342';
@@ -81,6 +87,10 @@ interface TrackedImport {
 	uploadId: string;
 	sourceId: string;
 	relativePath: string;
+	/** Uploader (pending list is filtered to the caller; admins see all). */
+	userId: string;
+	/** When the file finished writing — unfinalized entries expire from here. */
+	writtenAt: number;
 	/** Set by finalize — only finalized uploads are resolved. */
 	finalizedAt?: number;
 	/** Set when the source scan completes: resolve as skipped after this. */
@@ -112,6 +122,8 @@ export class LibraryUploadService {
 	/** absolute written path → upload it belongs to, until imported/skipped. */
 	private readonly trackedImports = new Map<string, TrackedImport>();
 	private importTimer: ReturnType<typeof setInterval> | null = null;
+	/** scan log id → when that scan started (to tell pre- from post-finalize scans). */
+	private readonly scanStarts = new Map<string, number>();
 
 	constructor(
 		private readonly library: LibraryService,
@@ -125,12 +137,32 @@ export class LibraryUploadService {
 		this.events.on(WsEvent.LIBRARY_MOVIE_ADDED, (data: unknown) => {
 			this.attributeUpload(data as { movieId?: string }).catch(() => {});
 		});
-		// Once the destination's scan is done, files it didn't import were skipped.
+		this.events.on(WsEvent.SCAN_STARTED, (data: unknown) => {
+			const logId = (data as { logId?: string })?.logId;
+			if (!logId) return;
+			const now = Date.now();
+			for (const [id, at] of this.scanStarts) {
+				if (now - at > SCAN_START_TTL_MS) this.scanStarts.delete(id);
+			}
+			this.scanStarts.set(logId, now);
+		});
+		// Once a scan of the destination that STARTED after finalize is done,
+		// files it didn't import were skipped. A scan already running when the
+		// upload finalized may have walked the folder before the file existed.
 		this.events.on(WsEvent.SCAN_COMPLETED, (data: unknown) => {
-			const sourceId = (data as { sourceId?: string })?.sourceId;
+			const { sourceId, logId } = (data ?? {}) as { sourceId?: string; logId?: string };
+			const startedAt = logId ? this.scanStarts.get(logId) : undefined;
+			if (logId) this.scanStarts.delete(logId);
+			if (startedAt == null) return;
 			const deadline = Date.now() + IMPORT_GRACE_MS;
 			for (const t of this.trackedImports.values()) {
-				if (t.finalizedAt && t.sourceId === sourceId && !t.deadline) t.deadline = deadline;
+				if (
+					t.finalizedAt &&
+					t.sourceId === sourceId &&
+					!t.deadline &&
+					startedAt >= t.finalizedAt
+				)
+					t.deadline = deadline;
 			}
 		});
 	}
@@ -337,7 +369,10 @@ export class LibraryUploadService {
 				uploadId,
 				sourceId: source.id,
 				relativePath: opts.relativePath,
+				userId: opts.userId,
+				writtenAt: Date.now(),
 			});
+			this.ensureImportPolling();
 		}
 		this.logger.log(
 			`Uploaded ${opts.relativePath} → ${source.label ?? source.path} (${size}b)`,
@@ -345,12 +380,17 @@ export class LibraryUploadService {
 		return { bytes: size, target };
 	}
 
-	/** Written upload video files whose movie row does not exist yet. */
-	pendingImports(): PendingUploadImport[] {
-		return [...this.trackedImports.values()].map((t) => ({
-			uploadId: t.uploadId,
-			relativePath: t.relativePath,
-		}));
+	/**
+	 * Written upload video files whose movie row does not exist yet — the
+	 * caller's own uploads, or every uploader's when `all` (admins).
+	 */
+	pendingImports(userId: string, all = false): PendingUploadImport[] {
+		return [...this.trackedImports.values()]
+			.filter((t) => all || t.userId === userId)
+			.map((t) => ({
+				uploadId: t.uploadId,
+				relativePath: t.relativePath,
+			}));
 	}
 
 	/** Kick off a scan of the destination so the upload is imported, + notify. */
@@ -384,29 +424,40 @@ export class LibraryUploadService {
 
 	private pollImports(): void {
 		const now = Date.now();
+		const finalized: [string, TrackedImport & { finalizedAt: number }][] = [];
 		for (const [target, t] of this.trackedImports) {
-			if (!t.finalizedAt) {
-				// Written but never finalized (cancelled upload) — drop eventually.
-				continue;
-			}
-			const row = this.database.db
-				.select({ movieId: movieFiles.movieId })
+			if (t.finalizedAt)
+				finalized.push([target, t as TrackedImport & { finalizedAt: number }]);
+			else if (now - t.writtenAt >= UNFINALIZED_TTL_MS) this.trackedImports.delete(target);
+		}
+
+		// One movie_files lookup per tick (batched), not one per tracked file.
+		const imported = new Map<string, string>();
+		for (let i = 0; i < finalized.length; i += POLL_BATCH) {
+			const paths = finalized.slice(i, i + POLL_BATCH).map(([target]) => target);
+			const rows = this.database.db
+				.select({ filePath: movieFiles.filePath, movieId: movieFiles.movieId })
 				.from(movieFiles)
-				.where(eq(movieFiles.filePath, target))
-				.get();
+				.where(inArray(movieFiles.filePath, paths))
+				.all();
+			for (const r of rows) imported.set(r.filePath, r.movieId);
+		}
+
+		for (const [target, t] of finalized) {
+			const movieId = imported.get(target) ?? null;
 			const expired =
 				(t.deadline != null && now >= t.deadline) ||
 				now - t.finalizedAt >= IMPORT_TIMEOUT_MS;
-			if (!row && !expired) continue;
+			if (!movieId && !expired) continue;
 			this.trackedImports.delete(target);
 			const payload: UploadImportedEvent = {
 				uploadId: t.uploadId,
 				relativePath: t.relativePath,
-				movieId: row?.movieId ?? null,
+				movieId,
 			};
 			this.events.emit(WsEvent.UPLOAD_IMPORTED, payload);
 		}
-		if (![...this.trackedImports.values()].some((t) => t.finalizedAt) && this.importTimer) {
+		if (this.trackedImports.size === 0 && this.importTimer) {
 			clearInterval(this.importTimer);
 			this.importTimer = null;
 		}

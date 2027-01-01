@@ -1,6 +1,7 @@
 import type { Movie } from '@/state/library.state';
 import { shownRatings } from '@/state/ratingDisplay.state';
 import styles from './MovieScoreChips.module.scss';
+import { shouldShowMuRating } from './mu-rating';
 
 /**
  * Compact external-score chips for movie cards.
@@ -20,27 +21,34 @@ import styles from './MovieScoreChips.module.scss';
  *   "RT: 78%"
  *   "MC: 75/100"
  *
- * Mu (member average) leads the row when the movie has member ratings.
+ * Mu (member average) leads the row when a member other than the viewer
+ * rated it (`shouldShowMuRating`; pass `viewerRated` when the card knows).
  * Each provider follows the user's Settings → General → Ratings toggles
  * (`shownRatings`).
  *
  * Returns null when no scores are available so callers don't have to gate.
  */
 interface MovieScoreChipsProps {
-	movie: Pick<Movie, 'imdbRating' | 'imdbVotes' | 'rtRating' | 'metacriticRating'> & {
+	movie: Pick<
+		Movie,
+		'imdbRating' | 'imdbVotes' | 'rtRating' | 'metacriticRating' | 'muRating' | 'muRatingCount'
+	> & {
 		/** TMDB score + votes. Often the ONLY rating on a not-in-library title. */
 		tmdbRating?: number | null;
 		tmdbVotes?: number | null;
-		muRating?: number | null;
-		muRatingCount?: number | null;
 	};
+	/** True/false when the card knows whether the viewer rated this movie. */
+	viewerRated?: boolean;
 }
 
-export function MovieScoreChips({ movie }: MovieScoreChipsProps) {
+export function MovieScoreChips({ movie, viewerRated }: MovieScoreChipsProps) {
 	const show = shownRatings.value;
 	const pick = (on: boolean, v: number | null | undefined) => (on && v && v > 0 ? v : null);
 	const muCount = movie.muRatingCount ?? 0;
-	const mu = muCount > 0 && movie.muRating != null && show.mu ? movie.muRating : null;
+	const mu =
+		show.mu && movie.muRating != null && shouldShowMuRating(muCount, viewerRated)
+			? movie.muRating
+			: null;
 	const imdb = pick(show.imdb, movie.imdbRating);
 	const imdbVotes = movie.imdbVotes && movie.imdbVotes > 0 ? movie.imdbVotes : null;
 	const rt = pick(show.rt, movie.rtRating);

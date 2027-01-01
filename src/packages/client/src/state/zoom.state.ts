@@ -1,5 +1,4 @@
-import { signal } from '@preact/signals';
-import { getUiSetting, setUiSetting } from '@/hooks/useUiSetting';
+import { getUiSettingSignal, setUiSetting } from '@/hooks/useUiSetting';
 import { getResolvedMode, selectedDarkId, selectedLightId } from '@/state/themes.state';
 
 /**
@@ -26,10 +25,10 @@ export const THEME_BASE_ZOOM_LEVEL: Record<string, number> = {
 	default: 2,
 };
 
-export const zoomStep = signal<number>(getUiSetting<number>('zoom_step', DEFAULT_ZOOM_STEP));
+/** Shared UI-setting signal, so `useUiSetting('zoom_step')` readers stay in sync. */
+export const zoomStep = getUiSettingSignal<number>('zoom_step', DEFAULT_ZOOM_STEP);
 
 export function setZoomStep(v: number): void {
-	zoomStep.value = v;
 	setUiSetting('zoom_step', v);
 }
 

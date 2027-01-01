@@ -10,6 +10,7 @@ import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { Switch } from '@/components/common/Switch';
 import type { MediaPathEntryData } from '@/components/library/MediaPathList';
 import { MediaPathList } from '@/components/library/MediaPathList';
 import { api } from '@/services/api';
@@ -39,19 +40,6 @@ function Row({
 			</div>
 			{children}
 		</div>
-	);
-}
-
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-	return (
-		<label class={styles.toggle}>
-			<input
-				type="checkbox"
-				checked={checked}
-				onChange={(e) => onChange((e.target as HTMLInputElement).checked)}
-			/>
-			<span class={styles.toggleTrack} />
-		</label>
 	);
 }
 
@@ -224,7 +212,7 @@ export function MusicSettings() {
 				label="Enable Music"
 				description="Adds a Music mode (artists, albums, tracks), music folders, and the audio player. Off hides every music page and route."
 			>
-				<Toggle
+				<Switch
 					checked={flags.music}
 					onChange={(v) => saveFeatures({ ...flags, music: v })}
 				/>
@@ -233,7 +221,7 @@ export function MusicSettings() {
 				label="Enable Movies"
 				description="Turn off for a music-only server. Movie data is kept and returns when re-enabled."
 			>
-				<Toggle
+				<Switch
 					checked={flags.movies}
 					onChange={(v) => saveFeatures({ ...flags, movies: v })}
 				/>
@@ -294,13 +282,13 @@ export function MusicSettings() {
 						label="Waveforms"
 						description="Build a waveform for every track, shown as the seek bar."
 					>
-						<Toggle
+						<Switch
 							checked={settings.waveforms}
 							onChange={(v) => set('waveforms', v)}
 						/>
 					</Row>
 					<Row label="Fetch Lyrics" description="Look up lyrics on LRCLIB after import.">
-						<Toggle
+						<Switch
 							checked={settings.fetchLyrics}
 							onChange={(v) => set('fetchLyrics', v)}
 						/>
@@ -311,7 +299,7 @@ export function MusicSettings() {
 						label="Transcode Unplayable Formats on Import"
 						description="Make the cached copy of formats no browser plays (AIFF, ALAC, WMA, APE, WavPack, DSD…) right after import, so the first play starts at once."
 					>
-						<Toggle
+						<Switch
 							checked={settings.transcodeUnplayableAtIngest}
 							onChange={(v) => set('transcodeUnplayableAtIngest', v)}
 						/>
@@ -320,7 +308,7 @@ export function MusicSettings() {
 						label="Allow FLAC (Lossless) Transcoding"
 						description="Off: unplayable formats become a small lossy AAC copy and the Lossless quality is hidden. On: FLAC copies (~5–6 MB per minute, about 4× High) can be chosen below and by users. FLAC files you upload always play as FLAC either way. Hi-res rule: with this on, hi-res files browsers cannot play (above 48 kHz or 16-bit, and DSD) are kept as FLAC at their native rate (DSD → 176.4/352.8 kHz) instead of the lossy copy."
 					>
-						<Toggle
+						<Switch
 							checked={settings.allowLossless}
 							onChange={(v) =>
 								setSettings((s) => ({
@@ -484,13 +472,13 @@ export function MusicSettings() {
 						</select>
 					</Row>
 					<Row label="Gapless Playback">
-						<Toggle checked={settings.gapless} onChange={(v) => set('gapless', v)} />
+						<Switch checked={settings.gapless} onChange={(v) => set('gapless', v)} />
 					</Row>
 					<Row
 						label="Resume Music After Video"
 						description="When a movie is closed, continue the paused music."
 					>
-						<Toggle
+						<Switch
 							checked={settings.resumeAfterVideo}
 							onChange={(v) => set('resumeAfterVideo', v)}
 						/>
@@ -498,7 +486,7 @@ export function MusicSettings() {
 
 					<h3 class={styles.sectionTitle}>Offline</h3>
 					<Row label="Allow Offline Downloads">
-						<Toggle
+						<Switch
 							checked={settings.offline.allowDownloads}
 							onChange={(v) =>
 								set('offline', { ...settings.offline, allowDownloads: v })

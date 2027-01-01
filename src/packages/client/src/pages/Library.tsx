@@ -410,7 +410,7 @@ export function Library(_props: LibraryProps) {
 							<span class={styles.hiddenCount}> ({watchedCount.value} watched)</span>
 						)}
 					</span>
-					<a class={styles.seeStats} href="/library/stats">
+					<a class={`text-link ${styles.seeStats}`} href="/library/stats">
 						See Stats
 					</a>
 				</div>

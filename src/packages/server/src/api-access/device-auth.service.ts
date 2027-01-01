@@ -1,6 +1,5 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import {
-	type ApiScope,
 	type DeviceCodeResponse,
 	type DeviceLookupResponse,
 	type DeviceTokenError,
@@ -16,7 +15,7 @@ import {
 	NotFoundException,
 } from '@nestjs/common';
 import { and, eq, lt } from 'drizzle-orm';
-import { ApiTokenVerifier, hashSecret } from '../common/api-access/index.js';
+import { ApiTokenVerifier, hashSecret, parseScopes } from '../common/api-access/index.js';
 import { DatabaseService } from '../database/database.service.js';
 import { type DeviceCode, deviceCodes, users } from '../database/schema/index.js';
 import { ApiAppsService } from './api-apps.service.js';
@@ -29,14 +28,6 @@ const USER_CODE_ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ23456789';
 
 function deviceError(error: DeviceTokenError, message: string): BadRequestException {
 	return new BadRequestException({ statusCode: 400, error, message });
-}
-
-function parseScopes(raw: string | null): ApiScope[] {
-	try {
-		return normalizeScopes(raw ? JSON.parse(raw) : []);
-	} catch {
-		return [];
-	}
 }
 
 /**
@@ -139,12 +130,17 @@ export class DeviceAuthService {
 		const user = row.userId
 			? this.database.db.select().from(users).where(eq(users.id, row.userId)).get()
 			: null;
-		if (!user || user.disabled)
+		if (!user || user.disabled || user.approved === false)
 			throw deviceError('access_denied', 'The approving account is not available');
 		const app = this.apps.get(row.appId);
 		const scopes = parseScopes(row.scopes).filter((s) =>
 			scopesForRole(user.role, { app: true }).includes(s),
 		);
+		if (scopes.length === 0)
+			throw deviceError(
+				'access_denied',
+				'The approving account can no longer grant any scope',
+			);
 		const issued = this.tokens.issueAppToken(user.id, app, scopes, row.deviceName ?? null);
 		this.database.db
 			.update(deviceCodes)

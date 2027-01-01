@@ -3,6 +3,7 @@ import { CAST_LEAD_DEPTH } from '@mu/shared';
 import { useEffect, useState } from 'preact/hooks';
 import { Icon } from '@/components/common/Icon';
 import { Panel } from '@/components/common/Panel';
+import { SegmentedControl, type SegmentedOption } from '@/components/common/SegmentedControl';
 import { Spinner } from '@/components/common/Spinner';
 import { StatBarList, type StatBarRow } from '@/components/stats/StatBarList';
 import { type StatColumn, StatColumns } from '@/components/stats/StatColumns';
@@ -18,12 +19,25 @@ interface LibraryStatsProps {
 type CastDepth = 'top5' | 'top10' | 'all';
 type RatingSource = 'imdb' | 'tmdb' | 'mu';
 
-const CAST_DEPTH_OPTIONS: { value: CastDepth; label: string; depth: number | null }[] = [
-	{ value: 'top5', label: `Top ${CAST_LEAD_DEPTH} billed`, depth: CAST_LEAD_DEPTH },
-	{ value: 'top10', label: 'Top 10 billed', depth: 10 },
-	{ value: 'all', label: 'Any billing', depth: null },
+// Short labels so the panel header fits on phones; the title has the full name.
+const CAST_DEPTH_OPTIONS: (SegmentedOption<CastDepth> & { depth: number | null })[] = [
+	{
+		value: 'top5',
+		label: `Top ${CAST_LEAD_DEPTH}`,
+		title: `Top ${CAST_LEAD_DEPTH} billed`,
+		ariaLabel: `Top ${CAST_LEAD_DEPTH} billed`,
+		depth: CAST_LEAD_DEPTH,
+	},
+	{
+		value: 'top10',
+		label: 'Top 10',
+		title: 'Top 10 billed',
+		ariaLabel: 'Top 10 billed',
+		depth: 10,
+	},
+	{ value: 'all', label: 'Any', title: 'Any billing', ariaLabel: 'Any billing', depth: null },
 ];
-const RATING_OPTIONS: { value: RatingSource; label: string }[] = [
+const RATING_OPTIONS: SegmentedOption<RatingSource>[] = [
 	{ value: 'imdb', label: 'IMDb' },
 	{ value: 'tmdb', label: 'TMDB' },
 	{ value: 'mu', label: 'Mu' },
@@ -167,7 +181,9 @@ export function LibraryStatsPage(_props: LibraryStatsProps) {
 					title="Cast"
 					subtitle="Name opens the person; count opens the titles"
 					actions={
-						<Segmented
+						<SegmentedControl
+							size="sm"
+							ariaLabel="Cast billing depth"
 							value={castDepth}
 							options={CAST_DEPTH_OPTIONS}
 							onChange={setCastDepth}
@@ -224,7 +240,9 @@ export function LibraryStatsPage(_props: LibraryStatsProps) {
 				<Panel
 					title="Ratings"
 					actions={
-						<Segmented
+						<SegmentedControl
+							size="sm"
+							ariaLabel="Rating source"
 							value={ratingSource}
 							options={RATING_OPTIONS}
 							onChange={setRatingSource}
@@ -366,36 +384,6 @@ function Tile({
 	) : (
 		<div class={styles.tile} title={hint}>
 			{body}
-		</div>
-	);
-}
-
-function Segmented<T extends string>({
-	value,
-	options,
-	onChange,
-}: {
-	value: T;
-	options: { value: T; label: string }[];
-	onChange: (v: T) => void;
-}) {
-	return (
-		<div class={styles.segmented} role="radiogroup">
-			{options.map((o) => (
-				<button
-					key={o.value}
-					type="button"
-					role="radio"
-					aria-checked={o.value === value}
-					class={`${styles.segment} ${o.value === value ? styles.segmentActive : ''}`}
-					onClick={(e) => {
-						e.stopPropagation();
-						onChange(o.value);
-					}}
-				>
-					{o.label}
-				</button>
-			))}
 		</div>
 	);
 }

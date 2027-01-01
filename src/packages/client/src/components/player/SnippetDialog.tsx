@@ -166,7 +166,7 @@ function SnippetEditor({ snippet }: { snippet: RecordedSnippet }) {
 
 	return (
 		// Not dismissible: a stray click outside must not lose the clip. The X
-		// acts as "Close for now" (keeps it); only Cancel deletes it.
+		// acts as "Close for now" (keeps it); only Discard deletes it.
 		<Modal
 			isOpen
 			onClose={hideSnippetDialog}
@@ -227,12 +227,12 @@ function SnippetEditor({ snippet }: { snippet: RecordedSnippet }) {
 
 				<div class={styles.actions}>
 					<Button
-						variant="ghost"
+						variant="danger"
 						onClick={discardSnippet}
 						disabled={busy}
 						title="Close and delete this snippet"
 					>
-						Cancel
+						Discard
 					</Button>
 					<Button
 						variant="secondary"

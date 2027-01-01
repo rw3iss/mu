@@ -1,4 +1,4 @@
-import { LIBRARY_URL_FILTER_PARAMS, type LibraryUrlFilterParam } from '@mu/shared';
+import { displayCodeName, LIBRARY_URL_FILTER_PARAMS, type LibraryUrlFilterParam } from '@mu/shared';
 import type { LibraryFilters } from './library.state';
 
 /**
@@ -10,7 +10,7 @@ import type { LibraryFilters } from './library.state';
  */
 
 /** Params kept in `LibraryFilters` fields of their own. */
-const FIELD_PARAMS = new Set<LibraryUrlFilterParam>([
+const FIELD_PARAMS = [
 	'genre',
 	'genreMode',
 	'yearFrom',
@@ -19,28 +19,27 @@ const FIELD_PARAMS = new Set<LibraryUrlFilterParam>([
 	'minVotes',
 	'minRuntime',
 	'maxRuntime',
-]);
+] as const satisfies readonly LibraryUrlFilterParam[];
+type FieldParam = (typeof FIELD_PARAMS)[number];
+const FIELD_PARAM_SET: ReadonlySet<string> = new Set(FIELD_PARAMS);
 
-/** Display-only params: shown in the filter chips, never sent to the API. */
-export const DISPLAY_ONLY_PARAMS = ['castName'] as const;
+/**
+ * Display-only params (shown in chips, never sent to the API). Empty now that
+ * `castName` is an API param; kept so existing imports compile.
+ */
+export const DISPLAY_ONLY_PARAMS: readonly string[] = [];
 
-export type AttrParam =
-	| Exclude<
-			LibraryUrlFilterParam,
-			| 'genre'
-			| 'genreMode'
-			| 'yearFrom'
-			| 'yearTo'
-			| 'minRating'
-			| 'minVotes'
-			| 'minRuntime'
-			| 'maxRuntime'
-	  >
-	| (typeof DISPLAY_ONLY_PARAMS)[number];
+/**
+ * Params kept in `LibraryFilters.attrs`. `castName` is listed explicitly so the
+ * type holds whether or not `@mu/shared` already includes it.
+ */
+export type AttrParam = Exclude<LibraryUrlFilterParam, FieldParam> | 'castName';
 
 export const ATTR_PARAMS: AttrParam[] = [
-	...(LIBRARY_URL_FILTER_PARAMS.filter((p) => !FIELD_PARAMS.has(p)) as AttrParam[]),
-	...DISPLAY_ONLY_PARAMS,
+	...new Set<AttrParam>([
+		...(LIBRARY_URL_FILTER_PARAMS.filter((p) => !FIELD_PARAM_SET.has(p)) as AttrParam[]),
+		'castName',
+	]),
 ];
 
 const num = (v: string | null): number | null => {
@@ -77,7 +76,7 @@ export function filtersFromSearch(search: string): Partial<LibraryFilters> | nul
 /** Write the filters into `url` (removing the ones that are not set). */
 export function writeFiltersToUrl(url: URL, f: LibraryFilters): void {
 	const sp = url.searchParams;
-	for (const k of [...LIBRARY_URL_FILTER_PARAMS, ...DISPLAY_ONLY_PARAMS]) sp.delete(k);
+	for (const k of new Set<string>([...LIBRARY_URL_FILTER_PARAMS, ...ATTR_PARAMS])) sp.delete(k);
 	if (f.genres.length) sp.set('genre', f.genres.join(','));
 	if (f.genres.length > 1 && f.genreMode === 'and') sp.set('genreMode', 'and');
 	const set = (k: string, v: number | null) => {
@@ -151,9 +150,6 @@ export interface FilterChip {
 	clear: Partial<LibraryFilters>;
 }
 
-const languageNames = safeDisplayNames('language');
-const regionNames = safeDisplayNames('region');
-
 /** One chip per active filter, for the Library's active-filter row. */
 export function describeFilters(f: LibraryFilters): FilterChip[] {
 	const chips: FilterChip[] = [];
@@ -217,8 +213,8 @@ export function describeFilters(f: LibraryFilters): FilterChip[] {
 		['writer', 'Writer'],
 		['studio', 'Studio'],
 		['keyword', 'Keyword'],
-		['language', 'Language', (v) => languageNames(v) ?? v],
-		['country', 'Country', (v) => regionNames(v) ?? v],
+		['language', 'Language', (v) => displayCodeName('language', v) ?? v],
+		['country', 'Country', (v) => displayCodeName('region', v) ?? v],
 		['contentRating', 'Rated'],
 		[
 			'resolution',
@@ -241,21 +237,4 @@ export function describeFilters(f: LibraryFilters): FilterChip[] {
 		chips.push({ id: 'added', label, clear: without('addedFrom', 'addedTo') });
 	}
 	return chips;
-}
-
-function safeDisplayNames(type: 'language' | 'region'): (code: string) => string | null {
-	let names: Intl.DisplayNames | null = null;
-	try {
-		names = new Intl.DisplayNames(['en'], { type });
-	} catch {
-		names = null;
-	}
-	return (code) => {
-		try {
-			const out = names?.of(type === 'region' ? code.toUpperCase() : code.toLowerCase());
-			return out && out.toLowerCase() !== code.toLowerCase() ? out : null;
-		} catch {
-			return null;
-		}
-	};
 }

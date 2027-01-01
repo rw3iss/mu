@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { Switch } from '@/components/common/Switch';
 import styles from '../Settings.module.scss';
 
 /**
@@ -30,18 +31,14 @@ export function Notifications() {
 						Show toast notifications when library scans start, complete, or fail
 					</span>
 				</div>
-				<label class={styles.toggle}>
-					<input
-						type="checkbox"
-						checked={notifyScanResults}
-						onChange={(e) => {
-							const checked = (e.target as HTMLInputElement).checked;
-							setNotifyScanResults(checked);
-							localStorage.setItem('mu_notify_scan', String(checked));
-						}}
-					/>
-					<span class={styles.toggleTrack} />
-				</label>
+				<Switch
+					checked={notifyScanResults}
+					onChange={(checked) => {
+						setNotifyScanResults(checked);
+						localStorage.setItem('mu_notify_scan', String(checked));
+					}}
+					ariaLabel="Notify for scan results"
+				/>
 			</div>
 
 			<div class={styles.settingRow}>
@@ -53,18 +50,14 @@ export function Notifications() {
 						Show a toast when someone replies to or reacts to your comments
 					</span>
 				</div>
-				<label class={styles.toggle}>
-					<input
-						type="checkbox"
-						checked={notifyComments}
-						onChange={(e) => {
-							const checked = (e.target as HTMLInputElement).checked;
-							setNotifyComments(checked);
-							localStorage.setItem('mu_notify_comments', String(checked));
-						}}
-					/>
-					<span class={styles.toggleTrack} />
-				</label>
+				<Switch
+					checked={notifyComments}
+					onChange={(checked) => {
+						setNotifyComments(checked);
+						localStorage.setItem('mu_notify_comments', String(checked));
+					}}
+					ariaLabel="Notify for comment replies and reactions"
+				/>
 			</div>
 
 			<div class={styles.settingRow}>
@@ -74,18 +67,14 @@ export function Notifications() {
 						Show toast notifications when movies are added to or removed from playlists
 					</span>
 				</div>
-				<label class={styles.toggle}>
-					<input
-						type="checkbox"
-						checked={notifyPlaylist}
-						onChange={(e) => {
-							const checked = (e.target as HTMLInputElement).checked;
-							setNotifyPlaylist(checked);
-							localStorage.setItem('mu_notify_playlist', String(checked));
-						}}
-					/>
-					<span class={styles.toggleTrack} />
-				</label>
+				<Switch
+					checked={notifyPlaylist}
+					onChange={(checked) => {
+						setNotifyPlaylist(checked);
+						localStorage.setItem('mu_notify_playlist', String(checked));
+					}}
+					ariaLabel="Notify for playlist changes"
+				/>
 			</div>
 		</div>
 	);

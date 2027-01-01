@@ -1,3 +1,4 @@
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import type { IncludeMode } from '@/services/discover.service';
 import styles from './IncludeToggle.module.scss';
 
@@ -25,18 +26,18 @@ interface IncludeToggleProps {
  */
 export function IncludeToggle({ value, onChange }: IncludeToggleProps) {
 	return (
-		<div class={styles.includeToggle} role="radiogroup" aria-label="Include">
-			{OPTIONS.map((o) => (
-				<button
-					key={o.id}
-					type="button"
-					title={o.title}
-					class={`${styles.includeBtn} ${value === o.id ? styles.includeActive : ''}`}
-					onClick={() => onChange(o.id)}
-				>
-					{o.label}
-				</button>
-			))}
-		</div>
+		<SegmentedControl
+			ariaLabel="Include"
+			value={value}
+			onChange={(mode) => {
+				if (mode !== value) onChange(mode);
+			}}
+			classes={{
+				root: styles.includeToggle,
+				segment: styles.includeBtn,
+				active: styles.includeActive,
+			}}
+			options={OPTIONS.map((o) => ({ value: o.id, label: o.label, title: o.title }))}
+		/>
 	);
 }

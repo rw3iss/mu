@@ -1,5 +1,10 @@
 import path from 'node:path';
-import type { MovieSubtitleInfo, SubtitleSearchResult } from '@mu/shared';
+import type {
+	JobStartedResponse,
+	MovieSubtitleInfo,
+	SubtitleBackfillStatus,
+	SubtitleSearchResult,
+} from '@mu/shared';
 import {
 	BadRequestException,
 	Body,
@@ -19,7 +24,7 @@ import { Roles } from '../../common/decorators/roles.decorator.js';
 import { SubtitleService } from './subtitle.service.js';
 import { SUBTITLE_EXTS, SubtitleIngestionService } from './subtitle-ingestion.service.js';
 import { SubtitleRemoteProxyService } from './subtitle-remote-proxy.service.js';
-import { type SubtitleBackfillState, SubtitleRepairService } from './subtitle-repair.service.js';
+import { SubtitleRepairService } from './subtitle-repair.service.js';
 import { SubtitleSearchService } from './subtitle-search.service.js';
 import { SubtitleTrackRow, SubtitleTracksRepository } from './subtitle-tracks.repository.js';
 
@@ -362,7 +367,7 @@ export class SubtitleManageController {
 	@Roles('admin')
 	@RequireAction('edit:app-settings')
 	@Post('admin/repair-missing')
-	repairMissing(@Body() body: { download?: boolean }): { ok: boolean; jobId: string } {
+	repairMissing(@Body() body: { download?: boolean }): JobStartedResponse {
 		return { ok: true, ...this.repairService.enqueueRepair(body?.download === true) };
 	}
 
@@ -370,11 +375,17 @@ export class SubtitleManageController {
 	@Roles('admin')
 	@RequireAction('edit:app-settings')
 	@Get('admin/backfill')
-	backfillStatus(): Omit<SubtitleBackfillState, 'pending' | 'notFoundIds'> & {
-		pendingCount: number;
-	} {
-		const { pending, notFoundIds: _ids, ...rest } = this.repairService.getState();
-		return { ...rest, pendingCount: pending.length };
+	backfillStatus(): SubtitleBackfillStatus {
+		const s = this.repairService.getState();
+		return {
+			pendingCount: s.pending.length,
+			downloaded: s.downloaded,
+			notFound: s.notFound,
+			failed: s.failed,
+			quotaResetAt: s.quotaResetAt,
+			lastRunAt: s.lastRunAt,
+			lastMessage: s.lastMessage,
+		};
 	}
 
 	/**

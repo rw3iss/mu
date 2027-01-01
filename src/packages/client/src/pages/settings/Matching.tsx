@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { route } from 'preact-router';
 import { Select } from '@/components/common/Select';
+import { Switch } from '@/components/common/Switch';
 import { api } from '@/services/api';
 import { settingsService } from '@/services/settings.service';
 import { notifyError, notifySuccess } from '@/state/notifications.state';
@@ -537,15 +538,7 @@ function ToggleRow({
 				<span class={styles.toggleLabel}>{label}</span>
 				<span class={styles.toggleDescription}>{description}</span>
 			</div>
-			<label class={styles.toggle}>
-				<input
-					type="checkbox"
-					checked={checked}
-					disabled={disabled}
-					onChange={(e) => onChange((e.target as HTMLInputElement).checked)}
-				/>
-				<span class={styles.toggleTrack} />
-			</label>
+			<Switch checked={checked} disabled={disabled} onChange={onChange} ariaLabel={label} />
 		</div>
 	);
 }

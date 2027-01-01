@@ -30,8 +30,8 @@
 	}
 
 	&:focus-visible {
-		outline: 2px solid var(--color-accent);
-		outline-offset: -2px;
+		outline: var(--focus-ring-width) solid var(--focus-ring-color);
+		outline-offset: calc(var(--focus-ring-width) * -1);
 	}
 
 	&:disabled {
@@ -44,12 +44,13 @@
 	width: 28px;
 }
 
+
 /* Fixed box so the widget does not change width between 85 and 145. */
 .glyph {
 	width: 38px;
 	font-variant-numeric: tabular-nums;
 	font-size: var(--font-size-sm);
-	font-weight: var(--font-weight-semibold, 600);
+	font-weight: var(--font-weight-semibold);
 	line-height: 1;
 	border-inline: 1px solid var(--color-border);
 	color: var(--color-text-secondary);
@@ -61,4 +62,19 @@
 .area {
 	zoom: var(--content-zoom, 1);
 	transition: --content-zoom var(--zoom-transition);
+}
+
+/* Touch targets: 44px tall, wider buttons on phones. */
+@include mobile {
+	.zoom {
+		height: 44px;
+	}
+
+	.btn {
+		width: 44px;
+	}
+
+	.glyph {
+		width: 48px;
+	}
 }

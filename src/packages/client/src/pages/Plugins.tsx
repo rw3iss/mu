@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/common/Modal';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
+import { Switch } from '@/components/common/Switch';
 import { Tabs } from '@/components/common/Tabs';
 import { pluginClientManager } from '@/plugins/plugin-client-manager';
 import {
@@ -276,15 +277,12 @@ export function Plugins(_props: PluginsProps) {
 										</Button>
 									) : (
 										<>
-											<label class={styles.toggle}>
-												<input
-													type="checkbox"
-													checked={plugin.enabled}
-													disabled={togglingName === plugin.name}
-													onChange={() => handleToggle(plugin)}
-												/>
-												<span class={styles.toggleTrack} />
-											</label>
+											<Switch
+												checked={plugin.enabled}
+												disabled={togglingName === plugin.name}
+												onChange={() => handleToggle(plugin)}
+												ariaLabel={`Enable ${plugin.displayName || plugin.name}`}
+											/>
 											{hasConfigurableSettings(plugin) && (
 												<Button
 													variant="ghost"
@@ -358,19 +356,13 @@ export function Plugins(_props: PluginsProps) {
 								</div>
 								<div class={styles.settingControl}>
 									{sv.definition.type === 'boolean' ? (
-										<label class={styles.toggle}>
-											<input
-												type="checkbox"
-												checked={sv.value as boolean}
-												onChange={(e) =>
-													handleSettingChange(
-														sv.definition.key,
-														(e.target as HTMLInputElement).checked,
-													)
-												}
-											/>
-											<span class={styles.toggleTrack} />
-										</label>
+										<Switch
+											checked={sv.value as boolean}
+											onChange={(checked) =>
+												handleSettingChange(sv.definition.key, checked)
+											}
+											ariaLabel={sv.definition.label}
+										/>
 									) : sv.definition.type === 'select' ? (
 										<Select
 											value={sv.value as string}

@@ -227,7 +227,7 @@ List the library, filtered, sorted and paginated.
 |---|---|---|---|
 | page, pageSize | query | number | Default 1 and 24; `pageSize` maximum 100 |
 | search | query | string | Title search |
-| genre | query | string | One genre or a comma-separated list. Provider aliases match too (`Science Fiction` also matches `Sci-Fi`) |
+| genre | query | string | One genre or a comma-separated list. Exact label match, case is ignored. Provider aliases match too (`Science Fiction` also matches `Sci-Fi`) |
 | genreMode | query | string | `or` (default) or `and` |
 | yearFrom, yearTo | query | number | Release year range |
 | minRating | query | number | Minimum IMDb rating, 0–10 |
@@ -237,6 +237,7 @@ List the library, filtered, sorted and paginated.
 | ratingSource | query | string | Rating that `minRating`/`maxRating` test: `imdb` (default), `tmdb`, `mu` |
 | cast | query | string | Cast member: TMDB person id, or an exact name |
 | castDepth | query | number | With `cast`: only the first N billed (5 = lead cast) |
+| castName | query | string | With a numeric `cast`: also match cast entries that have no TMDB id and this exact name (case is ignored) |
 | director, writer, studio, keyword | query | string | Exact name (case is ignored) |
 | language, country | query | string | Codes, for example `en`, `US` |
 | contentRating | query | string | Certification, for example `R` |
@@ -1409,7 +1410,7 @@ Counts are of *titles*: a TV series or collection counts once, and movies with t
 A row with an empty `key` is the "Unknown" group (no value). Rating ranges are `min` inclusive, `max` exclusive (like `maxRating`); runtime ranges are inclusive on both ends.
 
 ### `GET /api/v1/library/upload/pending`
-Uploaded video files that the scan has not imported yet. Each one leaves this list when `upload:imported` is sent for it.
+Uploaded video files that the scan has not imported yet. Only your own uploads are listed (admins see every uploader's). Each one leaves this list when `upload:imported` is sent for it, or after 2 hours if its upload was never finalized.
 
 **Scope:** `media:write`
 

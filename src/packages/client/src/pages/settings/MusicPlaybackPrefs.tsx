@@ -1,4 +1,5 @@
 import type { AudioQuality, ReplayGainMode } from '@mu/shared';
+import { Switch } from '@/components/common/Switch';
 import { getUiSettingSignal } from '@/hooks/useUiSetting';
 import { musicEnabled } from '@/state/features.state';
 import {
@@ -73,16 +74,11 @@ export function MusicPlaybackPrefs() {
 				<div class={styles.settingInfo}>
 					<span class={styles.settingLabel}>Gapless Playback</span>
 				</div>
-				<label class={styles.toggle}>
-					<input
-						type="checkbox"
-						checked={musicGapless.value}
-						onChange={(e) =>
-							setMusicPref('gapless', (e.target as HTMLInputElement).checked)
-						}
-					/>
-					<span class={styles.toggleTrack} />
-				</label>
+				<Switch
+					checked={musicGapless.value}
+					onChange={(checked) => setMusicPref('gapless', checked)}
+					ariaLabel="Gapless Playback"
+				/>
 			</div>
 			<div class={styles.settingRow}>
 				<div class={styles.settingInfo}>
@@ -91,16 +87,11 @@ export function MusicPlaybackPrefs() {
 						When you close a movie, continue the paused music.
 					</span>
 				</div>
-				<label class={styles.toggle}>
-					<input
-						type="checkbox"
-						checked={resumeAfterVideo.value}
-						onChange={(e) =>
-							setMusicPref('resumeAfterVideo', (e.target as HTMLInputElement).checked)
-						}
-					/>
-					<span class={styles.toggleTrack} />
-				</label>
+				<Switch
+					checked={resumeAfterVideo.value}
+					onChange={(checked) => setMusicPref('resumeAfterVideo', checked)}
+					ariaLabel="Resume Music After Video"
+				/>
 			</div>
 		</>
 	);

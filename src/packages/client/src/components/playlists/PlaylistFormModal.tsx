@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useId, useState } from 'preact/hooks';
 import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
+import { Switch } from '@/components/common/Switch';
 import styles from './PlaylistFormModal.module.scss';
 
 export interface PlaylistFormValues {
@@ -41,6 +42,15 @@ export function PlaylistFormModal({
 	const [isPublic, setIsPublic] = useState(false);
 	const [publicEdit, setPublicEdit] = useState(false);
 	const [saving, setSaving] = useState(false);
+	const uid = useId();
+	const ids = {
+		name: `${uid}-name`,
+		description: `${uid}-description`,
+		viewLabel: `${uid}-view-label`,
+		viewHint: `${uid}-view-hint`,
+		editLabel: `${uid}-edit-label`,
+		editHint: `${uid}-edit-hint`,
+	};
 
 	useEffect(() => {
 		if (!isOpen) return;
@@ -74,8 +84,11 @@ export function PlaylistFormModal({
 		<Modal isOpen={isOpen} onClose={onClose} title={title} size="md">
 			<form onSubmit={handleSubmit} class={styles.form}>
 				<div class={styles.field}>
-					<label class={styles.label}>Name</label>
+					<label class={styles.label} for={ids.name}>
+						Name
+					</label>
 					<input
+						id={ids.name}
 						type="text"
 						value={name}
 						onInput={(e) => setName((e.target as HTMLInputElement).value)}
@@ -86,8 +99,11 @@ export function PlaylistFormModal({
 					/>
 				</div>
 				<div class={styles.field}>
-					<label class={styles.label}>Description</label>
+					<label class={styles.label} for={ids.description}>
+						Description
+					</label>
 					<textarea
+						id={ids.description}
 						value={description}
 						onInput={(e) => setDescription((e.target as HTMLTextAreaElement).value)}
 						placeholder="Optional description"
@@ -97,41 +113,40 @@ export function PlaylistFormModal({
 				</div>
 				<div class={styles.publicRow}>
 					<div class={styles.publicInfo}>
-						<span class={styles.label}>Public View</span>
-						<span class={styles.publicHint}>Members can view it.</span>
+						<span class={styles.label} id={ids.viewLabel}>
+							Public View
+						</span>
+						<span class={styles.publicHint} id={ids.viewHint}>
+							Members can view it.
+						</span>
 					</div>
-					<label
-						class={`${styles.toggle} ${publicEdit ? styles.toggleLocked : ''}`}
+					<Switch
+						checked={isPublic || publicEdit}
+						disabled={publicEdit}
+						onChange={setIsPublic}
+						ariaLabelledby={ids.viewLabel}
+						ariaDescribedby={ids.viewHint}
 						title={publicEdit ? 'Public Edit implies Public View' : undefined}
-					>
-						<input
-							type="checkbox"
-							checked={isPublic || publicEdit}
-							disabled={publicEdit}
-							onChange={(e) => setIsPublic((e.target as HTMLInputElement).checked)}
-						/>
-						<span class={styles.toggleTrack} />
-					</label>
+					/>
 				</div>
 				<div class={styles.publicRow}>
 					<div class={styles.publicInfo}>
-						<span class={styles.label}>Public Edit</span>
-						<span class={styles.publicHint}>
+						<span class={styles.label} id={ids.editLabel}>
+							Public Edit
+						</span>
+						<span class={styles.publicHint} id={ids.editHint}>
 							Members can add and remove their own items.
 						</span>
 					</div>
-					<label class={styles.toggle}>
-						<input
-							type="checkbox"
-							checked={publicEdit}
-							onChange={(e) => {
-								const on = (e.target as HTMLInputElement).checked;
-								setPublicEdit(on);
-								if (on) setIsPublic(true);
-							}}
-						/>
-						<span class={styles.toggleTrack} />
-					</label>
+					<Switch
+						checked={publicEdit}
+						onChange={(on) => {
+							setPublicEdit(on);
+							if (on) setIsPublic(true);
+						}}
+						ariaLabelledby={ids.editLabel}
+						ariaDescribedby={ids.editHint}
+					/>
 				</div>
 				<div class={styles.actions}>
 					<Button variant="ghost" onClick={onClose}>

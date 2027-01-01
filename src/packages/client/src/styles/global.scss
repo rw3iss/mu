@@ -338,6 +338,12 @@ html[data-reduce-motion='true'] *::after {
   }
 }
 
+// Inline text link (accent, underline on hover, focus ring). Add a module
+// class next to it for size/spacing: class={`text-link ${styles.x}`}.
+.text-link {
+  @include text-link;
+}
+
 // Briefly highlights a comment navigated to via /movie/:id?comment=<id>.
 .comment-highlight {
   outline: 2px solid var(--color-accent);

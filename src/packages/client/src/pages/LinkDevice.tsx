@@ -74,9 +74,17 @@ export function LinkDevice(_props: LinkProps) {
 							void lookup();
 						}}
 					>
-						<p class={devStyles.lede}>Enter the code shown on your TV or device.</p>
+						<p id="link-code-hint" class={devStyles.lede}>
+							Enter the code shown on your TV or device.
+						</p>
 						<input
+							type="text"
 							class={styles.codeInput}
+							aria-label="Device code"
+							aria-describedby={
+								error ? 'link-code-hint link-error' : 'link-code-hint'
+							}
+							aria-invalid={error ? true : undefined}
 							value={code}
 							placeholder="XXXX-XXXX"
 							maxLength={9}
@@ -149,7 +157,11 @@ export function LinkDevice(_props: LinkProps) {
 					<p class={styles.done}>Denied. The device was not connected.</p>
 				)}
 
-				{error && <p class={styles.error}>{error}</p>}
+				{error && (
+					<p id="link-error" class={styles.error} role="alert">
+						{error}
+					</p>
+				)}
 			</div>
 		</div>
 	);

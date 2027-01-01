@@ -97,12 +97,9 @@ export class StreamController {
 		@CurrentUser() user: any,
 		@Req() req: any,
 	) {
-		// Honor reverse-proxy forwarded address when present so the
-		// admin sees the real client, not the proxy. Fastify already
-		// parses X-Forwarded-For into request.ip when trustProxy is on.
-		const forwardedFor = req.headers?.['x-forwarded-for'] as string | undefined;
-		const ipAddress =
-			(forwardedFor ? forwardedFor.split(',')[0]?.trim() : undefined) ?? req.ip ?? undefined;
+		// Fastify resolves X-Forwarded-For into req.ip for trusted (loopback)
+		// proxies only, so the admin sees the real client, not nginx.
+		const ipAddress: string | undefined = req.ip ?? undefined;
 		const result = await this.streamService.startStream(movieId, user.sub ?? user.id, {
 			quality,
 			audioTrack: audioTrack ? parseInt(audioTrack, 10) : undefined,

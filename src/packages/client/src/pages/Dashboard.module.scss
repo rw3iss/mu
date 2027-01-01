@@ -52,15 +52,7 @@
 .seeStats {
   margin-left: var(--space-md);
   font-size: var(--font-size-sm);
-  color: var(--color-accent);
-  text-decoration: none;
   white-space: nowrap;
-
-  &:hover {
-    text-decoration: underline;
-  }
-
-  @include focus-ring(false);
 }
 
 .welcomeStat {

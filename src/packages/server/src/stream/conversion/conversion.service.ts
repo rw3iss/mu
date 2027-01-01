@@ -15,7 +15,11 @@ import {
 import { SettingsService } from '../../settings/settings.service.js';
 import { MemoryCacheService } from '../memory-cache/memory-cache.service.js';
 import { SubtitleService } from '../subtitles/subtitle.service.js';
-import type { SubtitleTrackRow } from '../subtitles/subtitle-tracks.repository.js';
+import {
+	type SubtitleTrackRow,
+	SubtitleTracksRepository,
+	serializeTracks,
+} from '../subtitles/subtitle-tracks.repository.js';
 import { TranscoderService } from '../transcoder/transcoder.service.js';
 
 /** What the planner decided to do with a file. */
@@ -156,6 +160,7 @@ export class ConversionService {
 		private readonly events: EventsService,
 		private readonly memoryCache: MemoryCacheService,
 		private readonly subtitles: SubtitleService,
+		private readonly tracksRepo: SubtitleTracksRepository,
 	) {}
 
 	getConfig() {
@@ -656,13 +661,21 @@ export class ConversionService {
 
 		// The MP4 output carries no subtitle streams: copy the original's text
 		// subtitles to sidecars first (the original is deleted below).
-		const subtitleTracks = inPlace ? await this.keepSubtitles(file, srcPath, finalPath) : null;
+		const kept = inPlace ? await this.keepSubtitles(file, srcPath, finalPath) : null;
+		const subtitleTracks = kept?.rows ?? null;
+		// Sidecars this run wrote. Removed again when the conversion fails while
+		// the original (which still holds the subtitles) is on disk.
+		const dropNewSidecars = async () => {
+			if (!kept?.created.length || !existsSync(srcPath)) return;
+			for (const name of kept.created) await this.safeUnlink(path.join(dir, name));
+		};
 
 		try {
 			await this.safeUnlink(finalPath);
 			await rename(tempPath, finalPath);
 		} catch (err) {
 			await this.safeUnlink(tempPath);
+			await dropNewSidecars();
 			return { ...base, status: 'failed', reason: `move-failed: ${(err as Error).message}` };
 		}
 
@@ -671,41 +684,57 @@ export class ConversionService {
 			// handler purges a movie whose last available file disappears; with
 			// the row still on srcPath it deleted the movie (ratings, history)
 			// and the new file was re-imported as a different movie.
-			this.database.db
-				.update(movieFiles)
-				.set({
-					filePath: finalPath,
-					fileName: path.basename(finalPath),
-					// Keep the downloaded name (e.g. "…Uncut…") through the rename.
-					originalFileName:
-						file.originalFileName ?? file.fileName ?? path.basename(srcPath),
-					fileSize: probe.sizeBytes,
-					codecVideo:
-						probe.codecVideo ??
-						(!cpu &&
-						(plan.action === 'reencode-av1' ||
-							(plan.action === 'shrink' && this.nvencActive()))
-							? 'av1'
-							: 'h264'),
-					codecAudio: probe.codecAudio ?? 'aac',
-					// Refresh from the file we just wrote. Conversion can change
-					// the track set, and a stale list made the player offer
-					// audio tracks that no longer exist in the file (picking one
-					// silently did nothing).
-					audioTracks: JSON.stringify(probe.audioTracks ?? []),
-					// Same for subtitles: the sidecars written above plus the
-					// existing external ones — never embedded rows the MP4 lacks.
-					...(subtitleTracks ? { subtitleTracks: JSON.stringify(subtitleTracks) } : {}),
-					containerFormat: 'mp4',
-					videoWidth: probe.videoWidth ?? file.videoWidth ?? null,
-					videoHeight: probe.videoHeight ?? file.videoHeight ?? null,
-					videoBitDepth: probe.videoBitDepth ?? null,
-					videoProfile: probe.videoProfile ?? null,
-					fileModifiedAt: new Date().toISOString(),
-					available: true,
-				})
-				.where(eq(movieFiles.id, file.id))
-				.run();
+			try {
+				this.database.db
+					.update(movieFiles)
+					.set({
+						filePath: finalPath,
+						fileName: path.basename(finalPath),
+						// Keep the downloaded name (e.g. "…Uncut…") through the rename.
+						originalFileName:
+							file.originalFileName ?? file.fileName ?? path.basename(srcPath),
+						fileSize: probe.sizeBytes,
+						codecVideo:
+							probe.codecVideo ??
+							(!cpu &&
+							(plan.action === 'reencode-av1' ||
+								(plan.action === 'shrink' && this.nvencActive()))
+								? 'av1'
+								: 'h264'),
+						codecAudio: probe.codecAudio ?? 'aac',
+						// Refresh from the file we just wrote. Conversion can change
+						// the track set, and a stale list made the player offer
+						// audio tracks that no longer exist in the file (picking one
+						// silently did nothing).
+						audioTracks: JSON.stringify(probe.audioTracks ?? []),
+						// Same for subtitles: the sidecars written above plus the
+						// existing external ones — never embedded rows the MP4 lacks.
+						...(subtitleTracks
+							? { subtitleTracks: serializeTracks(subtitleTracks) }
+							: {}),
+						containerFormat: 'mp4',
+						videoWidth: probe.videoWidth ?? file.videoWidth ?? null,
+						videoHeight: probe.videoHeight ?? file.videoHeight ?? null,
+						videoBitDepth: probe.videoBitDepth ?? null,
+						videoProfile: probe.videoProfile ?? null,
+						fileModifiedAt: new Date().toISOString(),
+						available: true,
+					})
+					.where(eq(movieFiles.id, file.id))
+					.run();
+			} catch (err) {
+				// Row still on the original: drop the unrecorded new file (a scan
+				// would index it as a duplicate) and the sidecars written for it.
+				if (path.resolve(finalPath) !== path.resolve(srcPath)) {
+					await this.safeUnlink(finalPath);
+				}
+				await dropNewSidecars();
+				return {
+					...base,
+					status: 'failed',
+					reason: `db-update-failed: ${(err as Error).message}`,
+				};
+			}
 			// New file verified, in place and recorded — now drop the original.
 			if (path.resolve(finalPath) !== path.resolve(srcPath)) {
 				await this.safeUnlink(srcPath);
@@ -745,20 +774,15 @@ export class ConversionService {
 	 * Subtitle rows for the converted file: each embedded text track of the
 	 * source exported to a `.srt` sidecar, then the existing external
 	 * tracks. The default flag follows its track (an embedded default moves
-	 * to its sidecar). Indexes are renumbered by position.
+	 * to its sidecar). Indexes are renumbered by position. `created` lists the
+	 * sidecar names this call wrote (not identical ones already on disk).
 	 */
 	private async keepSubtitles(
 		file: { subtitleTracks?: string | null },
 		srcPath: string,
 		finalPath: string,
-	): Promise<SubtitleTrackRow[]> {
-		let stored: SubtitleTrackRow[] = [];
-		try {
-			const parsed = JSON.parse(file.subtitleTracks || '[]');
-			if (Array.isArray(parsed)) stored = parsed;
-		} catch {
-			stored = [];
-		}
+	): Promise<{ rows: SubtitleTrackRow[]; created: string[] }> {
+		const stored = this.tracksRepo.parseTracks(file.subtitleTracks ?? null);
 		const dir = path.dirname(srcPath);
 		const oldBase = path.basename(srcPath, path.extname(srcPath));
 		const externals = stored
@@ -785,6 +809,7 @@ export class ConversionService {
 					title: e.title || e.language.toUpperCase(),
 					external: true,
 					fileName: e.fileName,
+					...(e.forced ? { forced: true } : {}),
 					...(embeddedDefault?.index === e.fromIndex ? { default: true } : {}),
 				})),
 			...externals,
@@ -794,7 +819,10 @@ export class ConversionService {
 				`Kept ${exported.length} subtitle track(s) of ${path.basename(srcPath)} as sidecar files`,
 			);
 		}
-		return rows.map((t, i) => ({ ...t, index: i }));
+		return {
+			rows: rows.map((t, i) => ({ ...t, index: i })),
+			created: exported.filter((e) => e.created).map((e) => e.fileName),
+		};
 	}
 
 	private fmt(bytes: unknown): string {

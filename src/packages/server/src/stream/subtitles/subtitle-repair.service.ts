@@ -8,7 +8,11 @@ import { JobManagerService } from '../../jobs/job-manager.service.js';
 import { SettingsService } from '../../settings/settings.service.js';
 import { SubtitleService } from './subtitle.service.js';
 import { SubtitleIngestionService } from './subtitle-ingestion.service.js';
-import { SubtitleQuotaError, SubtitleSearchService } from './subtitle-search.service.js';
+import {
+	SubtitleQuotaError,
+	type SubtitleSearchOutcome,
+	SubtitleSearchService,
+} from './subtitle-search.service.js';
 import { type SubtitleTrackRow, SubtitleTracksRepository } from './subtitle-tracks.repository.js';
 
 export const SUBTITLE_REPAIR_JOB = 'subtitles-repair';
@@ -46,6 +50,27 @@ const EMPTY_STATE: SubtitleBackfillState = {
 	lastMessage: null,
 };
 
+/**
+ * External rows keep their index unless it collides with a kept embedded
+ * index (or another external); colliding rows get the lowest free index.
+ * Players remember a choice by index, so renumbering is kept to a minimum.
+ */
+function keepIndices(embedded: number[], externals: SubtitleTrackRow[]): SubtitleTrackRow[] {
+	const taken = new Set(embedded);
+	const keep = externals.map((t) => {
+		if (taken.has(t.index)) return false;
+		taken.add(t.index);
+		return true;
+	});
+	let next = 0;
+	return externals.map((t, i) => {
+		if (keep[i]) return t;
+		while (taken.has(next)) next++;
+		taken.add(next);
+		return { ...t, index: next };
+	});
+}
+
 const isEnglish = (lang?: string) => /^(en|eng|english)$/i.test((lang ?? '').trim());
 
 /**
@@ -62,6 +87,10 @@ const isEnglish = (lang?: string) => /^(en|eng|english)$/i.test((lang ?? '').tri
 @Injectable()
 export class SubtitleRepairService implements OnModuleInit {
 	private readonly logger = new Logger(SubtitleRepairService.name);
+	/** A backfill run is in progress (only one runs at a time). */
+	private running = false;
+	/** Ids a repair queued while a backfill was running; the run merges them. */
+	private readonly incoming = new Set<string>();
 
 	constructor(
 		private readonly database: DatabaseService,
@@ -143,11 +172,13 @@ export class SubtitleRepairService implements OnModuleInit {
 			const kept = embedded
 				.filter((t) => t.index < streamCount)
 				.sort((a, b) => a.index - b.index);
-			const externals = stored.filter((t) => t.external);
+			// Embedded rows keep their stream index (it drives extraction).
 			const rows: SubtitleTrackRow[] = [
-				// Embedded rows keep their stream index (it drives extraction).
 				...kept,
-				...externals.map((t, j) => ({ ...t, index: kept.length + j })),
+				...keepIndices(
+					kept.map((t) => t.index),
+					stored.filter((t) => t.external),
+				),
 			];
 			await this.tracksRepo.setTracks(f.id, rows);
 			await this.subtitles.clearCache(f.id);
@@ -157,7 +188,12 @@ export class SubtitleRepairService implements OnModuleInit {
 		}
 
 		const prior = this.getState();
-		if (download && (queue.length || prior.pending.length || prior.notFoundIds.length)) {
+		if (download && this.running) {
+			// A backfill owns the state right now: hand it the new ids (it merges
+			// them into its run) instead of writing a state it would overwrite.
+			// Retry earlier misses too: a provider may have been down or added since.
+			for (const id of [...queue, ...prior.notFoundIds]) this.incoming.add(id);
+		} else if (download && (queue.length || prior.pending.length || prior.notFoundIds.length)) {
 			const state = prior;
 			const pending = new Set(state.pending);
 			for (const id of queue) pending.add(id);
@@ -209,6 +245,31 @@ export class SubtitleRepairService implements OnModuleInit {
 
 	/** Download an English subtitle for each pending file until the quota runs out. */
 	async backfill(helpers: JobHelpers | null): Promise<{ downloaded: number; left: number }> {
+		if (this.running) {
+			helpers?.setDetails('Another subtitle backfill is already running');
+			return { downloaded: 0, left: this.getState().pending.length };
+		}
+		this.running = true;
+		try {
+			return await this.runBackfill(helpers);
+		} finally {
+			this.running = false;
+		}
+	}
+
+	/** Move ids queued by a repair during this run into the run's state. */
+	private mergeIncoming(state: SubtitleBackfillState): void {
+		if (this.incoming.size === 0) return;
+		const pending = new Set(state.pending);
+		for (const id of this.incoming) pending.add(id);
+		state.notFoundIds = state.notFoundIds.filter((id) => !this.incoming.has(id));
+		state.pending = [...pending];
+		this.incoming.clear();
+	}
+
+	private async runBackfill(
+		helpers: JobHelpers | null,
+	): Promise<{ downloaded: number; left: number }> {
 		const state = this.getState();
 		if (state.pending.length === 0) return { downloaded: 0, left: 0 };
 		// `quotaResetAt` is the OpenSubtitles quota. While it is used up, Subdl
@@ -227,10 +288,23 @@ export class SubtitleRepairService implements OnModuleInit {
 		state.pending = this.prioritize(state.pending);
 		const total = state.pending.length;
 		let downloadedNow = 0;
+		// Mid-run saves include the deferred ids, so a crash can't drop them.
+		const save = () => {
+			const waiting = new Set(state.pending);
+			this.saveState({
+				...state,
+				pending: [...state.pending, ...deferred.filter((id) => !waiting.has(id))],
+			});
+		};
+		const pause = () => new Promise((r) => setTimeout(r, PAUSE_BETWEEN_MS));
 
-		while (state.pending.length) {
+		while (true) {
+			this.mergeIncoming(state);
+			if (!state.pending.length) break;
 			const fileId = state.pending[0]!;
-			helpers?.reportProgress(Math.round(((total - state.pending.length) / total) * 100));
+			helpers?.reportProgress(
+				Math.round((Math.max(0, total - state.pending.length) / Math.max(total, 1)) * 100),
+			);
 			const row = this.database.db
 				.select({
 					id: movieFiles.id,
@@ -255,9 +329,9 @@ export class SubtitleRepairService implements OnModuleInit {
 			}
 
 			helpers?.setDetails(`${row.title}: searching (${state.pending.length} left)`);
-			let results: Awaited<ReturnType<SubtitleSearchService['search']>>;
+			let outcome: SubtitleSearchOutcome;
 			try {
-				results = await this.search.search({
+				outcome = await this.search.searchDetailed({
 					title: row.title,
 					imdbId: row.imdbId ?? undefined,
 					tmdbId: row.tmdbId ?? undefined,
@@ -269,8 +343,18 @@ export class SubtitleRepairService implements OnModuleInit {
 				state.failed++;
 				state.lastMessage = `Search failed for ${row.title}: ${(err as Error).message}`;
 				state.pending.shift();
-				this.saveState(state);
+				save();
+				await pause();
 				continue;
+			}
+			const { results, errors } = outcome;
+			const subdlLimited = errors.find(
+				(e) => e.provider === 'subdl' && /\b429\b/.test(e.message),
+			);
+			if (subdlLimited) {
+				// Subdl rate limit: stop; the file stays pending for the next tick.
+				state.lastMessage = `Subdl search limit reached: ${subdlLimited.message}`;
+				break;
 			}
 			const english = results.filter((r) => isEnglish(r.language));
 			const best = english
@@ -283,14 +367,23 @@ export class SubtitleRepairService implements OnModuleInit {
 						Number(!!a.hearingImpaired) - Number(!!b.hearingImpaired) ||
 						(b.downloads ?? 0) - (a.downloads ?? 0),
 				)[0];
-			if (!best && english.length > 0) {
+			if (!best && (english.length > 0 || errors.length > 0)) {
+				// Only a blocked provider has it, or a provider failed: not a
+				// real miss — keep it for the next run.
 				deferred.push(state.pending.shift()!);
+				if (errors.length) {
+					state.lastMessage = `Search incomplete for ${row.title}: ${errors
+						.map((e) => `${e.provider}: ${e.message}`)
+						.join('; ')}`;
+				}
+				await pause();
 				continue;
 			}
 			if (!best) {
 				state.notFound++;
 				state.notFoundIds.push(state.pending.shift()!);
-				this.saveState(state);
+				save();
+				await pause();
 				continue;
 			}
 
@@ -320,7 +413,7 @@ export class SubtitleRepairService implements OnModuleInit {
 						dl.resetAt ?? new Date(Date.now() + QUOTA_FALLBACK_MS).toISOString();
 					osBlocked = true;
 					if (!subdl) {
-						this.saveState(state);
+						save();
 						break;
 					}
 				}
@@ -330,8 +423,11 @@ export class SubtitleRepairService implements OnModuleInit {
 						err.resetAt ?? new Date(Date.now() + QUOTA_FALLBACK_MS).toISOString();
 					state.lastMessage = err.message;
 					osBlocked = true;
-					this.saveState(state);
-					if (subdl) continue; // same file again, Subdl only
+					save();
+					if (subdl) {
+						await pause();
+						continue; // same file again, Subdl only
+					}
 					break;
 				}
 				if (best.provider === 'subdl' && /\b429\b/.test((err as Error).message)) {
@@ -343,11 +439,15 @@ export class SubtitleRepairService implements OnModuleInit {
 				state.lastMessage = `Download failed for ${row.title}: ${(err as Error).message}`;
 				state.pending.shift();
 			}
-			this.saveState(state);
-			await new Promise((r) => setTimeout(r, PAUSE_BETWEEN_MS));
+			save();
+			await pause();
 		}
 
-		state.pending.push(...deferred);
+		// No await between this merge and the end of the run: a repair that
+		// starts later sees `running` false and writes the state itself.
+		this.mergeIncoming(state);
+		const waiting = new Set(state.pending);
+		state.pending.push(...deferred.filter((id) => !waiting.has(id)));
 		this.saveState(state);
 		this.logger.log(
 			`Subtitle backfill: ${downloadedNow} downloaded, ${state.pending.length} left` +

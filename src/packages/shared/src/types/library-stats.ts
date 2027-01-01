@@ -142,3 +142,30 @@ export function resolutionBucket(resolution: string | null | undefined): string 
 	if (!Number.isFinite(n) || n <= 0) return null;
 	return RESOLUTION_BUCKETS.find((b) => n >= b.min && n < b.max)?.key ?? null;
 }
+
+const displayNameCache = new Map<string, Intl.DisplayNames | null>();
+
+/**
+ * English name of a language or region code ("en" → "English", "US" →
+ * "United States"), or null when unknown / the same as the code. Shared by
+ * the stats builder and the Library filter chips so both label alike.
+ */
+export function displayCodeName(type: 'language' | 'region', code: string): string | null {
+	const trimmed = code.trim();
+	if (!trimmed) return null;
+	let names = displayNameCache.get(type);
+	if (names === undefined) {
+		try {
+			names = new Intl.DisplayNames(['en'], { type });
+		} catch {
+			names = null;
+		}
+		displayNameCache.set(type, names);
+	}
+	try {
+		const out = names?.of(type === 'region' ? trimmed.toUpperCase() : trimmed.toLowerCase());
+		return out && out.toLowerCase() !== trimmed.toLowerCase() ? out : null;
+	} catch {
+		return null;
+	}
+}

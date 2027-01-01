@@ -20,25 +20,71 @@ export function getMovieProgress(movieId: string): number | undefined {
 	return processingProgress.value.get(movieId);
 }
 
-/** Fetch processing movie IDs from the server */
-export async function fetchProcessingMovies(): Promise<void> {
+/** Id of the latest request; an older response arriving late is ignored. */
+let fetchSeq = 0;
+let inFlight: Promise<void> | null = null;
+let queued: Promise<void> | null = null;
+
+async function doFetch(): Promise<void> {
+	const seq = ++fetchSeq;
 	try {
 		const { movieIds } = await api.get<{ movieIds: string[] }>('/jobs/processing-movies');
-		processingMovieIds.value = new Set(movieIds);
+		if (seq !== fetchSeq) return;
+		const ids = new Set(movieIds);
+		processingMovieIds.value = ids;
+		// Drop progress for movies no longer processing (missed completion events).
+		const progress = processingProgress.value;
+		if ([...progress.keys()].some((id) => !ids.has(id))) {
+			const next = new Map<string, number>();
+			for (const [id, pct] of progress) if (ids.has(id)) next.set(id, pct);
+			processingProgress.value = next;
+		}
 	} catch {
 		// Silently fail — non-critical
 	}
 }
 
+/**
+ * Fetch processing movie IDs from the server. Coalesced: at most one request
+ * in flight plus one queued (which then sees every change made meanwhile).
+ */
+export function fetchProcessingMovies(): Promise<void> {
+	if (!inFlight) {
+		inFlight = doFetch().finally(() => {
+			inFlight = null;
+		});
+		return inFlight;
+	}
+	if (!queued) {
+		queued = inFlight.then(() => {
+			queued = null;
+			return fetchProcessingMovies();
+		});
+	}
+	return queued;
+}
+
+let initialized = false;
+
 /** Initialize processing state: fetch + subscribe to WebSocket events */
 export function initProcessingState(): void {
-	fetchProcessingMovies();
+	if (initialized) return;
+	initialized = true;
+	const initAt = Date.now();
+	void fetchProcessingMovies();
 
 	// Subscribe to job events channel so the server broadcasts them to us
 	wsService.subscribe('job');
 
 	// Events may have been missed while the socket was down (server restart).
-	wsService.on('ws:open', () => fetchProcessingMovies());
+	// The first open right after boot is the initial connect — the fetch above
+	// already covers it.
+	let skipFirstOpen = true;
+	wsService.on('ws:open', () => {
+		const skip = skipFirstOpen && Date.now() - initAt < 10_000;
+		skipFirstOpen = false;
+		if (!skip) void fetchProcessingMovies();
+	});
 
 	// A queued or started job marks its movie as processing.
 	const handleActive = (data: unknown) => {
@@ -79,7 +125,7 @@ export function initProcessingState(): void {
 			nextProgress.delete(ev.payload.movieId);
 			processingProgress.value = nextProgress;
 			// Re-fetch to get accurate state (there might be other jobs for the same movie)
-			fetchProcessingMovies();
+			void fetchProcessingMovies();
 		}
 	};
 	wsService.on('job:completed', handleDone);

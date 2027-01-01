@@ -1,0 +1,72 @@
+// On/off switch (44×24). The checkbox is visually hidden but stays focusable;
+// the track shows checked, disabled and keyboard-focus states.
+.switch {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-sm);
+	flex-shrink: 0;
+	cursor: pointer;
+}
+
+.disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+.input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.track {
+	position: relative;
+	display: inline-block;
+	flex-shrink: 0;
+	width: 44px;
+	height: 24px;
+	background: var(--color-bg-elevated);
+	border: 1px solid var(--color-border-strong);
+	border-radius: var(--radius-full);
+	transition:
+		background var(--transition-fast),
+		border-color var(--transition-fast);
+
+	&::after {
+		content: '';
+		position: absolute;
+		top: 2px;
+		left: 2px;
+		width: 18px;
+		height: 18px;
+		background: var(--color-text-secondary);
+		border-radius: 50%;
+		transition:
+			transform var(--transition-fast),
+			background var(--transition-fast);
+	}
+}
+
+.input:checked + .track {
+	background: var(--color-btn-bg);
+	border-color: var(--color-btn-bg);
+
+	&::after {
+		transform: translateX(20px);
+		background: var(--color-btn-text);
+	}
+}
+
+.input:focus-visible + .track {
+	outline: var(--focus-ring-width) solid var(--focus-ring-color);
+	outline-offset: var(--focus-ring-offset);
+}
+
+.label {
+	font-size: var(--font-size-sm);
+	color: var(--color-text-primary);
+}

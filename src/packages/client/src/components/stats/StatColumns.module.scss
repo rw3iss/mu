@@ -12,7 +12,7 @@
 
   strong {
     color: var(--color-text-primary);
-    font-weight: var(--font-weight-semibold, 600);
+    font-weight: var(--font-weight-semibold);
   }
 }
 
@@ -26,6 +26,9 @@
   gap: 2px;
   height: 160px;
   border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+
+  @include focus-ring(false);
 }
 
 .slot {
@@ -39,15 +42,13 @@
   &[href] {
     cursor: pointer;
   }
-
-  @include focus-ring(false);
 }
 
 .col {
   display: block;
   width: 100%;
   background: var(--color-accent);
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   opacity: 0.85;
   transition: height var(--transition-normal), opacity var(--transition-fast);
 }

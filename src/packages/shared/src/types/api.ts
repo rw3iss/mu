@@ -89,6 +89,11 @@ export interface MovieListQuery extends PaginationQuery {
 	cast?: string;
 	/** With `cast`: only count the first N billed (e.g. 5 = lead cast). */
 	castDepth?: number;
+	/**
+	 * With a numeric `cast` (TMDB id): also match cast entries that have no
+	 * TMDB id and carry this name (case-insensitive), as the stats page merges them.
+	 */
+	castName?: string;
 	director?: string;
 	writer?: string;
 	/** Production company. */
@@ -128,6 +133,7 @@ export const LIBRARY_URL_FILTER_PARAMS = [
 	'maxRuntime',
 	'cast',
 	'castDepth',
+	'castName',
 	'director',
 	'writer',
 	'studio',

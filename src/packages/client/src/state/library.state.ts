@@ -4,7 +4,7 @@ import { route } from 'preact-router';
 import { getUiSetting, setUiSetting } from '@/hooks/useUiSetting';
 import { moviesService } from '@/services/movies.service';
 import { pageGroups } from './groups.state';
-import { type AttrParam, DISPLAY_ONLY_PARAMS, syncFiltersToUrl } from './libraryUrlFilters';
+import { type AttrParam, syncFiltersToUrl } from './libraryUrlFilters';
 
 // ============================================
 // Types
@@ -242,7 +242,11 @@ export const totalPages = computed(() => Math.ceil(totalMovies.value / pageSize.
 // Actions
 // ============================================
 
+/** Id of the latest `fetchMovies` call; older responses are dropped. */
+let fetchMoviesSeq = 0;
+
 export async function fetchMovies(page = 1): Promise<void> {
+	const seq = ++fetchMoviesSeq;
 	currentPage.value = page;
 
 	// No type selected → show nothing and skip the request entirely. Keeps the
@@ -281,8 +285,7 @@ export async function fetchMovies(page = 1): Promise<void> {
 		if (filters.value.runtimeMin != null) params.minRuntime = String(filters.value.runtimeMin);
 		if (filters.value.runtimeMax != null) params.maxRuntime = String(filters.value.runtimeMax);
 		for (const [key, value] of Object.entries(filters.value.attrs)) {
-			if (value && !(DISPLAY_ONLY_PARAMS as readonly string[]).includes(key))
-				params[key] = value;
+			if (value) params[key] = value;
 		}
 
 		// The Library shows ALL movies, including ones marked hidden (the Hidden
@@ -311,6 +314,8 @@ export async function fetchMovies(page = 1): Promise<void> {
 		}
 
 		const response = await moviesService.list(params);
+		// A newer fetch started while this one was in flight — its result wins.
+		if (seq !== fetchMoviesSeq) return;
 		movies.value = response.movies;
 		// Page's interleaved group stacks (mixed view). Empty for other modes.
 		pageGroups.value = response.groups ?? [];
@@ -325,9 +330,9 @@ export async function fetchMovies(page = 1): Promise<void> {
 			remoteServerList.value = rs.map((s: any) => ({ id: s.id, name: s.name }));
 		}
 	} catch (error) {
-		console.error('Failed to fetch movies:', error);
+		if (seq === fetchMoviesSeq) console.error('Failed to fetch movies:', error);
 	} finally {
-		isLoading.value = false;
+		if (seq === fetchMoviesSeq) isLoading.value = false;
 	}
 }
 

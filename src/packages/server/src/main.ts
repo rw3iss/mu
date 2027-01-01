@@ -234,7 +234,11 @@ async function bootstrap() {
 						? { target: 'pino-pretty', options: { colorize: true } }
 						: undefined,
 			},
-			trustProxy: true,
+			// Trust X-Forwarded-For only from the local reverse proxy (nginx on
+			// the same box), so `req.ip` is the real client and a remote caller
+			// can't spoof it to dodge rate limits. MU_TRUST_PROXY overrides
+			// (comma-separated IPs/CIDRs, e.g. a docker network).
+			trustProxy: process.env.MU_TRUST_PROXY?.trim() || 'loopback',
 			// Fastify's router defaults to 100 chars per :param. Share-link
 			// tokens (JWTs) are ~200+ chars; without this they silently 404.
 			// Allow up to 4 KB so any future long-id routes (UUIDs, tokens)

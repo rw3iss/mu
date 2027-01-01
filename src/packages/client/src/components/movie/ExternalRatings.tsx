@@ -1,7 +1,10 @@
+import type { Movie } from '@mu/shared';
 import { shownRatings } from '@/state/ratingDisplay.state';
 import styles from './ExternalRatings.module.scss';
+import { shouldShowMuRating } from './mu-rating';
 
-interface ExternalRatingsProps {
+/** Cached member average + count (movies.mu_rating / mu_rating_count). */
+interface ExternalRatingsProps extends Pick<Movie, 'muRating' | 'muRatingCount'> {
 	imdbRating?: number;
 	rtRating?: number;
 	metacriticRating?: number;
@@ -14,9 +17,6 @@ interface ExternalRatingsProps {
 	tmdbVotes?: number;
 	/** TMDB id, so the score can link back to the source. */
 	tmdbId?: number;
-	/** Cached member average + count (movies.mu_rating / mu_rating_count). */
-	muRating?: number | null;
-	muRatingCount?: number;
 	/** True when the current user's own rating is part of muRatingCount. */
 	userRated?: boolean;
 	/** Opens the member-ratings list. */
@@ -54,9 +54,9 @@ export function ExternalRatings({
 	if (!show.rt) rtRating = undefined;
 	if (!show.mc) metacriticRating = undefined;
 	// The Mu badge shows only when someone other than the viewer has rated —
-	// the viewer's own score already sits in "Your Rating".
-	const others = muRatingCount - (userRated ? 1 : 0);
-	const mu = show.mu && others > 0 && muAvg != null ? muAvg : null;
+	// the viewer's own score already sits in "Your Rating" (shared rule).
+	const mu =
+		show.mu && muAvg != null && shouldShowMuRating(muRatingCount, userRated) ? muAvg : null;
 
 	const hasAny =
 		mu != null ||

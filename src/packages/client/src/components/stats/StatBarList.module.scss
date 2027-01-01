@@ -27,7 +27,7 @@
     background: var(--color-bg-elevated);
 
     .bar {
-      background: var(--color-accent-hover, var(--color-accent));
+      background: var(--color-accent-hover);
     }
   }
 }
@@ -92,7 +92,7 @@
   display: block;
   height: 100%;
   background: var(--color-accent);
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   transition: width var(--transition-normal), background var(--transition-fast);
 }
 
@@ -125,6 +125,8 @@
   &:hover {
     text-decoration: underline;
   }
+
+  @include focus-ring(false);
 }
 
 .empty {

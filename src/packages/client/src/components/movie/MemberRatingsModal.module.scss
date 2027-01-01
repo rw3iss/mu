@@ -25,7 +25,7 @@
 	gap: var(--space-lg);
 	padding: var(--space-md);
 	border-radius: var(--radius-md);
-	background: var(--color-bg-tertiary, rgba(255, 255, 255, 0.04));
+	background: var(--color-bg-tertiary);
 	border: 1px solid var(--color-border);
 }
 
@@ -37,7 +37,7 @@
 }
 
 .avg {
-	font-size: 2.5rem;
+	font-size: var(--font-size-4xl);
 	font-weight: var(--font-weight-bold);
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
@@ -51,7 +51,7 @@
 .summaryInfo {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	gap: var(--space-xs);
 	min-width: 0;
 	flex: 1;
 }
@@ -78,7 +78,7 @@
 
 .spreadBar {
 	flex: 1;
-	border-radius: 2px 2px 0 0;
+	border-radius: var(--radius-xs) var(--radius-xs) 0 0;
 	background: var(--color-border);
 }
 
@@ -94,7 +94,7 @@
 
 .row {
 	display: grid;
-	grid-template-columns: auto 1fr auto auto;
+	grid-template-columns: auto minmax(0, 1fr) auto auto;
 	align-items: center;
 	gap: var(--space-sm);
 	padding: var(--space-sm) var(--space-xs);

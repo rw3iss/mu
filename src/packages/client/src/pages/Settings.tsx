@@ -14,6 +14,7 @@ import { ColorPicker } from '@/components/common/ColorPicker';
 import { FolderBrowser } from '@/components/common/FolderBrowser';
 import { Icon } from '@/components/common/Icon';
 import { Select } from '@/components/common/Select';
+import { Switch } from '@/components/common/Switch';
 import { ThemeSwatchRow } from '@/components/common/ThemeSwatchRow';
 import type { MediaPathEntryData } from '@/components/library/MediaPathList';
 import { MediaPathList } from '@/components/library/MediaPathList';
@@ -892,18 +893,11 @@ export function Settings(props: SettingsProps) {
 											Tomatoes, Metacritic) for everyone on this server
 										</span>
 									</div>
-									<label class={styles.toggle}>
-										<input
-											type="checkbox"
-											checked={showExternalRatings}
-											onChange={(e) =>
-												setShowExternalRatings(
-													(e.target as HTMLInputElement).checked,
-												)
-											}
-										/>
-										<span class={styles.toggleTrack} />
-									</label>
+									<Switch
+										checked={showExternalRatings}
+										onChange={(checked) => setShowExternalRatings(checked)}
+										ariaLabel="External Sources (all users)"
+									/>
 								</div>
 							)}
 
@@ -929,21 +923,17 @@ export function Settings(props: SettingsProps) {
 													: p.description}
 											</span>
 										</div>
-										<label class={styles.toggle}>
-											<input
-												type="checkbox"
-												checked={ratingToggles[p.id] && !blocked}
-												disabled={blocked}
-												onChange={(e) =>
-													setRatingToggles({
-														...ratingToggles,
-														[p.id]: (e.target as HTMLInputElement)
-															.checked,
-													})
-												}
-											/>
-											<span class={styles.toggleTrack} />
-										</label>
+										<Switch
+											checked={ratingToggles[p.id] && !blocked}
+											disabled={blocked}
+											onChange={(checked) =>
+												setRatingToggles({
+													...ratingToggles,
+													[p.id]: checked,
+												})
+											}
+											ariaLabel={`Show ${p.label} Rating`}
+										/>
 									</div>
 								);
 							})}
@@ -958,18 +948,11 @@ export function Settings(props: SettingsProps) {
 										Display recently played movies in the sidebar
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={showRecentlyPlayed}
-										onChange={(e) =>
-											setShowRecentlyPlayed(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={showRecentlyPlayed}
+									onChange={(checked) => setShowRecentlyPlayed(checked)}
+									ariaLabel="Show Recently Played"
+								/>
 							</div>
 
 							{/* Overlay Hide Timeout */}
@@ -1035,8 +1018,9 @@ export function Settings(props: SettingsProps) {
 								<div class={styles.settingInfo}>
 									<span class={styles.settingLabel}>Card Zoom Step</span>
 									<span class={styles.settingDescription}>
-										How much each step of the − A + card zoom on Library,
-										Watchlist, Discover and Known For changes the card size
+										How much each − / + click of the card size control (it shows
+										the size as a percent) changes the cards on Dashboard,
+										Library, Watchlist, Discover and Known For
 									</span>
 								</div>
 								<div class={styles.settingControl}>
@@ -1061,18 +1045,11 @@ export function Settings(props: SettingsProps) {
 									</span>
 								</div>
 								<div class={styles.settingControl}>
-									<label class={styles.toggle}>
-										<input
-											type="checkbox"
-											checked={disableHover.value}
-											onChange={(e) =>
-												setDisableHover(
-													(e.target as HTMLInputElement).checked,
-												)
-											}
-										/>
-										<span class={styles.toggleTrack} />
-									</label>
+									<Switch
+										checked={disableHover.value}
+										onChange={(checked) => setDisableHover(checked)}
+										ariaLabel="Disable Hover Effects"
+									/>
 								</div>
 							</div>
 
@@ -1085,18 +1062,11 @@ export function Settings(props: SettingsProps) {
 									</span>
 								</div>
 								<div class={styles.settingControl}>
-									<label class={styles.toggle}>
-										<input
-											type="checkbox"
-											checked={reduceMotion.value}
-											onChange={(e) =>
-												setReduceMotion(
-													(e.target as HTMLInputElement).checked,
-												)
-											}
-										/>
-										<span class={styles.toggleTrack} />
-									</label>
+									<Switch
+										checked={reduceMotion.value}
+										onChange={(checked) => setReduceMotion(checked)}
+										ariaLabel="Reduce Motion"
+									/>
 								</div>
 							</div>
 
@@ -1998,16 +1968,11 @@ export function Settings(props: SettingsProps) {
 										Automatically start playing when opening a movie
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={autoplay}
-										onChange={(e) =>
-											setAutoplay((e.target as HTMLInputElement).checked)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={autoplay}
+									onChange={(checked) => setAutoplay(checked)}
+									ariaLabel="Autoplay"
+								/>
 							</div>
 
 							<div class={styles.settingRow}>
@@ -2195,18 +2160,11 @@ export function Settings(props: SettingsProps) {
 										settings. No effect when subtitles are off.
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={snippetBurnSubs}
-										onChange={(e) =>
-											setSnippetBurnSubs(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={snippetBurnSubs}
+									onChange={(checked) => setSnippetBurnSubs(checked)}
+									ariaLabel="Burn Subtitles into Snippets"
+								/>
 							</div>
 
 							<MusicPlaybackPrefs />
@@ -2305,18 +2263,11 @@ export function Settings(props: SettingsProps) {
 										default quality
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={encodeHighestAvailable}
-										onChange={(e) =>
-											setEncodeHighestAvailable(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={encodeHighestAvailable}
+									onChange={(checked) => setEncodeHighestAvailable(checked)}
+									ariaLabel="Encode at Highest Quality"
+								/>
 							</div>
 
 							{/* Stream Highest Available */}
@@ -2330,18 +2281,11 @@ export function Settings(props: SettingsProps) {
 										exceeds the default encoding quality
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={streamHighestAvailable}
-										onChange={(e) =>
-											setStreamHighestAvailable(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={streamHighestAvailable}
+									onChange={(checked) => setStreamHighestAvailable(checked)}
+									ariaLabel="Stream Highest Available"
+								/>
 							</div>
 
 							<div class={styles.settingRow}>
@@ -2478,18 +2422,11 @@ export function Settings(props: SettingsProps) {
 										pre-warmed into RAM, so parallel jobs don't thrash the disk.
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={cpuParallelTranscode}
-										onChange={(e) =>
-											setCpuParallelTranscode(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={cpuParallelTranscode}
+									onChange={(checked) => setCpuParallelTranscode(checked)}
+									ariaLabel="Transcode with both CPU and GPU"
+								/>
 							</div>
 
 							{cpuParallelTranscode && (
@@ -2545,18 +2482,11 @@ export function Settings(props: SettingsProps) {
 										restarts.
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={useChunkedTranscoding}
-										onChange={(e) =>
-											setUseChunkedTranscoding(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={useChunkedTranscoding}
+									onChange={(checked) => setUseChunkedTranscoding(checked)}
+									ariaLabel="Chunked Transcoding"
+								/>
 							</div>
 
 							{/* Debug Transcoding */}
@@ -2569,18 +2499,11 @@ export function Settings(props: SettingsProps) {
 										log. View via Settings or API.
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={debugTranscoding}
-										onChange={(e) =>
-											setDebugTranscoding(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={debugTranscoding}
+									onChange={(checked) => setDebugTranscoding(checked)}
+									ariaLabel="Debug Transcoding"
+								/>
 							</div>
 
 							<h3 class={styles.sectionTitle}>Direct-Play Conversion</h3>
@@ -2598,18 +2521,11 @@ export function Settings(props: SettingsProps) {
 										audio effects.
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={autoConvertToMp4}
-										onChange={(e) =>
-											setAutoConvertToMp4(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={autoConvertToMp4}
+									onChange={(checked) => setAutoConvertToMp4(checked)}
+									ariaLabel="Auto-convert to MP4"
+								/>
 							</div>
 
 							{/* Convert Original File (in-place, destructive) */}
@@ -2625,18 +2541,11 @@ export function Settings(props: SettingsProps) {
 										off, a cached copy is used and originals are kept.
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={convertOriginalFile}
-										onChange={(e) =>
-											setConvertOriginalFile(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={convertOriginalFile}
+									onChange={(checked) => setConvertOriginalFile(checked)}
+									ariaLabel="Convert Original File"
+								/>
 							</div>
 
 							{/* Growth guard */}
@@ -2794,18 +2703,11 @@ export function Settings(props: SettingsProps) {
 										otherwise HEVC still transcodes to H.264 as before.
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={convertHevcToAv1}
-										onChange={(e) =>
-											setConvertHevcToAv1(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={convertHevcToAv1}
+									onChange={(checked) => setConvertHevcToAv1(checked)}
+									ariaLabel="Convert HEVC to AV1 (GPU)"
+								/>
 							</div>
 
 							{/* AV1 10-bit */}
@@ -2821,16 +2723,11 @@ export function Settings(props: SettingsProps) {
 										a black picture for it.
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={av1TenBit}
-										onChange={(e) =>
-											setAv1TenBit((e.target as HTMLInputElement).checked)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={av1TenBit}
+									onChange={(checked) => setAv1TenBit(checked)}
+									ariaLabel="Keep 10-bit in AV1"
+								/>
 							</div>
 
 							{/* AV1 quality (CQ) */}
@@ -2868,18 +2765,11 @@ export function Settings(props: SettingsProps) {
 										cancelled when the window closes.
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={convertSweepEnabled}
-										onChange={(e) =>
-											setConvertSweepEnabled(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={convertSweepEnabled}
+									onChange={(checked) => setConvertSweepEnabled(checked)}
+									ariaLabel="Scheduled Conversion Window"
+								/>
 							</div>
 
 							{convertSweepEnabled && (
@@ -2990,21 +2880,12 @@ export function Settings(props: SettingsProps) {
 								>
 									{isScanning ? 'Scanning...' : 'Scan Now'}
 								</Button>
-								<label
-									class={styles.toggle}
+								<Switch
+									checked={reEncodeOnScan}
+									onChange={(checked) => setReEncodeOnScan(checked)}
+									ariaLabel="Re-encode on scan"
 									title="Re-encode existing movies whose cached transcode doesn't match the current Encoding settings (Settings → Encoding)"
-								>
-									<input
-										type="checkbox"
-										checked={reEncodeOnScan}
-										onChange={(e) =>
-											setReEncodeOnScan(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								/>
 								<span class={styles.settingDescription}>Re-encode on scan</span>
 								{scanResult && (
 									<div class={styles.scanResult}>
@@ -3043,18 +2924,11 @@ export function Settings(props: SettingsProps) {
 										Periodically scan media directories for new files
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={autoScanEnabled}
-										onChange={(e) =>
-											setAutoScanEnabled(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={autoScanEnabled}
+									onChange={(checked) => setAutoScanEnabled(checked)}
+									ariaLabel="Automatic Scanning"
+								/>
 							</div>
 
 							<div class={styles.settingRow}>
@@ -3097,18 +2971,11 @@ export function Settings(props: SettingsProps) {
 										missing show name is taken from the folder.
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={autoSanitizeTitles}
-										onChange={(e) =>
-											setAutoSanitizeTitles(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={autoSanitizeTitles}
+									onChange={(checked) => setAutoSanitizeTitles(checked)}
+									ariaLabel="Automatically Sanitize Titles"
+								/>
 							</div>
 
 							<div class={styles.settingRow}>
@@ -3121,18 +2988,11 @@ export function Settings(props: SettingsProps) {
 										Rotten Tomatoes) when a new movie is scanned
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={fetchExtendedMetadata}
-										onChange={(e) =>
-											setFetchExtendedMetadata(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={fetchExtendedMetadata}
+									onChange={(checked) => setFetchExtendedMetadata(checked)}
+									ariaLabel="Download Extended Metadata"
+								/>
 							</div>
 
 							<div class={styles.settingRow}>
@@ -3231,18 +3091,11 @@ export function Settings(props: SettingsProps) {
 										re-transcoded on subsequent plays
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={persistTranscodes}
-										onChange={(e) =>
-											setPersistTranscodes(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={persistTranscodes}
+									onChange={(checked) => setPersistTranscodes(checked)}
+									ariaLabel="Cache Transcoded Files"
+								/>
 							</div>
 
 							{persistTranscodes && (
@@ -3302,18 +3155,11 @@ export function Settings(props: SettingsProps) {
 										Allow other servers to connect and browse your movie library
 									</span>
 								</div>
-								<label class={styles.toggle}>
-									<input
-										type="checkbox"
-										checked={sharingEnabled}
-										onChange={(e) =>
-											setSharingEnabled(
-												(e.target as HTMLInputElement).checked,
-											)
-										}
-									/>
-									<span class={styles.toggleTrack} />
-								</label>
+								<Switch
+									checked={sharingEnabled}
+									onChange={(checked) => setSharingEnabled(checked)}
+									ariaLabel="Share My Library"
+								/>
 							</div>
 
 							{sharingEnabled && (
@@ -3444,36 +3290,31 @@ export function Settings(props: SettingsProps) {
 											<span class={styles.serverUrl}>{server.url}</span>
 										</div>
 										<div class={styles.serverActions}>
-											<label
-												class={styles.toggle}
+											<Switch
+												checked={server.enabled}
+												onChange={async () => {
+													try {
+														await api.put(
+															`/remote/servers/${server.id}`,
+															{ enabled: !server.enabled },
+														);
+														setRemoteServers((prev) =>
+															prev.map((s) =>
+																s.id === server.id
+																	? {
+																			...s,
+																			enabled: !s.enabled,
+																		}
+																	: s,
+															),
+														);
+													} catch {
+														notifyError('Failed to update server');
+													}
+												}}
+												ariaLabel={`Enable ${server.name}`}
 												title={server.enabled ? 'Enabled' : 'Disabled'}
-											>
-												<input
-													type="checkbox"
-													checked={server.enabled}
-													onChange={async () => {
-														try {
-															await api.put(
-																`/remote/servers/${server.id}`,
-																{ enabled: !server.enabled },
-															);
-															setRemoteServers((prev) =>
-																prev.map((s) =>
-																	s.id === server.id
-																		? {
-																				...s,
-																				enabled: !s.enabled,
-																			}
-																		: s,
-																),
-															);
-														} catch {
-															notifyError('Failed to update server');
-														}
-													}}
-												/>
-												<span class={styles.toggleTrack} />
-											</label>
+											/>
 											<button
 												class={styles.iconBtn}
 												title="Edit"

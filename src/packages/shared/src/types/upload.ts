@@ -21,16 +21,16 @@ export interface UploadDetectedMovie {
 	posterUrl?: string | null;
 }
 
-/**
- * `upload:imported` WS payload: an uploaded video file was imported (movieId
- * set) or the scan finished without indexing it (movieId null).
- */
 /** A finalized upload file still waiting for the scan (`GET /library/upload/pending`). */
 export interface PendingUploadImport {
 	uploadId: string;
 	relativePath: string;
 }
 
+/**
+ * `upload:imported` WS payload: an uploaded video file was imported (movieId
+ * set) or the scan finished without indexing it (movieId null).
+ */
 export interface UploadImportedEvent {
 	uploadId: string;
 	relativePath: string;

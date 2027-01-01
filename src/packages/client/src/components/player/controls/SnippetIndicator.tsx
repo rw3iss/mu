@@ -13,7 +13,7 @@ import styles from '../PlayerControls.module.scss';
  * Record button — left of Info. While recording it pulses red and becomes a
  * Stop button on hover. Once used it stays in the toolbar, dimmed: a click
  * reopens the stored clip's dialog, or starts a new recording when there is
- * no clip. "Hide Recording" in the settings menu removes it.
+ * no clip. "Hide Record Button" in the settings menu removes it.
  */
 export function SnippetIndicator() {
 	if (isRecordingSnippet.value) {

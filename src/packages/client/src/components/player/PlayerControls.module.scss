@@ -1556,11 +1556,11 @@
 // stop control.
 .recBtn {
 	position: relative;
-	color: #ff4d4d;
+	color: var(--color-error);
 
 	.recStop {
 		display: none;
-		color: #ff4d4d;
+		color: var(--color-error);
 	}
 
 	&:hover {
@@ -1578,7 +1578,9 @@
 	opacity: 0.55;
 	transition: opacity var(--transition-fast);
 
-	&:hover {
+	// Keyboard focus shows it at full strength, like hover.
+	&:hover,
+	&:focus-visible {
 		opacity: 1;
 	}
 }
@@ -1587,7 +1589,7 @@
 	width: 12px;
 	height: 12px;
 	border-radius: 50%;
-	background: #b84a4a;
+	background: color-mix(in srgb, var(--color-error) 70%, black);
 }
 
 // A clip is stored: small marker so the user knows a click reopens it.
@@ -1605,19 +1607,19 @@
 	width: 12px;
 	height: 12px;
 	border-radius: 50%;
-	background: #ff4d4d;
+	background: var(--color-error);
 	animation: recPulse 1.4s ease-in-out infinite;
 }
 
 @keyframes recPulse {
 	0%,
 	100% {
-		background: #d83a3a;
-		box-shadow: 0 0 0 0 rgba(255, 77, 77, 0.15);
+		background: color-mix(in srgb, var(--color-error) 85%, black);
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-error) 15%, transparent);
 	}
 	50% {
-		background: #ff6b6b;
-		box-shadow: 0 0 4px 2px rgba(255, 77, 77, 0.35);
+		background: color-mix(in srgb, var(--color-error) 85%, white);
+		box-shadow: 0 0 4px 2px color-mix(in srgb, var(--color-error) 35%, transparent);
 	}
 }
 

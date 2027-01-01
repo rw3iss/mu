@@ -371,6 +371,18 @@ export class DatabaseService implements OnModuleDestroy {
 		} catch {
 			// Column already exists
 		}
+		// Mu rating cache (RatingsService). migrate.js adds these too, but its
+		// ALTERs can run before `movies` exists on a fresh DB.
+		for (const ddl of [
+			'ALTER TABLE movies ADD COLUMN mu_rating REAL',
+			'ALTER TABLE movies ADD COLUMN mu_rating_count INTEGER DEFAULT 0',
+		]) {
+			try {
+				this.sqlite.exec(ddl);
+			} catch {
+				// Column already exists (or no movies table yet)
+			}
+		}
 		try {
 			this.sqlite.exec(`ALTER TABLE job_history ADD COLUMN details TEXT`);
 		} catch {

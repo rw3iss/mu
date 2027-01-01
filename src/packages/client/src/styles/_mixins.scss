@@ -138,3 +138,39 @@ $breakpoint-desktop: 1280px !default;
     box-shadow: var(--hover-lift-shadow);
   }
 }
+
+// Status strip across the top of a poster ("Processing 42%", "Uploading 12%").
+// The strip is always dark, so it uses the fixed on-dark text tokens — it
+// stays readable in the light theme. The parent must be `position: relative`.
+@mixin poster-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  padding: var(--space-xs) 0;
+  text-align: center;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--on-dark-text-primary);
+  background: rgba(0, 0, 0, 0.75);
+  border-radius: var(--item-radius) var(--item-radius) 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+// Inline text link (accent, underline on hover/focus). Use for "See stats",
+// "Show all" and other link-styled text actions.
+@mixin text-link {
+  color: var(--color-accent);
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  @include focus-ring(false);
+}

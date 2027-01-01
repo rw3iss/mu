@@ -9,7 +9,7 @@ import { GuidResolverService } from '../../common/guid-resolver.service.js';
 import { normalizeTitle } from '../../common/text-normalize.js';
 import { resolutionLabel, videoBitDepth } from '../../common/video-probe.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { movieFiles, movies } from '../../database/schema/index.js';
+import { mediaSources, movieFiles, movies } from '../../database/schema/index.js';
 import { EventsService } from '../../events/events.service.js';
 import { isExtrasPath, parseEpisodeKey } from '../../grouping/title-sanitiser.js';
 import { MoviesService } from '../../movies/movies.service.js';
@@ -27,6 +27,8 @@ import {
 const EPISODE_MIN_FILE_SIZE_MB = 20;
 /** Runtime floor for TV episodes (the movie floor is 5 min). */
 const EPISODE_MIN_DURATION_SECONDS = 120;
+/** How long a source id → root path lookup is reused (scans import thousands of files). */
+const SOURCE_ROOT_CACHE_MS = 60_000;
 
 interface ParsedFilename {
 	title: string;
@@ -97,6 +99,26 @@ export class VideoImporter implements MediaImporter, OnModuleInit {
 		this.registry.register(this);
 	}
 
+	private readonly sourceRoots = new Map<string, { path: string | undefined; at: number }>();
+
+	/** Root path of a media source (cached briefly), or undefined when unknown. */
+	private sourceRoot(sourceId: string): string | undefined {
+		const hit = this.sourceRoots.get(sourceId);
+		if (hit && Date.now() - hit.at < SOURCE_ROOT_CACHE_MS) return hit.path;
+		let root: string | undefined;
+		try {
+			root = this.database.db
+				.select({ path: mediaSources.path })
+				.from(mediaSources)
+				.where(eq(mediaSources.id, sourceId))
+				.get()?.path;
+		} catch {
+			root = undefined;
+		}
+		this.sourceRoots.set(sourceId, { path: root, at: Date.now() });
+		return root;
+	}
+
 	/**
 	 * Import a single file into the library. Single source of truth for
 	 * the scan orchestrator and watcher.handleFileAdded — both must use this so
@@ -123,7 +145,9 @@ export class VideoImporter implements MediaImporter, OnModuleInit {
 		// 1. Skip bonus material by folder / name (Extras/, Featurettes/,
 		// Sample/, "*.sample.mkv", "*trailer*") — size and runtime can't tell
 		// a 10-minute featurette from a short episode.
-		if (isExtrasPath(filePath)) return { status: 'skipped-extra' };
+		// Judged relative to the source root (same as upload detect): a folder
+		// ABOVE the root (e.g. a source at /mnt/Extras/Movies) never counts.
+		if (isExtrasPath(filePath, this.sourceRoot(sourceId))) return { status: 'skipped-extra' };
 
 		// 1b. Skip junk/promo files under the configured minimum size. TV
 		// episodes (SxxEyy in the name) use a lower floor: a 22-minute 720p

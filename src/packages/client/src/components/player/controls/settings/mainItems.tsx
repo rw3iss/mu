@@ -78,7 +78,7 @@ export function RecordSnippetItem({ close }: SettingsMenuApi) {
 		>
 			<span class={styles.menuRowLabel}>
 				{snippetToolEnabled.value && !isRecordingSnippet.value
-					? 'Hide Recording'
+					? 'Hide Record Button'
 					: 'Record Snippet'}
 			</span>
 			<span class={styles.menuRowValue}>{isRecordingSnippet.value ? 'Recording…' : ''}</span>

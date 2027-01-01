@@ -48,3 +48,21 @@ export interface MovieSubtitleInfo {
 	/** Available when there's an active stream session */
 	url?: string;
 }
+
+/** `GET /subtitles/admin/backfill` — progress of the English-subtitle backfill. */
+export interface SubtitleBackfillStatus {
+	pendingCount: number;
+	downloaded: number;
+	notFound: number;
+	failed: number;
+	/** OpenSubtitles quota is used up until this time (ISO). */
+	quotaResetAt: string | null;
+	lastRunAt: string | null;
+	lastMessage: string | null;
+}
+
+/** Response of admin endpoints that start a background job. */
+export interface JobStartedResponse {
+	ok: boolean;
+	jobId: string;
+}

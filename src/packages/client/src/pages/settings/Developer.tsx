@@ -14,6 +14,9 @@ import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CopyButton } from '@/components/common/CopyButton';
 import { Modal } from '@/components/common/Modal';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
+import { Switch } from '@/components/common/Switch';
 import devStyles from '@/components/developer/Developer.module.scss';
 import { ScopeChips, ScopePicker } from '@/components/developer/ScopePicker';
 import { developerService } from '@/services/developer.service';
@@ -21,6 +24,11 @@ import { currentUser } from '@/state/auth.state';
 import { notifyError, notifySuccess } from '@/state/notifications.state';
 import { relativeTime } from '@/utils/time-format';
 import styles from '../Settings.module.scss';
+
+const MAX_TOKEN_DAY_OPTIONS = [0, 30, 90, 180, 365].map((d) => ({
+	value: d,
+	label: d === 0 ? 'No limit' : `${d} days`,
+}));
 
 const EXPIRY_OPTIONS = [
 	{ value: 0, label: 'Never' },
@@ -34,6 +42,41 @@ const errMsg = (e: unknown, fallback: string) =>
 
 function when(iso: string | null): string {
 	return iso ? relativeTime(iso) : '—';
+}
+
+/** A list that failed to load: `undefined` = loading, `null` = error. */
+type Loadable<T> = T[] | null | undefined;
+
+/** Loading spinner / error + Retry / empty text for a `Loadable` list. */
+function ListState<T>({
+	items,
+	empty,
+	what,
+	onRetry,
+}: {
+	items: Loadable<T>;
+	empty: string;
+	what: string;
+	onRetry: () => void;
+}) {
+	if (items === undefined) {
+		return (
+			<div class={devStyles.empty}>
+				<Spinner size="sm" label={`Loading ${what}`} />
+			</div>
+		);
+	}
+	if (items === null) {
+		return (
+			<div class={devStyles.empty} role="alert">
+				<p class={devStyles.errorText}>Could not load {what}.</p>
+				<Button size="sm" variant="secondary" onClick={onRetry}>
+					Retry
+				</Button>
+			</div>
+		);
+	}
+	return <div class={devStyles.empty}>{empty}</div>;
 }
 
 /**
@@ -62,7 +105,7 @@ export function Developer() {
 /* ── Personal tokens ──────────────────────────────────────── */
 
 function TokensSection({ role }: { role: string }) {
-	const [tokens, setTokens] = useState<ApiTokenDto[] | null>(null);
+	const [tokens, setTokens] = useState<Loadable<ApiTokenDto>>(undefined);
 	const [creating, setCreating] = useState(false);
 	const [revoke, setRevoke] = useState<ApiTokenDto | null>(null);
 
@@ -70,7 +113,7 @@ function TokensSection({ role }: { role: string }) {
 		developerService
 			.listTokens()
 			.then((t) => setTokens(t.filter((x) => !x.app)))
-			.catch(() => setTokens([]));
+			.catch(() => setTokens(null));
 	}, []);
 	useEffect(load, [load]);
 
@@ -86,7 +129,7 @@ function TokensSection({ role }: { role: string }) {
 				A token acts as you, limited to the scopes you pick. Send it as{' '}
 				<code>Authorization: Bearer mu_pat_…</code>.
 			</p>
-			<TokenTable tokens={tokens} onRevoke={setRevoke} />
+			<TokenTable tokens={tokens} onRevoke={setRevoke} onRetry={load} />
 			{creating && (
 				<CreateTokenModal role={role} onClose={() => setCreating(false)} onCreated={load} />
 			)}
@@ -116,14 +159,17 @@ function TokensSection({ role }: { role: string }) {
 function TokenTable({
 	tokens,
 	onRevoke,
+	onRetry,
 	showUser,
 }: {
-	tokens: ApiTokenDto[] | null;
+	tokens: Loadable<ApiTokenDto>;
 	onRevoke: (t: ApiTokenDto) => void;
+	onRetry: () => void;
 	showUser?: boolean;
 }) {
-	if (tokens == null) return <div class={devStyles.empty}>Loading…</div>;
-	if (tokens.length === 0) return <div class={devStyles.empty}>No tokens yet.</div>;
+	if (!tokens || tokens.length === 0) {
+		return <ListState items={tokens} empty="No tokens yet." what="tokens" onRetry={onRetry} />;
+	}
 	return (
 		<div class={devStyles.tableWrap}>
 			<table class={devStyles.table}>
@@ -155,7 +201,7 @@ function TokenTable({
 								{t.expiresAt ? new Date(t.expiresAt).toLocaleDateString() : 'Never'}
 							</td>
 							<td>
-								<Button size="sm" variant="ghost" onClick={() => onRevoke(t)}>
+								<Button size="sm" variant="danger" onClick={() => onRevoke(t)}>
 									Revoke
 								</Button>
 							</td>
@@ -244,19 +290,15 @@ function CreateTokenModal({
 						<span>Scopes</span>
 						<ScopePicker value={scopes} onChange={setScopes} allowed={allowed} />
 					</div>
-					<label class={devStyles.field}>
-						<span>Expires</span>
-						<select
-							value={String(days)}
-							onChange={(e) => setDays(Number((e.target as HTMLSelectElement).value))}
-						>
-							{EXPIRY_OPTIONS.map((o) => (
-								<option key={o.value} value={o.value}>
-									{o.label}
-								</option>
-							))}
-						</select>
-					</label>
+					<div class={devStyles.field}>
+						<span id="token-expiry-label">Expires</span>
+						<Select
+							value={days}
+							options={EXPIRY_OPTIONS}
+							onChange={setDays}
+							aria-labelledby="token-expiry-label"
+						/>
+					</div>
 					<div class={devStyles.formActions}>
 						<Button variant="ghost" onClick={onClose}>
 							Cancel
@@ -278,22 +320,30 @@ function CreateTokenModal({
 /* ── Connected apps ───────────────────────────────────────── */
 
 function ConnectedAppsSection() {
-	const [apps, setApps] = useState<ConnectedAppDto[] | null>(null);
+	const [apps, setApps] = useState<Loadable<ConnectedAppDto>>(undefined);
+	const [disconnecting, setDisconnecting] = useState<ConnectedAppDto | null>(null);
+	const [busy, setBusy] = useState(false);
 	const load = useCallback(() => {
 		developerService
 			.listConnectedApps()
 			.then(setApps)
-			.catch(() => setApps([]));
+			.catch(() => setApps(null));
 	}, []);
 	useEffect(load, [load]);
 
-	const disconnect = async (a: ConnectedAppDto) => {
+	const disconnect = async () => {
+		const a = disconnecting;
+		if (!a) return;
+		setBusy(true);
 		try {
 			await developerService.disconnectApp(a.app.id);
 			notifySuccess(`Disconnected ${a.app.name}`);
 			load();
 		} catch (e) {
 			notifyError(errMsg(e, 'Could not disconnect the app'));
+		} finally {
+			setBusy(false);
+			setDisconnecting(null);
 		}
 	};
 
@@ -303,10 +353,13 @@ function ConnectedAppsSection() {
 			<p class={devStyles.lede}>
 				Apps you paired with a code at <a href="/link">/link</a>.
 			</p>
-			{apps == null ? (
-				<div class={devStyles.empty}>Loading…</div>
-			) : apps.length === 0 ? (
-				<div class={devStyles.empty}>No connected apps.</div>
+			{!apps || apps.length === 0 ? (
+				<ListState
+					items={apps}
+					empty="No connected apps."
+					what="connected apps"
+					onRetry={load}
+				/>
 			) : (
 				<div class={devStyles.tableWrap}>
 					<table class={devStyles.table}>
@@ -345,8 +398,8 @@ function ConnectedAppsSection() {
 										<td>
 											<Button
 												size="sm"
-												variant="ghost"
-												onClick={() => disconnect(a)}
+												variant="danger"
+												onClick={() => setDisconnecting(a)}
 											>
 												Disconnect
 											</Button>
@@ -358,6 +411,16 @@ function ConnectedAppsSection() {
 					</table>
 				</div>
 			)}
+			<ConfirmDialog
+				isOpen={!!disconnecting}
+				onClose={() => setDisconnecting(null)}
+				onConfirm={disconnect}
+				loading={busy}
+				title="Disconnect app?"
+				message={`"${disconnecting?.app.name ?? ''}" is signed out on every paired device. Pair it again at /link to reconnect.`}
+				confirmLabel="Disconnect"
+				variant="danger"
+			/>
 		</section>
 	);
 }
@@ -366,34 +429,57 @@ function ConnectedAppsSection() {
 
 function AdminSection() {
 	const [policy, setPolicy] = useState<DeveloperPolicy>(DEFAULT_DEVELOPER_POLICY);
-	const [apps, setApps] = useState<ApiAppDto[] | null>(null);
-	const [tokens, setTokens] = useState<ApiTokenDto[] | null>(null);
+	const [policyError, setPolicyError] = useState(false);
+	const [apps, setApps] = useState<Loadable<ApiAppDto>>(undefined);
+	const [tokens, setTokens] = useState<Loadable<ApiTokenDto>>(undefined);
 	const [editing, setEditing] = useState<ApiAppDto | 'new' | null>(null);
 	const [deleting, setDeleting] = useState<ApiAppDto | null>(null);
+	const [revoking, setRevoking] = useState<ApiTokenDto | null>(null);
+	const [busy, setBusy] = useState(false);
 
 	const load = useCallback(() => {
+		setPolicyError(false);
 		developerService
 			.getPolicy()
 			.then(setPolicy)
-			.catch(() => {});
+			.catch(() => setPolicyError(true));
 		developerService
 			.listApps()
 			.then(setApps)
-			.catch(() => setApps([]));
+			.catch(() => setApps(null));
 		developerService
 			.listAllTokens()
 			.then(setTokens)
-			.catch(() => setTokens([]));
+			.catch(() => setTokens(null));
 	}, []);
 	useEffect(load, [load]);
 
 	const savePolicy = async (next: DeveloperPolicy) => {
+		const prev = policy;
 		setPolicy(next);
 		try {
 			setPolicy(await developerService.setPolicy(next));
 			notifySuccess('API policy saved');
 		} catch (e) {
+			// Roll the control back so it shows what the server actually has.
+			setPolicy(prev);
 			notifyError(errMsg(e, 'Could not save the policy'));
+		}
+	};
+
+	const revokeToken = async () => {
+		const t = revoking;
+		if (!t) return;
+		setBusy(true);
+		try {
+			await developerService.adminRevokeToken(t.id);
+			notifySuccess(`Revoked "${t.name}"`);
+			load();
+		} catch (e) {
+			notifyError(errMsg(e, 'Could not revoke the token'));
+		} finally {
+			setBusy(false);
+			setRevoking(null);
 		}
 	};
 
@@ -403,16 +489,11 @@ function AdminSection() {
 				<span class={styles.settingLabel}>{label}</span>
 				<span class={styles.settingDescription}>{desc}</span>
 			</div>
-			<label class={styles.toggle}>
-				<input
-					type="checkbox"
-					checked={policy[key]}
-					onChange={(e) =>
-						savePolicy({ ...policy, [key]: (e.target as HTMLInputElement).checked })
-					}
-				/>
-				<span class={styles.toggleTrack} />
-			</label>
+			<Switch
+				checked={policy[key]}
+				onChange={(checked) => savePolicy({ ...policy, [key]: checked })}
+				ariaLabel={label}
+			/>
 		</div>
 	);
 
@@ -420,6 +501,16 @@ function AdminSection() {
 		<>
 			<section class={devStyles.section}>
 				<h3 class={styles.sectionTitle}>API Policy (admin)</h3>
+				{policyError && (
+					<div class={devStyles.inlineError} role="alert">
+						<span class={devStyles.errorText}>
+							Could not load the current policy. The values below are defaults.
+						</span>
+						<Button size="sm" variant="secondary" onClick={load}>
+							Retry
+						</Button>
+					</div>
+				)}
 				{toggleRow(
 					'Allow personal tokens',
 					'Members can make their own API tokens. Off = every personal token stops working.',
@@ -437,21 +528,13 @@ function AdminSection() {
 							Caps the expiry of new personal and app tokens.
 						</span>
 					</div>
-					<select
-						value={String(policy.maxTokenDays)}
-						onChange={(e) =>
-							savePolicy({
-								...policy,
-								maxTokenDays: Number((e.target as HTMLSelectElement).value),
-							})
-						}
-					>
-						{[0, 30, 90, 180, 365].map((d) => (
-							<option key={d} value={d}>
-								{d === 0 ? 'No limit' : `${d} days`}
-							</option>
-						))}
-					</select>
+					<Select
+						value={policy.maxTokenDays}
+						options={MAX_TOKEN_DAY_OPTIONS}
+						onChange={(d) => savePolicy({ ...policy, maxTokenDays: d })}
+						aria-label="Maximum token lifetime"
+						menuAlign="end"
+					/>
 				</div>
 			</section>
 
@@ -466,10 +549,13 @@ function AdminSection() {
 					Official or shared apps that members pair with a code. Give the app developer
 					its client id.
 				</p>
-				{apps == null ? (
-					<div class={devStyles.empty}>Loading…</div>
-				) : apps.length === 0 ? (
-					<div class={devStyles.empty}>No registered apps.</div>
+				{!apps || apps.length === 0 ? (
+					<ListState
+						items={apps}
+						empty="No registered apps."
+						what="registered apps"
+						onRetry={load}
+					/>
 				) : (
 					<div class={devStyles.tableWrap}>
 						<table class={devStyles.table}>
@@ -531,19 +617,7 @@ function AdminSection() {
 
 			<section class={devStyles.section}>
 				<h3 class={styles.sectionTitle}>All Tokens (admin)</h3>
-				<TokenTable
-					tokens={tokens}
-					showUser
-					onRevoke={async (t) => {
-						try {
-							await developerService.adminRevokeToken(t.id);
-							notifySuccess(`Revoked "${t.name}"`);
-							load();
-						} catch (e) {
-							notifyError(errMsg(e, 'Could not revoke the token'));
-						}
-					}}
-				/>
+				<TokenTable tokens={tokens} showUser onRevoke={setRevoking} onRetry={load} />
 			</section>
 
 			{editing && (
@@ -570,6 +644,16 @@ function AdminSection() {
 				title="Delete app?"
 				message={`Every token issued to "${deleting?.name ?? ''}" is revoked, on every device.`}
 				confirmLabel="Delete"
+				variant="danger"
+			/>
+			<ConfirmDialog
+				isOpen={!!revoking}
+				onClose={() => setRevoking(null)}
+				onConfirm={revokeToken}
+				loading={busy}
+				title="Revoke token?"
+				message={`Apps using "${revoking?.name ?? ''}" (${revoking?.user?.displayName || revoking?.user?.username || 'member'}) stop working at once. This cannot be undone.`}
+				confirmLabel="Revoke"
 				variant="danger"
 			/>
 		</>

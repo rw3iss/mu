@@ -31,27 +31,27 @@ export function Watchlist(_props: WatchlistProps) {
 			try {
 				const data =
 					await api.get<
-						Array<{
-							id: string;
-							movieId: string;
-							addedAt: string;
-							notes: string | null;
-							movieTitle: string;
-							movieYear: number;
-							moviePosterUrl: string;
-							movieThumbnailUrl: string;
-							movieOverview: string;
-							movieRuntimeMinutes: number;
-							imdbRating: number | null;
-							imdbVotes: number | null;
-							tmdbRating: number | null;
-							tmdbVotes: number | null;
-							rtRating: number | null;
-							metacriticRating: number | null;
-							muRating: number | null;
-							muRatingCount: number | null;
-							userRating: number | null;
-						}>
+						Array<
+							{
+								id: string;
+								movieId: string;
+								addedAt: string;
+								notes: string | null;
+								movieTitle: string;
+								movieYear: number;
+								moviePosterUrl: string;
+								movieThumbnailUrl: string;
+								movieOverview: string;
+								movieRuntimeMinutes: number;
+								imdbRating: number | null;
+								imdbVotes: number | null;
+								tmdbRating: number | null;
+								tmdbVotes: number | null;
+								rtRating: number | null;
+								metacriticRating: number | null;
+								userRating: number | null;
+							} & Pick<Movie, 'muRating' | 'muRatingCount'>
+						>
 					>('/watchlist');
 				// Map watchlist entries to Movie shape for MovieGrid
 				setMovies(

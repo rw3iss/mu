@@ -69,7 +69,7 @@ export function MovieListItem({
 					fallbackLabel={movie.title}
 					iconOnly
 				/>
-				<ProcessingBadge movieId={movie.id} />
+				<ProcessingBadge movieId={movie.id} compact />
 				<WatchProgressBar
 					movie={movie}
 					class={styles.progressBar}

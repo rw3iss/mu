@@ -14,10 +14,12 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | `components/common/Panel.tsx` | Titled surface panel (header + actions slot + body) | Sectioning any page into Deep-Space panels |
 | `components/common/MediaCard.tsx` | Poster/portrait tile with title/subtitle/badge/overlay slots + href | Movie/person/collection tiles, favorites grids |
 | `components/common/Button.tsx` | Button (primary/secondary/ghost/danger, sizes, loading) | Any action button |
+| `components/common/Switch.tsx` | On/off switch: checkbox with `role="switch"`, focus ring. Props `checked`, `onChange(checked)`, `label?`, `ariaLabel?`, `ariaLabelledby?`, `ariaDescribedby?`, `disabled?`, `id?`, `title?`, `class?` | Every settings/boolean toggle (Settings, Plugins, Matching, Developer, Music settings, playlist form) — never copy the old `.toggle`/`.toggleTrack` SCSS |
+| `components/common/SegmentedControl.tsx` | Segmented single-choice group (`role=radiogroup`, roving tabindex, Arrow/Home/End). Props `value`, `options: {value,label,title?,ariaLabel?}[]`, `onChange`, `size?: 'sm'\|'md'`, `ariaLabel?`, `class?`, `classes?: {root,segment,active}` to restyle | Mode switches and small option sets (LibraryStats, BrowseModeToggle, IncludeToggle) |
 | `components/common/ToggleButton.tsx` | Pressed/unpressed toggle with icon + loading | On/off settings, filter chips |
 | `components/common/Select.tsx` | Themed dropdown (never a native `<select>`) | Any single-choice control |
 | `components/common/ZoomControl.tsx` | `ZoomControl` (− 100 + card-size widget, middle shows the zoom percent, click it = reset) + `ZoomArea` (CSS `zoom` wrapper that scales cards, text and padding) | Any card/row listing that needs a size control — pair with `useZoom(pageKey)` |
-| `components/movie/ProcessingBadge.tsx` | "Processing N%" strip on a poster while the movie's transcode/convert job is queued or running (live via `processing.state`) | Any card that shows a library movie (parent must be `position: relative`) |
+| `components/movie/ProcessingBadge.tsx` | "Processing N%" strip on a poster while the movie's transcode/convert job is queued or running (live via `processing.state`). `compact` = percent only (small posters). Not a live region | Any card that shows a library movie (parent must be `position: relative`) |
 | `components/common/Spinner.tsx` | Loading spinner (sizes) | Loading states |
 | `components/common/SmartImage.tsx` | Lazy image with skeleton + fallback label/icon | Posters, backdrops, avatars |
 | `components/common/Toast.tsx` + `state/notifications.state.ts` | Toasts via `notifySuccess/Error/Warning/Info` | Save/feedback notifications |
@@ -30,6 +32,7 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | `components/playlists/PlaylistFormModal.tsx` | Playlist details form modal (name, description, Public View/Edit) | Creating or editing any playlist |
 | `components/developer/ScopePicker.tsx` | API-scope checkboxes + presets (`ScopePicker`), compact `ScopeChips` | Anything that grants/limits API scopes (tokens, apps, /link) |
 | `pages/help/HelpPage.tsx` | Renders server Markdown help docs; `##` sections collapsible for long refs | New help pages = just add `docs/help/<slug>.md` |
+| `components/movie/mu-rating.ts` | `shouldShowMuRating(count, viewerRated?)` — the one Mu-rating visibility rule (someone other than the viewer rated) | Any Mu rating chip/badge (`MovieScoreChips` takes `viewerRated?`, `ExternalRatings` takes `userRated`) |
 | `components/movie/MemberRatingsModal.tsx` | Mu member ratings for a movie: average + 1–10 spread, scrollable list (name, rating, date; latest first) | Showing who rated an entity |
 | `components/stats/StatBarList.tsx` | Horizontal single-hue bar list (label link, bar, count link, optional avatar + note, "Show all") | Any ranked count list (stats, top-N breakdowns) |
 | `components/stats/StatColumns.tsx` | Time-series column chart with hover readout; each column can link | Counts per year / month |
@@ -58,6 +61,7 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | Path | Purpose | Reuse for |
 |---|---|---|
 | `styles/_variables.scss` | All design tokens (`:root` custom props + `[data-theme=light]`) | Every color/space/radius/shadow/easing/z-index |
-| `styles/_mixins.scss` | `@include mobile/tablet/desktop`, `card`, `hover-lift`, `glass`/`glass-surface`, `flex-center`, `truncate($n)`, `scrollbar`, `focus-ring` | Layout + interaction patterns (auto-injected into every module) |
+| `styles/_mixins.scss` | `@include mobile/tablet/desktop`, `card`, `hover-lift`, `glass`/`glass-surface`, `flex-center`, `truncate($n)`, `scrollbar`, `focus-ring`, `poster-strip` (dark status strip on a poster: ProcessingBadge, Uploading cards), `text-link` | Layout + interaction patterns (auto-injected into every module) |
+| `styles/global.scss` `.text-link` | Global accent text link (hover underline, focus ring); add a module class for size/spacing | "See stats" links (Dashboard, Library), any inline link-styled action |
 | `components/common/Avatar.module.scss` | `.avatar` gradient-initial style | (via the `Avatar` component) |
 | `components/common/Panel.module.scss` | `.panel` titled surface | (via the `Panel` component) |

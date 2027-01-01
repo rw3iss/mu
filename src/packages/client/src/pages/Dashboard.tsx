@@ -203,7 +203,7 @@ export function Dashboard(_props: DashboardProps) {
 						)}
 					</p>
 					{newTitlesMessage && <p class={styles.welcomeStat}>{newTitlesMessage}</p>}
-					<a class={styles.seeStats} href="/library/stats">
+					<a class={`text-link ${styles.seeStats}`} href="/library/stats">
 						See Stats
 					</a>
 				</div>

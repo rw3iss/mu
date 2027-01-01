@@ -8,7 +8,7 @@ import {
 } from '@mu/shared';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, count, desc, eq, isNull } from 'drizzle-orm';
-import { ApiTokenVerifier } from '../common/api-access/index.js';
+import { ApiTokenVerifier, parseScopes } from '../common/api-access/index.js';
 import { DatabaseService } from '../database/database.service.js';
 import { type ApiApp, apiApps, apiTokens } from '../database/schema/index.js';
 
@@ -77,7 +77,10 @@ export class ApiAppsService {
 		return this.toDto(this.get(id));
 	}
 
-	/** Delete the app; its tokens + pending pairings cascade (FK). */
+	/**
+	 * Delete the app. Its tokens are deleted explicitly (so revocation never
+	 * depends on `foreign_keys` being on); pending pairings cascade via FK.
+	 */
 	remove(id: string): void {
 		this.get(id);
 		this.database.db.delete(apiTokens).where(eq(apiTokens.appId, id)).run();
@@ -93,7 +96,7 @@ export class ApiAppsService {
 			description: a.description ?? null,
 			homepageUrl: a.homepageUrl ?? null,
 			iconUrl: a.iconUrl ?? null,
-			allowedScopes: normalizeScopes(safeParse(a.allowedScopes)),
+			allowedScopes: parseScopes(a.allowedScopes),
 			official: !!a.official,
 			enabled: !!a.enabled,
 			createdAt: a.createdAt,
@@ -128,13 +131,5 @@ export class ApiAppsService {
 			official: !!body?.official,
 			enabled: body?.enabled !== false,
 		};
-	}
-}
-
-function safeParse(raw: string | null): unknown {
-	try {
-		return raw ? JSON.parse(raw) : [];
-	} catch {
-		return [];
 	}
 }

@@ -5,6 +5,7 @@ import {
 	splitMarkdownSections,
 } from '@mu/shared';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { Button } from '@/components/common/Button';
 import { Spinner } from '@/components/common/Spinner';
 import { developerService } from '@/services/developer.service';
 import styles from './HelpPage.module.scss';
@@ -25,14 +26,18 @@ const COLLAPSIBLE = new Set(['api']);
 export function HelpPage({ slug = 'overview' }: HelpPageProps) {
 	const [docs, setDocs] = useState<HelpDocSummary[]>([]);
 	const [doc, setDoc] = useState<HelpDoc | null>(null);
+	const [navError, setNavError] = useState(false);
 	const [error, setError] = useState(false);
+	// Bumped by "Retry" to re-run the loaders below.
+	const [attempt, setAttempt] = useState(0);
 
 	useEffect(() => {
+		setNavError(false);
 		developerService
 			.listHelp()
 			.then(setDocs)
-			.catch(() => {});
-	}, []);
+			.catch(() => setNavError(true));
+	}, [attempt]);
 
 	useEffect(() => {
 		setDoc(null);
@@ -41,7 +46,9 @@ export function HelpPage({ slug = 'overview' }: HelpPageProps) {
 			.getHelp(slug)
 			.then(setDoc)
 			.catch(() => setError(true));
-	}, [slug]);
+	}, [slug, attempt]);
+
+	const retry = () => setAttempt((n) => n + 1);
 
 	// Open the section named in the URL hash (e.g. /help/api#streaming).
 	useEffect(() => {
@@ -55,11 +62,20 @@ export function HelpPage({ slug = 'overview' }: HelpPageProps) {
 		<div class={styles.page}>
 			<nav class={styles.nav} aria-label="Help pages">
 				<div class={styles.navTitle}>Help</div>
+				{navError && (
+					<div class={styles.navNote} role="alert">
+						Could not load the page list.{' '}
+						<button type="button" class={styles.linkButton} onClick={retry}>
+							Retry
+						</button>
+					</div>
+				)}
 				{docs.map((d) => (
 					<a
 						key={d.slug}
 						href={d.slug === 'overview' ? '/help' : `/help/${d.slug}`}
 						class={`${styles.navLink} ${d.slug === slug ? styles.navActive : ''}`}
+						aria-current={d.slug === slug ? 'page' : undefined}
 					>
 						{d.title}
 					</a>
@@ -68,9 +84,14 @@ export function HelpPage({ slug = 'overview' }: HelpPageProps) {
 					Also as Markdown: <code>/api/v1/help/{slug}?format=md</code>
 				</div>
 			</nav>
-			<main class={styles.content}>
+			<section class={styles.content}>
 				{error ? (
-					<p class={styles.muted}>This help page was not found.</p>
+					<div class={styles.errorState} role="alert">
+						<p class={styles.muted}>This help page could not be loaded.</p>
+						<Button size="sm" variant="secondary" onClick={retry}>
+							Retry
+						</Button>
+					</div>
 				) : !doc ? (
 					<div class={styles.loading}>
 						<Spinner />
@@ -80,7 +101,7 @@ export function HelpPage({ slug = 'overview' }: HelpPageProps) {
 				) : (
 					<MarkdownView markdown={doc.markdown} />
 				)}
-			</main>
+			</section>
 		</div>
 	);
 }
@@ -93,21 +114,29 @@ function MarkdownView({ markdown }: { markdown: string }) {
 
 function SectionedDoc({ markdown }: { markdown: string }) {
 	const { intro, sections } = useMemo(() => splitMarkdownSections(markdown), [markdown]);
-	const [allOpen, setAllOpen] = useState<boolean | null>(null);
+	// `gen` changes on every Expand/Collapse click so the <details> remount
+	// even when the target state is unchanged (the user may have toggled
+	// panels by hand in between — a repeat "Expand all" must still expand).
+	const [bulk, setBulk] = useState<{ open: boolean | null; gen: number }>({
+		open: null,
+		gen: 0,
+	});
+	const allOpen = bulk.open;
+	const setAllOpen = (open: boolean) => setBulk((b) => ({ open, gen: b.gen + 1 }));
 	return (
 		<>
 			<MarkdownView markdown={intro} />
 			<div class={styles.sectionTools}>
-				<button type="button" onClick={() => setAllOpen(true)}>
+				<Button size="sm" variant="secondary" onClick={() => setAllOpen(true)}>
 					Expand all
-				</button>
-				<button type="button" onClick={() => setAllOpen(false)}>
+				</Button>
+				<Button size="sm" variant="secondary" onClick={() => setAllOpen(false)}>
 					Collapse all
-				</button>
+				</Button>
 			</div>
 			{sections.map((s) => (
 				<details
-					key={`${s.id}-${allOpen}`}
+					key={`${s.id}-${bulk.gen}`}
 					id={s.id}
 					class={styles.section}
 					open={allOpen ?? undefined}
