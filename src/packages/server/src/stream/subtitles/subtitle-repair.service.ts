@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service.js';
 import { movieFiles, movies } from '../../database/schema/index.js';
 import type { JobHelpers } from '../../jobs/job.interface.js';
@@ -171,6 +171,36 @@ export class SubtitleRepairService implements OnModuleInit {
 		return { checked: files.length, repaired, queued: queue.length };
 	}
 
+	/**
+	 * Order the queue so the few daily downloads go where they matter most:
+	 * non-English films first (subtitles needed to follow them), then by
+	 * most recently played, then the rest.
+	 */
+	private prioritize(pending: string[]): string[] {
+		if (pending.length < 2) return pending;
+		const rows = this.database.db.all<{
+			id: string;
+			lang: string | null;
+			played: string | null;
+		}>(
+			sql`SELECT f.id AS id, m.language AS lang,
+				(SELECT max(ph.last_played_at) FROM play_history ph
+					WHERE ph.entity_type = 'movie' AND ph.entity_id = m.id) AS played
+			FROM movie_files f JOIN movies m ON m.id = f.movie_id`,
+		);
+		const info = new Map(rows.map((r) => [r.id, r]));
+		const rank = (id: string) => {
+			const r = info.get(id);
+			const foreign = r?.lang && !isEnglish(r.lang) ? 0 : 1;
+			return { foreign, played: r?.played ?? '' };
+		};
+		return [...pending].sort((a, b) => {
+			const ra = rank(a);
+			const rb = rank(b);
+			return ra.foreign - rb.foreign || rb.played.localeCompare(ra.played);
+		});
+	}
+
 	/** Download an English subtitle for each pending file until the quota runs out. */
 	async backfill(helpers: JobHelpers | null): Promise<{ downloaded: number; left: number }> {
 		const state = this.getState();
@@ -181,6 +211,7 @@ export class SubtitleRepairService implements OnModuleInit {
 		}
 		state.quotaResetAt = null;
 		state.lastRunAt = new Date().toISOString();
+		state.pending = this.prioritize(state.pending);
 		const total = state.pending.length;
 		let downloadedNow = 0;
 
