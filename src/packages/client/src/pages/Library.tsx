@@ -410,20 +410,13 @@ export function Library(_props: LibraryProps) {
 							<span class={styles.hiddenCount}> ({watchedCount.value} watched)</span>
 						)}
 					</span>
+					<a class={styles.seeStats} href="/library/stats">
+						See Stats
+					</a>
 				</div>
 
 				<div class={styles.headerActions}>
 					<ZoomControl zoom={zoom} />
-					<Tooltip label="Library statistics: years, genres, cast, directors and more">
-						<a
-							class={styles.showHiddenBtn}
-							href="/library/stats"
-							aria-label="Library statistics"
-						>
-							<Icon name="bar-chart" />
-							<span>Stats</span>
-						</a>
-					</Tooltip>
 					{canUpload && (
 						<Tooltip label="Upload a movie file or folder directly to the server's library">
 							<button
