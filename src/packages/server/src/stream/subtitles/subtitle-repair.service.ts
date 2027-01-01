@@ -153,7 +153,7 @@ export class SubtitleRepairService implements OnModuleInit {
 			if (download && !rows.some((t) => isEnglish(t.language))) queue.push(f.id);
 		}
 
-		if (download && queue.length) {
+		if (download && (queue.length || this.getState().pending.length)) {
 			const state = this.getState();
 			const pending = new Set(state.pending);
 			for (const id of queue) pending.add(id);
