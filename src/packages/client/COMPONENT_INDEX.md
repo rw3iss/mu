@@ -31,6 +31,10 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | `components/developer/ScopePicker.tsx` | API-scope checkboxes + presets (`ScopePicker`), compact `ScopeChips` | Anything that grants/limits API scopes (tokens, apps, /link) |
 | `pages/help/HelpPage.tsx` | Renders server Markdown help docs; `##` sections collapsible for long refs | New help pages = just add `docs/help/<slug>.md` |
 | `components/movie/MemberRatingsModal.tsx` | Mu member ratings for a movie: average + 1–10 spread, scrollable list (name, rating, date; latest first) | Showing who rated an entity |
+| `components/stats/StatBarList.tsx` | Horizontal single-hue bar list (label link, bar, count link, optional avatar + note, "Show all") | Any ranked count list (stats, top-N breakdowns) |
+| `components/stats/StatColumns.tsx` | Time-series column chart with hover readout; each column can link | Counts per year / month |
+| `components/library/ActiveFilterChips.tsx` | Removable chip per active Library filter + "Clear all" | The Library filter row |
+| `pages/LibraryStats.tsx` | `/library/stats` — library breakdown; rows link to person pages or filtered Library | The stats route |
 | `components/playlists/NewPlaylistModal.tsx` | App-root host for `openNewPlaylist()` — creates the playlist, then adds the item | "New Playlist…" options in item menus |
 
 ## Shared utilities & hooks
@@ -44,6 +48,8 @@ it leans on; extend it as the app grows — it is not yet exhaustive.)
 | `state/newPlaylist.state.ts` | `openNewPlaylist({entity, kind})` → Promise of the created playlist (or null) | Adding a "New Playlist…" action anywhere |
 | `utils/time-format.ts` | `clockFromSeconds()` (m:ss / h:mm:ss), `relativeTime()` | Durations, positions, "watched X ago" |
 | `hooks/useZoom.ts` + `state/zoom.state.ts` | Per-page card zoom (UI setting `zoom.<pageKey>`, 5 levels). `THEME_BASE_ZOOM_LEVEL` maps a theme id to its 100% level (`default: 2`); each level ± `zoomStep`% (Settings → Appearance → Card Zoom Step, 15/20/25) | Dashboard, Library, Watchlist, Discover, Known For; any new listing. Resizes animate via the registered `--content-zoom` property (`--zoom-transition`, 500ms; off with reduce motion) |
+| `state/libraryUrlFilters.ts` | Library filters ↔ URL (`filtersFromSearch`, `writeFiltersToUrl`, `libraryFilterHref`, `describeFilters`, `EMPTY_FILTERS`) | Linking into a filtered Library (`libraryFilterHref({ director: 'X' })`) |
+| `services/library-stats.service.ts` | `GET /library/stats` | Library stats data |
 | `hooks/useUiSetting.ts` | `useUiSetting(key, default)` — localStorage-backed signal | Persisted per-browser UI prefs |
 | `services/api.ts` | `api.get/post/put/patch/delete` (the only HTTP seam) | Any backend call — go through a `services/*.service.ts` |
 

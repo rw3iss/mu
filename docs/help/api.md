@@ -227,12 +227,23 @@ List the library, filtered, sorted and paginated.
 |---|---|---|---|
 | page, pageSize | query | number | Default 1 and 24; `pageSize` maximum 100 |
 | search | query | string | Title search |
-| genre | query | string | One genre or a comma-separated list |
+| genre | query | string | One genre or a comma-separated list. Provider aliases match too (`Science Fiction` also matches `Sci-Fi`) |
 | genreMode | query | string | `or` (default) or `and` |
 | yearFrom, yearTo | query | number | Release year range |
 | minRating | query | number | Minimum IMDb rating, 0–10 |
 | minVotes | query | number | Minimum IMDb vote count |
 | minRuntime, maxRuntime | query | number | Minutes |
+| maxRating | query | number | Rating below this value (exclusive); unrated movies never match |
+| ratingSource | query | string | Rating that `minRating`/`maxRating` test: `imdb` (default), `tmdb`, `mu` |
+| cast | query | string | Cast member: TMDB person id, or an exact name |
+| castDepth | query | number | With `cast`: only the first N billed (5 = lead cast) |
+| director, writer, studio, keyword | query | string | Exact name (case is ignored) |
+| language, country | query | string | Codes, for example `en`, `US` |
+| contentRating | query | string | Certification, for example `R` |
+| resolution | query | string | Any file: `4k`, `1080p`, `720p`, `sd` |
+| videoCodec, audioCodec | query | string | Any file, for example `av1`, `aac` |
+| hdr | query | boolean | `true` = has an HDR file, `false` = none |
+| addedFrom, addedTo | query | string | Date added, `YYYY`, `YYYY-MM` or `YYYY-MM-DD` (inclusive) |
 | hideWatched, watchedOnly | query | boolean | Based on your history |
 | showHidden | query | boolean | Include hidden movies |
 | groupedOnly, excludeGrouped | query | boolean | Only, or never, members of a group |
@@ -285,7 +296,7 @@ Most recently added movies.
 ```
 
 ### `GET /api/v1/movies/genres`
-All genre names in the library.
+All genre names in the library, normalized (`Sci-Fi` is listed as `Science Fiction`).
 
 **Scope:** `library:read`
 
@@ -1364,6 +1375,38 @@ Movie folders you can upload into.
 ```json
 { "targets": [{ "id": "s1…", "path": "/media/movies", "label": null, "isDefault": true }] }
 ```
+
+### `GET /api/v1/library/stats`
+A breakdown of the movie library. The server caches it and builds it again when the library changes.
+
+Counts are of *titles*: a TV series or collection counts once, and movies with the same TMDB id count once. Genres are normalized. "Lead cast" is the top 5 billed. Each row carries the value to use with the `GET /movies` filters (`key` or `filter`), and people carry a `/people/:key` key.
+
+**Scope:** `library:read`
+
+```json
+{
+  "generatedAt": "2026-12-31T19:00:00.000Z",
+  "totals": { "movies": 3272, "titles": 2463, "series": 54, "collections": 20, "withMetadata": 2882,
+    "runtimeMinutes": 301129, "fileBytes": 5796231525532, "fileSeconds": 18441438, "files": 3298, "people": 56878 },
+  "years": [{ "year": 1999, "count": 41 }],
+  "decades": [{ "decade": 1990, "count": 444 }],
+  "genres": [{ "key": "drama", "label": "Drama", "count": 1303 }],
+  "cast": { "top5": [{ "personKey": "tmdb:380", "filter": "380", "name": "Robert De Niro", "count": 38, "profileUrl": "…" }], "top10": [], "all": [] },
+  "directors": [{ "personKey": "name:steven-spielberg", "filter": "Steven Spielberg", "name": "Steven Spielberg", "count": 24 }],
+  "writers": [], "studios": [], "keywords": [],
+  "languages": [{ "key": "en", "label": "English", "count": 1880 }],
+  "countries": [{ "key": "US", "label": "United States", "count": 1473 }],
+  "contentRatings": [{ "key": "r", "label": "R", "count": 900 }],
+  "runtimes": [{ "label": "90–119 min", "min": 90, "max": 119, "count": 1324 }],
+  "ratings": { "imdb": [{ "label": "7–8", "min": 7, "max": 8, "count": 963 }], "tmdb": [], "mu": [] },
+  "addedByMonth": [{ "key": "2026-09", "label": "2026-09", "count": 250 }],
+  "files": { "resolutions": [{ "key": "1080p", "label": "1080p", "count": 2148 }], "videoCodecs": [], "audioCodecs": [], "hdr": [] },
+  "mostWatched": [{ "movieId": "3812…", "title": "The King", "year": 2019, "posterUrl": "…", "plays": 3, "viewers": 3 }],
+  "coverage": { "metadata": 2882, "cast": 2863 }
+}
+```
+
+A row with an empty `key` is the "Unknown" group (no value). Rating ranges are `min` inclusive, `max` exclusive (like `maxRating`); runtime ranges are inclusive on both ends.
 
 ### `GET /api/v1/library/upload/pending`
 Uploaded video files that the scan has not imported yet. Each one leaves this list when `upload:imported` is sent for it.

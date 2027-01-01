@@ -66,6 +66,7 @@ export interface MovieListQuery extends PaginationQuery {
 	/** Runtime bounds in minutes. */
 	minRuntime?: number;
 	maxRuntime?: number;
+	/** Resolution bucket of any file: `4k`, `1080p`, `720p`, `sd`. */
 	resolution?: string;
 	watched?: boolean;
 	hideWatched?: boolean;
@@ -80,7 +81,68 @@ export interface MovieListQuery extends PaginationQuery {
 	type?: string;
 	/** Filter by media server: 'local', 'all', or a specific remote server ID */
 	server?: string;
+	/** Maximum rating, 0–10 (pairs with `minRating`). */
+	maxRating?: number;
+	/** Rating that `minRating`/`maxRating` test: `imdb` (default), `tmdb` or `mu`. */
+	ratingSource?: 'imdb' | 'tmdb' | 'mu';
+	/** Cast member: TMDB person id, else an exact name (case-insensitive). */
+	cast?: string;
+	/** With `cast`: only count the first N billed (e.g. 5 = lead cast). */
+	castDepth?: number;
+	director?: string;
+	writer?: string;
+	/** Production company. */
+	studio?: string;
+	keyword?: string;
+	/** Original language code (`en`). */
+	language?: string;
+	/** Country code (`US`). */
+	country?: string;
+	/** Certification (`R`, `PG-13`). */
+	contentRating?: string;
+	/** Video codec of any file (`h264`, `av1`). */
+	videoCodec?: string;
+	/** Audio codec of any file (`aac`). */
+	audioCodec?: string;
+	/** `true` = has an HDR file, `false` = none. */
+	hdr?: boolean;
+	/** Added-at date range, `YYYY-MM-DD` (inclusive). */
+	addedFrom?: string;
+	addedTo?: string;
 }
+
+/**
+ * Movie-list attribute filters that the Library page reads from and writes
+ * to its URL (`/library?genre=Drama&director=…`). Stats links use them.
+ */
+export const LIBRARY_URL_FILTER_PARAMS = [
+	'genre',
+	'genreMode',
+	'yearFrom',
+	'yearTo',
+	'minRating',
+	'maxRating',
+	'ratingSource',
+	'minVotes',
+	'minRuntime',
+	'maxRuntime',
+	'cast',
+	'castDepth',
+	'director',
+	'writer',
+	'studio',
+	'keyword',
+	'language',
+	'country',
+	'contentRating',
+	'resolution',
+	'videoCodec',
+	'audioCodec',
+	'hdr',
+	'addedFrom',
+	'addedTo',
+] as const;
+export type LibraryUrlFilterParam = (typeof LIBRARY_URL_FILTER_PARAMS)[number];
 
 export interface StreamStartResponse {
 	sessionId: string;

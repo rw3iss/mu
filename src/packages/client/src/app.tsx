@@ -16,6 +16,7 @@ import { History } from '@/pages/History';
 import { HelpPage } from '@/pages/help/HelpPage';
 import { JobDetails } from '@/pages/JobDetails';
 import { Library } from '@/pages/Library';
+import { LibraryStatsPage } from '@/pages/LibraryStats';
 import { LinkDevice } from '@/pages/LinkDevice';
 import { Login } from '@/pages/Login';
 import { PublicListen } from '@/pages/listen/PublicListen';
@@ -340,6 +341,7 @@ export function App() {
 						<MusicGate path="/artist/:id" component={ArtistRoute} />
 						<MusicGate path="/track/:id" component={TrackDetail} />
 						<Library path="/library" />
+						<LibraryStatsPage path="/library/stats" />
 						<MovieDetail path="/movie/:id" />
 						<GroupDetail path="/group/:id" />
 						<Playlists path="/playlists" />

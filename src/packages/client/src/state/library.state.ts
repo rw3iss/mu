@@ -4,6 +4,7 @@ import { route } from 'preact-router';
 import { getUiSetting, setUiSetting } from '@/hooks/useUiSetting';
 import { moviesService } from '@/services/movies.service';
 import { pageGroups } from './groups.state';
+import { type AttrParam, DISPLAY_ONLY_PARAMS, syncFiltersToUrl } from './libraryUrlFilters';
 
 // ============================================
 // Types
@@ -128,6 +129,11 @@ export interface LibraryFilters {
 	/** Runtime bounds in minutes. */
 	runtimeMin: number | null;
 	runtimeMax: number | null;
+	/**
+	 * Attribute filters (cast, director, studio, language, resolution, …)
+	 * keyed by their `GET /movies` param name. See `libraryUrlFilters.ts`.
+	 */
+	attrs: Partial<Record<AttrParam, string>>;
 	sortBy: 'title' | 'year' | 'rating' | 'addedAt' | 'runtime' | 'fileSize';
 	sortOrder: 'asc' | 'desc';
 }
@@ -225,6 +231,7 @@ export const filters = signal<LibraryFilters>({
 	minVotes: null,
 	runtimeMin: null,
 	runtimeMax: null,
+	attrs: {},
 	sortBy: (localStorage.getItem('mu_sort_by') as LibraryFilters['sortBy']) || 'addedAt',
 	sortOrder: (localStorage.getItem('mu_sort_order') as LibraryFilters['sortOrder']) || 'desc',
 });
@@ -273,6 +280,10 @@ export async function fetchMovies(page = 1): Promise<void> {
 		if (filters.value.minVotes != null) params.minVotes = String(filters.value.minVotes);
 		if (filters.value.runtimeMin != null) params.minRuntime = String(filters.value.runtimeMin);
 		if (filters.value.runtimeMax != null) params.maxRuntime = String(filters.value.runtimeMax);
+		for (const [key, value] of Object.entries(filters.value.attrs)) {
+			if (value && !(DISPLAY_ONLY_PARAMS as readonly string[]).includes(key))
+				params[key] = value;
+		}
 
 		// The Library shows ALL movies, including ones marked hidden (the Hidden
 		// toggle was removed) — always request them.
@@ -327,6 +338,9 @@ export async function searchMovies(query: string): Promise<void> {
 
 export function setFilters(newFilters: Partial<LibraryFilters>): void {
 	filters.value = { ...filters.value, ...newFilters };
+	if (typeof window !== 'undefined' && window.location.pathname === '/library') {
+		syncFiltersToUrl(filters.value);
+	}
 	if (newFilters.sortBy !== undefined || newFilters.sortOrder !== undefined) {
 		localStorage.setItem('mu_sort_by', filters.value.sortBy);
 		localStorage.setItem('mu_sort_order', filters.value.sortOrder);

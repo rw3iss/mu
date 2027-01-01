@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { LibraryContentType, MovieListQuery } from '@mu/shared';
-import { classifyGroupType, nowISO, paginationDefaults } from '@mu/shared';
+import { classifyGroupType, normalizeGenres, nowISO, paginationDefaults } from '@mu/shared';
 import {
 	BadRequestException,
 	Injectable,
@@ -45,6 +45,7 @@ import { PlayDefaultsService } from '../stream/play-defaults/play-defaults.servi
 import { StreamService } from '../stream/stream.service.js';
 import { SubtitleService } from '../stream/subtitles/subtitle.service.js';
 import { TranscoderService } from '../stream/transcoder/transcoder.service.js';
+import { movieAttributeConditions } from './movie-list-filters.js';
 import { matchesSearchQuery, titleSearchCondition } from './title-search.js';
 
 /**
@@ -100,32 +101,6 @@ export class MoviesService implements OnModuleInit {
 		return JSON.stringify({ ...query, userId });
 	}
 
-	/**
-	 * Genre filter conditions. `query.genre` may be a comma-separated list;
-	 * `query.genreMode` 'and' requires ALL genres, 'or' (default) any. Each
-	 * test is a self-contained EXISTS against movie_metadata so it works in
-	 * both the joined findAll path and the join-free interleaved path.
-	 */
-	private genreConditions(query: MovieListQuery) {
-		const raw = String(query.genre ?? '').trim();
-		if (!raw) return [];
-		const list = raw
-			.split(',')
-			.map((g) => g.trim())
-			.filter(Boolean);
-		if (list.length === 0) return [];
-		const tests = list.map(
-			(g) => sql`EXISTS (
-				SELECT 1 FROM ${movieMetadata}
-				WHERE ${movieMetadata.movieId} = ${movies.id}
-					AND ${movieMetadata.genres} LIKE ${`%"${g}"%`}
-			)`,
-		);
-		if (String(query.genreMode) === 'and' || tests.length === 1) return tests;
-		// Parenthesize the OR group so it can't leak past sibling AND conditions.
-		return [sql`(${sql.join(tests, sql` OR `)})`] as any[];
-	}
-
 	findAll(query: MovieListQuery, userId?: string) {
 		const cacheKey = this.getCacheKey(query, userId);
 		const cached = this.listCache.get(cacheKey);
@@ -173,7 +148,7 @@ export class MoviesService implements OnModuleInit {
 			if (cond) conditions.push(cond);
 		}
 
-		for (const cond of this.genreConditions(query)) conditions.push(cond);
+		for (const cond of movieAttributeConditions(query)) conditions.push(cond);
 
 		if (query.yearFrom) {
 			conditions.push(sql`${movies.year} >= ${query.yearFrom}`);
@@ -188,15 +163,6 @@ export class MoviesService implements OnModuleInit {
 		// the same `where` works in both the data query and the (less-joined)
 		// count query. Rating prefers fetched metadata, falls back to the IMDb
 		// dataset.
-		if (query.minRating != null && Number(query.minRating) > 0) {
-			const r = Number(query.minRating);
-			conditions.push(sql`COALESCE(
-				(SELECT ${movieMetadata.imdbRating} FROM ${movieMetadata} WHERE ${movieMetadata.movieId} = ${movies.id}),
-				(SELECT ${imdbRatings.averageRating} FROM ${imdbRatings} WHERE ${imdbRatings.tconst} = ${movies.imdbId}),
-				0
-			) >= ${r}`);
-		}
-
 		if (query.minVotes != null && Number(query.minVotes) > 0) {
 			const v = Math.floor(Number(query.minVotes));
 			conditions.push(sql`COALESCE(
@@ -566,13 +532,6 @@ export class MoviesService implements OnModuleInit {
 		const filterConds: ReturnType<typeof sql>[] = [];
 		if (query.yearFrom) filterConds.push(sql`${movies.year} >= ${query.yearFrom}`);
 		if (query.yearTo) filterConds.push(sql`${movies.year} <= ${query.yearTo}`);
-		if (query.minRating != null && Number(query.minRating) > 0) {
-			filterConds.push(sql`COALESCE(
-				(SELECT ${movieMetadata.imdbRating} FROM ${movieMetadata} WHERE ${movieMetadata.movieId} = ${movies.id}),
-				(SELECT ${imdbRatings.averageRating} FROM ${imdbRatings} WHERE ${imdbRatings.tconst} = ${movies.imdbId}),
-				0
-			) >= ${Number(query.minRating)}`);
-		}
 		if (query.minVotes != null && Number(query.minVotes) > 0) {
 			filterConds.push(sql`COALESCE(
 				(SELECT ${movieMetadata.imdbVotes} FROM ${movieMetadata} WHERE ${movieMetadata.movieId} = ${movies.id}),
@@ -608,7 +567,7 @@ export class MoviesService implements OnModuleInit {
 					AND ${playHistory.completed} = 1
 			)`);
 		}
-		for (const cond of this.genreConditions(query)) filterConds.push(cond);
+		for (const cond of movieAttributeConditions(query)) filterConds.push(cond);
 
 		// --- ungrouped movie sort-keys ---
 		const conds = [
@@ -1696,9 +1655,9 @@ export class MoviesService implements OnModuleInit {
 
 		const genreSet = new Set<string>();
 		for (const row of rows) {
-			for (const g of parseJsonArray<unknown>(row.genres)) {
-				if (typeof g === 'string' && g.trim()) genreSet.add(g.trim());
-			}
+			// Canonical names ("Sci-Fi" → "Science Fiction"); the genre filter
+			// matches every alias of the chosen name.
+			for (const g of normalizeGenres(parseJsonArray<unknown>(row.genres))) genreSet.add(g);
 		}
 
 		return Array.from(genreSet).sort();

@@ -12,11 +12,13 @@ import { LibraryJobsService } from './library-jobs.service.js';
 import { LibraryUploadController } from './library-upload.controller.js';
 import { LibraryUploadService } from './library-upload.service.js';
 import { ScannerService } from './scanner.service.js';
+import { LibraryStatsController } from './stats/library-stats.controller.js';
+import { LibraryStatsService } from './stats/library-stats.service.js';
 import { WatcherService } from './watcher.service.js';
 
 @Module({
 	imports: [MetadataModule, MediaModule, StreamModule, forwardRef(() => MoviesModule)],
-	controllers: [LibraryController, LibraryUploadController],
+	controllers: [LibraryController, LibraryUploadController, LibraryStatsController],
 	providers: [
 		LibraryService,
 		ImporterRegistry,
@@ -26,6 +28,7 @@ import { WatcherService } from './watcher.service.js';
 		LibraryJobsService,
 		LibraryUploadService,
 		ConvertSweepService,
+		LibraryStatsService,
 	],
 	exports: [LibraryService, ImporterRegistry, ScannerService, WatcherService, LibraryJobsService],
 })

@@ -1,5 +1,6 @@
 export * from './api.js';
 export * from './api-access.js';
+export * from './library-stats.js';
 export * from './media.js';
 export * from './movie.js';
 export * from './movie-search-defaults.js';

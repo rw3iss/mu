@@ -8,6 +8,7 @@ import { NumberFilterInput } from '@/components/common/NumberFilterInput';
 import { Select } from '@/components/common/Select';
 import { Tooltip } from '@/components/common/Tooltip';
 import { ZoomArea, ZoomControl } from '@/components/common/ZoomControl';
+import { ActiveFilterChips } from '@/components/library/ActiveFilterChips';
 import { UploadingMovies } from '@/components/library/UploadingMovies';
 import { UploadMovieModal } from '@/components/library/UploadMovieModal';
 import type { BulkAction } from '@/components/movie/BulkActionsBar';
@@ -56,6 +57,7 @@ import {
 	viewMode,
 	watchedCount,
 } from '@/state/library.state';
+import { EMPTY_FILTERS, filtersFromSearch, writeFiltersToUrl } from '@/state/libraryUrlFilters';
 import styles from './Library.module.scss';
 
 const PAGE_SIZE_OPTIONS = [20, 40, 60, 80, 100];
@@ -82,6 +84,7 @@ function syncUrlParams(page: number, size: number, q?: string) {
 	const trimmed = (q ?? '').trim();
 	if (trimmed) url.searchParams.set('q', trimmed);
 	else url.searchParams.delete('q');
+	writeFiltersToUrl(url, filters.value);
 	window.history.replaceState(null, '', url.toString());
 }
 
@@ -190,6 +193,14 @@ export function Library(_props: LibraryProps) {
 			pendingScrollRef.current = scrollRestore.scrollY;
 		}
 
+		// Filter params in the URL (shared links, Stats page links) replace
+		// the in-memory filters; sort is kept.
+		const urlFilters = filtersFromSearch(window.location.search);
+		if (urlFilters) {
+			filters.value = { ...filters.value, ...EMPTY_FILTERS, ...urlFilters };
+			if (selectedTypes.value.length === 0) setSelectedTypes([...ALL_LIBRARY_TYPES]);
+		}
+
 		// Ensure server fetch picks up the URL q on first load.
 		if (startQ !== searchQuery.value) {
 			searchQuery.value = startQ;
@@ -228,6 +239,16 @@ export function Library(_props: LibraryProps) {
 		if (q !== currentQRef.current) {
 			currentQRef.current = q;
 			setLocalSearch(q);
+		}
+		// A link to /library?genre=… while already here: apply its filters.
+		const urlFilters = filtersFromSearch(window.location.search);
+		if (urlFilters) {
+			const next = { ...filters.value, ...EMPTY_FILTERS, ...urlFilters };
+			const a = new URL('http://x/');
+			const b = new URL('http://x/');
+			writeFiltersToUrl(a, next);
+			writeFiltersToUrl(b, filters.value);
+			if (a.search !== b.search) setFilters({ ...EMPTY_FILTERS, ...urlFilters });
 		}
 	}, [currentUrl.value]);
 
@@ -393,6 +414,16 @@ export function Library(_props: LibraryProps) {
 
 				<div class={styles.headerActions}>
 					<ZoomControl zoom={zoom} />
+					<Tooltip label="Library statistics: years, genres, cast, directors and more">
+						<a
+							class={styles.showHiddenBtn}
+							href="/library/stats"
+							aria-label="Library statistics"
+						>
+							<Icon name="bar-chart" />
+							<span>Stats</span>
+						</a>
+					</Tooltip>
 					{canUpload && (
 						<Tooltip label="Upload a movie file or folder directly to the server's library">
 							<button
@@ -536,6 +567,8 @@ export function Library(_props: LibraryProps) {
 					</button>
 				</div>
 			</div>
+
+			<ActiveFilterChips />
 
 			{/* Filters Panel */}
 			{showFilters && (
