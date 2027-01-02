@@ -1,8 +1,7 @@
-import type { MovieSearchHit, PersonSearchHit, SearchHit } from '@mu/shared';
+import type { MovieSearchHit, PersonSearchHit } from '@mu/shared';
 import { EMPTY_MOVIE_SEARCH_DEFAULTS } from '@mu/shared';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Button } from '@/components/common/Button';
-import { MovieSearchInput, PersonSearchInput } from '@/components/common/EntitySearchInput';
 import { ResultFilterBar } from '@/components/common/ResultFilterBar';
 import { Spinner } from '@/components/common/Spinner';
 import { ZoomArea, ZoomControl } from '@/components/common/ZoomControl';
@@ -11,6 +10,7 @@ import { DiscoverResultCard } from '@/components/discover/DiscoverResultCard';
 import { IncludeToggle } from '@/components/discover/IncludeToggle';
 import { QuickStartPanel } from '@/components/discover/QuickStartPanel';
 import { SeedChip } from '@/components/discover/SeedChip';
+import { SeedSearch } from '@/components/discover/SeedSearch';
 import { useMovieSearchDefaults } from '@/hooks/useMovieSearchDefaults';
 import { useSeo } from '@/hooks/useSeo';
 import { useZoom } from '@/hooks/useZoom';
@@ -293,30 +293,21 @@ export function Discover(_props: DiscoverProps) {
 				</div>
 			)}
 
-			<div class={styles.seedSearchRow}>
-				<MovieSearchInput
-					placeholder="Add a movie…"
-					disabledKeys={seeds}
-					onSelect={(hit: SearchHit) => {
-						const m = hit as MovieSearchHit;
-						// Not-in-library films seed by external key; the server
-						// turns `tmdb:` / `imdb:` into a stub row with metadata.
-						const id =
-							m.movieId ??
-							(m.tmdbId ? `tmdb:${m.tmdbId}` : m.imdbId ? `imdb:${m.imdbId}` : null);
-						if (id) addSeed(id, m.year ? `${m.title} (${m.year})` : m.title);
-						else notifyError(`Can't use “${m.title}” as a seed: no TMDB or IMDb id.`);
-					}}
-				/>
-				<PersonSearchInput
-					placeholder="Add a person…"
-					disabledKeys={personSeedKeys.value}
-					onSelect={(hit: SearchHit) => {
-						const p = hit as PersonSearchHit;
-						addPersonSeed(p.personKey, p.name);
-					}}
-				/>
-			</div>
+			<SeedSearch
+				movieSeedKeys={seeds}
+				personSeedKeys={personSeedKeys.value}
+				includeMode={includeMode.value}
+				onPickMovie={(m: MovieSearchHit) => {
+					// Not-in-library films seed by external key; the server
+					// turns `tmdb:` / `imdb:` into a stub row with metadata.
+					const id =
+						m.movieId ??
+						(m.tmdbId ? `tmdb:${m.tmdbId}` : m.imdbId ? `imdb:${m.imdbId}` : null);
+					if (id) addSeed(id, m.year ? `${m.title} (${m.year})` : m.title);
+					else notifyError(`Can't use “${m.title}” as a seed: no TMDB or IMDb id.`);
+				}}
+				onPickPerson={(p: PersonSearchHit) => addPersonSeed(p.personKey, p.name)}
+			/>
 
 			<div class={styles.seedRow}>
 				{seeds.map((id) => (

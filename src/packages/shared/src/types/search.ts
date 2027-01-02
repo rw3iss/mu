@@ -91,5 +91,9 @@ export interface SearchErrorEvent {
 export interface SearchDoneEvent {
 	kind: 'done';
 	sourcesQueried: SearchSource[];
+	/** The page this stream answered (1-based). */
+	page?: number;
+	/** A paged source (TMDB) returned a full page: `&page=<page+1>` may add more. */
+	hasMore?: boolean;
 }
 export type SearchEvent<T> = SearchResultsEvent<T> | SearchErrorEvent | SearchDoneEvent;

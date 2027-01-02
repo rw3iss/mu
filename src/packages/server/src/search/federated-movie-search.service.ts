@@ -34,8 +34,8 @@ export class FederatedMovieSearchService {
 		for (const src of this.builtinSources()) this.registry.register('movie', src);
 	}
 
-	search$(query: string, userId: string): Observable<SearchEvent<MovieSearchHit>> {
-		return runFederatedSearch(query, { userId }, this.registry.list('movie'), {
+	search$(query: string, userId: string, page = 1): Observable<SearchEvent<MovieSearchHit>> {
+		return runFederatedSearch(query, { userId, page }, this.registry.list('movie'), {
 			dedupKeys: movieDedupKeys,
 			merge: mergeMovieHit,
 			cache: this.cache,
@@ -81,10 +81,27 @@ export class FederatedMovieSearchService {
 				phase: 'external',
 				cache: { type: 'movie', source: 'tmdb' },
 				keepEmpty: true,
-				run: async (query) =>
-					(await this.tmdb.searchMovie(query))?.map((r: any) =>
-						this.normalizeTmdb(query, r),
-					) ?? null,
+				paged: 20,
+				run: async (query, ctx) => {
+					const page = ctx.page ?? 1;
+					const hits = (await this.tmdb.searchMovie(query, undefined, page))?.map(
+						(r: any) => this.normalizeTmdb(query, r),
+					);
+					// Page 2+ skips the local source, so mark library titles here.
+					if (hits && page > 1) {
+						const owned = this.movies.ownedIdsByTmdbId(
+							hits.map((h) => h.tmdbId).filter((id): id is number => !!id),
+						);
+						for (const h of hits) {
+							const id = h.tmdbId ? owned.get(h.tmdbId) : undefined;
+							if (id) {
+								h.movieId = id;
+								h.isOwned = true;
+							}
+						}
+					}
+					return hits ?? null;
+				},
 			},
 			{
 				id: 'omdb',

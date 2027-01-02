@@ -1,0 +1,431 @@
+// Discover seed search: one field, a grouped live-results panel.
+// Colors, sizes and radii come from theme tokens + text roles.
+
+.wrap {
+	position: relative;
+	margin-bottom: var(--space-sm);
+}
+
+// ── Field ────────────────────────────────────────────────────────────
+
+.field {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--space-sm);
+	padding: 0 var(--space-md);
+	background: var(--color-input-bg);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-md);
+	transition:
+		border-color var(--transition-fast),
+		box-shadow var(--transition-fast);
+
+	&:focus-within {
+		border-color: var(--color-accent);
+		box-shadow: 0 0 0 3px var(--color-accent-subtle);
+	}
+}
+
+.fieldOpen {
+	border-bottom-left-radius: var(--radius-xs);
+	border-bottom-right-radius: var(--radius-xs);
+}
+
+.fieldIcon {
+	flex-shrink: 0;
+	color: var(--color-text-muted);
+}
+
+.input {
+	flex: 1;
+	min-width: 0;
+	padding: var(--space-sm) 0;
+	min-height: 40px;
+	background: transparent;
+	border: none;
+	outline: none;
+	@include role-text(input, md);
+	color: var(--color-input-text);
+
+	&::placeholder {
+		color: var(--color-text-muted);
+	}
+}
+
+.spinner {
+	flex-shrink: 0;
+	width: 14px;
+	height: 14px;
+	border-radius: var(--radius-full);
+	border: 2px solid var(--color-border);
+	border-top-color: var(--color-accent);
+	animation: seedSpin 0.8s linear infinite;
+}
+
+@keyframes seedSpin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.clearBtn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-full);
+	background: transparent;
+	color: var(--color-text-muted);
+	cursor: pointer;
+	transition:
+		background var(--transition-fast),
+		color var(--transition-fast);
+
+	&:hover {
+		background: var(--color-bg-hover);
+		color: var(--color-hover-text);
+	}
+}
+
+// ── Panel ────────────────────────────────────────────────────────────
+
+.panel {
+	position: absolute;
+	top: calc(100% + 4px);
+	left: 0;
+	right: 0;
+	z-index: var(--z-dropdown);
+	display: flex;
+	flex-direction: column;
+	background: var(--color-bg-elevated);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow-overlay);
+	overflow: hidden;
+	animation: seedPanelIn var(--transition-fast) both;
+}
+
+@keyframes seedPanelIn {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+}
+
+.toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-sm);
+	padding: var(--space-sm) var(--space-md);
+	border-bottom: 1px solid var(--color-border);
+	background: var(--color-bg-surface);
+}
+
+.sort {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-xs);
+	margin-left: auto;
+}
+
+.sortLabel {
+	@include role-text(label, xs);
+}
+
+// About ten rows tall; scrolls for the rest.
+.body {
+	max-height: min(580px, 62vh);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: var(--space-xs) 0;
+}
+
+// ── Groups ───────────────────────────────────────────────────────────
+
+.group + .group {
+	margin-top: var(--space-xs);
+	border-top: 1px solid var(--color-border);
+	padding-top: var(--space-xs);
+}
+
+.groupHead {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-sm);
+	padding: var(--space-xs) var(--space-md);
+}
+
+.groupTitle {
+	@include role-text(section-title, xs);
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+.count {
+	@include role-text(subtext, xs);
+	font-variant-numeric: tabular-nums;
+}
+
+.status {
+	@include role-text(subtext, xs);
+	font-style: italic;
+}
+
+.seeAll {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin-left: auto;
+	padding: 0;
+	border: none;
+	background: none;
+	@include role-size(button, xs);
+	color: var(--color-accent);
+	cursor: pointer;
+
+	&:hover {
+		color: var(--color-accent-hover);
+	}
+}
+
+// ── Rows ─────────────────────────────────────────────────────────────
+
+.row {
+	display: grid;
+	grid-template-columns: 36px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--space-md);
+	padding: 6px var(--space-md);
+	cursor: pointer;
+	border-left: 2px solid transparent;
+	transition: background var(--transition-fast);
+}
+
+.rowActive {
+	background: var(--color-bg-hover);
+	border-left-color: var(--color-accent);
+
+	.viewBtn,
+	.addHint {
+		opacity: 1;
+	}
+}
+
+.rowAdded {
+	cursor: default;
+
+	.title {
+		color: var(--color-text-secondary);
+	}
+}
+
+.poster,
+.avatar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	object-fit: cover;
+	background: var(--color-bg-tertiary);
+	color: var(--color-text-muted);
+	@include role-size(subtext, xs);
+	font-weight: 600;
+}
+
+.poster {
+	width: 32px;
+	height: 48px;
+	border-radius: var(--radius-xs);
+}
+
+.avatar {
+	width: 36px;
+	height: 36px;
+	margin: 6px 0;
+	border-radius: var(--radius-full);
+}
+
+.thumbEmpty {
+	user-select: none;
+}
+
+.text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.titleLine {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-xs);
+	min-width: 0;
+}
+
+.title {
+	@include role-text(card-title, sm);
+	font-weight: 500;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.year {
+	flex-shrink: 0;
+	@include role-text(subtext, xs);
+	font-variant-numeric: tabular-nums;
+}
+
+.meta {
+	@include role-text(subtext, xs);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.trail {
+	display: flex;
+	align-items: center;
+	gap: var(--space-sm);
+}
+
+.mark {
+	padding: 1px 6px;
+	border-radius: var(--radius-full);
+	@include role-size(subtext, xs);
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.markOwned {
+	background: var(--color-success-subtle);
+	color: var(--color-success);
+}
+
+.markExternal {
+	border: 1px solid var(--color-border);
+	color: var(--color-text-muted);
+}
+
+.addHint,
+.added {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	@include role-size(button, xs);
+	white-space: nowrap;
+}
+
+.addHint {
+	color: var(--color-accent);
+	opacity: 0;
+	transition: opacity var(--transition-fast);
+}
+
+.added {
+	color: var(--color-success);
+}
+
+.viewBtn {
+	padding: 2px var(--space-sm);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-sm);
+	background: var(--color-bg-surface);
+	@include role-text(button, xs);
+	cursor: pointer;
+	opacity: 0;
+	transition:
+		opacity var(--transition-fast),
+		background var(--transition-fast),
+		color var(--transition-fast);
+
+	&:hover {
+		background: var(--color-bg-hover);
+		color: var(--color-hover-text);
+	}
+
+	&:focus-visible {
+		opacity: 1;
+		outline: var(--focus-ring-width) solid var(--focus-ring-color);
+	}
+}
+
+// Touch screens have no hover: keep the actions visible.
+@media (hover: none) {
+	.viewBtn,
+	.addHint {
+		opacity: 1;
+	}
+}
+
+// ── Footer + hints ───────────────────────────────────────────────────
+
+.footer,
+.footerBtn {
+	display: block;
+	width: 100%;
+	padding: var(--space-sm) var(--space-md);
+	text-align: center;
+	@include role-text(subtext, xs);
+}
+
+.footerBtn {
+	border: none;
+	background: none;
+	color: var(--color-accent);
+	cursor: pointer;
+
+	&:hover {
+		color: var(--color-accent-hover);
+		background: var(--color-bg-hover);
+	}
+}
+
+.hint {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-md);
+	padding: var(--space-xs) var(--space-md);
+	border-top: 1px solid var(--color-border);
+	background: var(--color-bg-surface);
+	@include role-text(subtext, xs);
+
+	kbd {
+		display: inline-block;
+		min-width: 1.4em;
+		margin-right: 2px;
+		padding: 0 4px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-xs);
+		background: var(--color-bg-elevated);
+		font-family: inherit;
+		font-size: inherit;
+		text-align: center;
+	}
+
+	@media (max-width: 720px) {
+		display: none;
+	}
+}
+
+@media (max-width: 720px) {
+	.row {
+		grid-template-columns: 32px minmax(0, 1fr) auto;
+		gap: var(--space-sm);
+	}
+
+	.markExternal {
+		display: none;
+	}
+
+	.sort {
+		margin-left: 0;
+	}
+}

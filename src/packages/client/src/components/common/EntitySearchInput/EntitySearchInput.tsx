@@ -25,7 +25,8 @@ export interface EntitySearchInputProps {
 
 const isMusic = (hit: SearchHit): hit is MusicSearchHit => 'kind' in hit;
 
-function defaultOnView(hit: SearchHit) {
+/** Open a search hit's page (library, `tmdb:` / `imdb:` stub, person, music). */
+export function viewSearchHit(hit: SearchHit) {
 	if ('personKey' in hit) {
 		route(`/person/${hit.personKey}`);
 		return;
@@ -99,7 +100,7 @@ export function EntitySearchInput({
 	type,
 	placeholder,
 	onSelect,
-	onView = defaultOnView,
+	onView = viewSearchHit,
 	disabledKeys,
 	autoFocus,
 	maxHeight = 360,

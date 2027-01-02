@@ -205,10 +205,10 @@ export class TmdbProvider {
 		}
 	}
 
-	async searchMovie(title: string, year?: number): Promise<TmdbSearchResult[] | null> {
+	async searchMovie(title: string, year?: number, page = 1): Promise<TmdbSearchResult[] | null> {
 		if (!this.apiKey) return null;
 
-		const cacheKey = `search:${title}:${year ?? ''}`;
+		const cacheKey = `search:${title}:${year ?? ''}${page > 1 ? `:p${page}` : ''}`;
 		const cached = await this.cache.get<TmdbSearchResult[]>(
 			CACHE_NAMESPACES.METADATA,
 			cacheKey,
@@ -221,6 +221,7 @@ export class TmdbProvider {
 			include_adult: 'false',
 		});
 		if (year) params.set('year', String(year));
+		if (page > 1) params.set('page', String(page));
 
 		try {
 			const response = await fetchWithTimeout(`${TMDB_BASE_URL}/search/movie?${params}`);
@@ -643,7 +644,10 @@ export class TmdbProvider {
 		}
 	}
 
-	async searchPerson(name: string): Promise<
+	async searchPerson(
+		name: string,
+		page = 1,
+	): Promise<
 		| {
 				id: number;
 				name: string;
@@ -655,7 +659,7 @@ export class TmdbProvider {
 	> {
 		if (!this.apiKey) return null;
 
-		const cacheKey = `person:search:${name}`;
+		const cacheKey = `person:search:${name}${page > 1 ? `:p${page}` : ''}`;
 		const cached = await this.cache.get<any[]>(CACHE_NAMESPACES.METADATA, cacheKey);
 		if (cached) return cached;
 
@@ -664,6 +668,7 @@ export class TmdbProvider {
 			query: name,
 			include_adult: 'false',
 		});
+		if (page > 1) params.set('page', String(page));
 		try {
 			const response = await fetchWithTimeout(`${TMDB_BASE_URL}/search/person?${params}`);
 			if (!response.ok) return null;

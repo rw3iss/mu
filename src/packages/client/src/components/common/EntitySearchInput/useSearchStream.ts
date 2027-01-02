@@ -67,13 +67,25 @@ export interface UseSearchStreamResult<T extends SearchStreamType> {
 	isLoading: boolean;
 	sources: SearchSource[];
 	error?: string;
+	/** A later page may add results (movie / person streams; TMDB paging). */
+	hasMore: boolean;
+	/** Highest page loaded so far (1-based). */
+	page: number;
+	/** Fetch the next page; results append after what is already shown. */
+	loadMore: () => void;
 }
+
+const labelOf = (h: unknown): string =>
+	((h as { title?: string; name?: string }).title ??
+		(h as { name?: string }).name ??
+		'') as string;
 
 /**
  * Streams federated search results via SSE. Opens an EventSource for
  * the query, merges results by canonical dedup key as events arrive,
- * and resorts by (tier, matchScore) on each batch. Auto-closes when
- * the server emits the `done` event, on unmount, or on query change.
+ * and sorts by (page, tier, matchScore) on each batch — later pages
+ * append below earlier ones so the list never jumps while scrolling.
+ * Auto-closes when the server emits `done`, on unmount, or on query change.
  */
 export function useSearchStream<T extends SearchStreamType>(
 	type: T,
@@ -83,44 +95,41 @@ export function useSearchStream<T extends SearchStreamType>(
 	const [isLoading, setLoading] = useState(false);
 	const [sources, setSources] = useState<SearchSource[]>([]);
 	const [error, setError] = useState<string | undefined>(undefined);
+	const [hasMore, setHasMore] = useState(false);
+	const [page, setPage] = useState(1);
 	const esRef = useRef<EventSource | null>(null);
+	/** Current hits by key, plus the page each hit first arrived on. */
+	const byKeyRef = useRef(new Map<string, Hit<T>>());
+	const pageOfRef = useRef(new Map<string, number>());
 
-	useEffect(() => {
+	const keyOf = (h: Hit<T>) =>
+		type === 'movie'
+			? movieKey(h as MovieSearchHit)
+			: type === 'person'
+				? personKey(h as PersonSearchHit)
+				: musicHitKey(h as MusicSearchHit);
+	const aliasesOf = (h: Hit<T>): string[] =>
+		type === 'music'
+			? musicAliases(h as MusicSearchHit)
+			: type === 'movie'
+				? movieAliases(h as MovieSearchHit)
+				: [keyOf(h)];
+
+	const open = (q: string, pageNo: number) => {
 		esRef.current?.close();
-		setResults([]);
-		setSources([]);
-		setError(undefined);
-
-		if (!query || query.trim().length < 2) {
-			setLoading(false);
-			return;
-		}
-
 		setLoading(true);
-		const path = STREAM_PATH[type];
+		setPage(pageNo);
 		// EventSource can't set Authorization headers, so the JWT
 		// rides along as a query-string token (same pattern HLS.js
 		// and subtitle endpoints use). The server's auth guard checks
 		// for ?token= before falling back to cookies.
 		const token = localStorage.getItem('mu_token');
 		const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
+		const pageParam = pageNo > 1 ? `&page=${pageNo}` : '';
 		const es = new EventSource(
-			`/api/v1/search/${path}/stream?q=${encodeURIComponent(query)}${tokenParam}`,
+			`/api/v1/search/${STREAM_PATH[type]}/stream?q=${encodeURIComponent(q)}${pageParam}${tokenParam}`,
 		);
 		esRef.current = es;
-
-		const keyOf = (h: Hit<T>) =>
-			type === 'movie'
-				? movieKey(h as MovieSearchHit)
-				: type === 'person'
-					? personKey(h as PersonSearchHit)
-					: musicHitKey(h as MusicSearchHit);
-		const aliasesOf = (h: Hit<T>): string[] =>
-			type === 'music'
-				? musicAliases(h as MusicSearchHit)
-				: type === 'movie'
-					? movieAliases(h as MovieSearchHit)
-					: [keyOf(h)];
 
 		es.onmessage = (msg) => {
 			let ev: SearchEvent<Hit<T>>;
@@ -131,31 +140,39 @@ export function useSearchStream<T extends SearchStreamType>(
 			}
 			if (ev.kind === 'results') {
 				setSources((prev) => (prev.includes(ev.source) ? prev : [...prev, ev.source]));
-				setResults((prev) => {
-					const byKey = new Map<string, Hit<T>>();
-					for (const h of prev) byKey.set(keyOf(h), h);
-					for (const h of ev.items) {
-						// Drop earlier copies known under another alias (local id → MBID).
-						const aliases = new Set(aliasesOf(h));
-						for (const [k, old] of byKey) {
-							if (aliasesOf(old).some((a) => aliases.has(a))) byKey.delete(k);
+				const byKey = byKeyRef.current;
+				const pageOf = pageOfRef.current;
+				for (const h of ev.items) {
+					// Drop earlier copies known under another alias (local id → MBID,
+					// IMDb-only → merged with TMDB); keep the earliest page.
+					const aliases = new Set(aliasesOf(h));
+					let firstPage = pageNo;
+					for (const [k, old] of byKey) {
+						if (aliasesOf(old).some((a) => aliases.has(a))) {
+							firstPage = Math.min(firstPage, pageOf.get(k) ?? pageNo);
+							byKey.delete(k);
+							pageOf.delete(k);
 						}
-						byKey.set(keyOf(h), h);
 					}
-					const all = Array.from(byKey.values());
-					all.sort((a, b) => {
-						const labelA = ((a as any).title ?? (a as any).name ?? '') as string;
-						const labelB = ((b as any).title ?? (b as any).name ?? '') as string;
-						const tA = tierFor(query, a.isOwned, labelA);
-						const tB = tierFor(query, b.isOwned, labelB);
-						if (tA !== tB) return tA - tB;
-						return (b.matchScore ?? 0) - (a.matchScore ?? 0);
-					});
-					return all;
+					const key = keyOf(h);
+					byKey.set(key, h);
+					pageOf.set(key, firstPage);
+				}
+				const all = Array.from(byKey.entries());
+				all.sort(([ka, a], [kb, b]) => {
+					const pa = pageOf.get(ka) ?? 1;
+					const pb = pageOf.get(kb) ?? 1;
+					if (pa !== pb) return pa - pb;
+					const tA = tierFor(q, a.isOwned, labelOf(a));
+					const tB = tierFor(q, b.isOwned, labelOf(b));
+					if (tA !== tB) return tA - tB;
+					return (b.matchScore ?? 0) - (a.matchScore ?? 0);
 				});
+				setResults(all.map(([, h]) => h));
 			} else if (ev.kind === 'error') {
 				setError(`${ev.source}: ${ev.message}`);
 			} else if (ev.kind === 'done') {
+				setHasMore(!!ev.hasMore);
 				setLoading(false);
 				es.close();
 			}
@@ -163,13 +180,35 @@ export function useSearchStream<T extends SearchStreamType>(
 		es.onerror = () => {
 			setError('Search stream interrupted');
 			setLoading(false);
+			setHasMore(false);
 			es.close();
 		};
+	};
 
-		return () => {
-			es.close();
-		};
+	useEffect(() => {
+		esRef.current?.close();
+		byKeyRef.current = new Map();
+		pageOfRef.current = new Map();
+		setResults([]);
+		setSources([]);
+		setError(undefined);
+		setHasMore(false);
+		setPage(1);
+
+		if (!query || query.trim().length < 2) {
+			setLoading(false);
+			return;
+		}
+		open(query, 1);
+		return () => esRef.current?.close();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [type, query]);
 
-	return { results, isLoading, sources, error };
+	const loadMore = () => {
+		if (isLoading || !hasMore || !query || query.trim().length < 2) return;
+		setHasMore(false);
+		open(query, page + 1);
+	};
+
+	return { results, isLoading, sources, error, hasMore, page, loadMore };
 }

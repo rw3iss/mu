@@ -82,7 +82,7 @@ describe('runFederatedSearch', () => {
 			{ id: 'trakt', phase: 'external', run: async () => [] },
 		]);
 		expect(run).not.toHaveBeenCalled();
-		expect(events).toEqual([{ kind: 'done', sourcesQueried: [] }]);
+		expect(events).toEqual([{ kind: 'done', sourcesQueried: [], page: 1, hasMore: false }]);
 	});
 
 	it('emits empty results only for keepEmpty sources', async () => {
@@ -131,5 +131,29 @@ describe('runFederatedSearch', () => {
 		);
 		expect(cache.get).not.toHaveBeenCalled();
 		expect(cache.set).not.toHaveBeenCalled();
+	});
+
+	it('page 2 runs only paged sources, with a per-page cache key and hasMore', async () => {
+		const cache = { get: vi.fn(() => null), set: vi.fn() };
+		const local: FederatedSearchSource<Hit> = {
+			id: 'local' as any,
+			phase: 'local',
+			run: vi.fn(() => [hit('L', ['l'], 'local')]),
+		};
+		const paged: FederatedSearchSource<Hit> = {
+			id: 'tmdb' as any,
+			phase: 'external',
+			paged: 2,
+			cache: { type: 'movie', source: 'tmdb' } as any,
+			run: vi.fn((_q, ctx) => [hit(`p${ctx.page}a`, ['a'], 'tmdb'), hit('b', ['b'], 'tmdb')]),
+		};
+		const events = (await lastValueFrom(
+			runFederatedSearch('q', { page: 2 }, [local, paged], opts(cache)).pipe(toArray()),
+		)) as SearchEvent<Hit>[];
+		expect(local.run).not.toHaveBeenCalled();
+		expect(cache.get).toHaveBeenCalledWith('movie', 'q#page=2', 'tmdb');
+		const done = events.at(-1) as any;
+		expect(done).toMatchObject({ kind: 'done', page: 2, hasMore: true });
+		expect((events[0] as any).items[0].label).toBe('p2a');
 	});
 });

@@ -24,22 +24,32 @@ export class SearchController {
 		return q.trim();
 	}
 
+	/** `?page=` (1-based, max 25); pages after the first come from TMDB only. */
+	private parsePage(page: string | undefined): number {
+		const n = Number.parseInt(page ?? '1', 10);
+		return Number.isFinite(n) ? Math.min(Math.max(n, 1), 25) : 1;
+	}
+
 	@RequireAction('view:library')
 	@Sse('movies/stream')
-	streamMovies(@Query('q') q: string, @Req() req: any): Observable<MessageEvent> {
+	streamMovies(
+		@Query('q') q: string,
+		@Req() req: any,
+		@Query('page') page?: string,
+	): Observable<MessageEvent> {
 		const query = this.requireQuery(q);
 		const userId = req.user?.sub ?? req.user?.id ?? 'anonymous';
 		return this.movies
-			.search$(query, userId)
+			.search$(query, userId, this.parsePage(page))
 			.pipe(map((ev) => ({ data: ev }) as unknown as MessageEvent));
 	}
 
 	@RequireAction('view:library')
 	@Sse('people/stream')
-	streamPeople(@Query('q') q: string): Observable<MessageEvent> {
+	streamPeople(@Query('q') q: string, @Query('page') page?: string): Observable<MessageEvent> {
 		const query = this.requireQuery(q);
 		return this.people
-			.search$(query)
+			.search$(query, this.parsePage(page))
 			.pipe(map((ev) => ({ data: ev }) as unknown as MessageEvent));
 	}
 

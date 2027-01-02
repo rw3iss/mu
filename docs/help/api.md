@@ -500,7 +500,7 @@ All movies in a group, in order. A parent includes every subgroup.
 
 ## Search
 
-Federated search looks in the local library and in external sources. The query `q` must be at least 2 characters. Each route also has a server-sent events form at `…/stream` that sends results as each source answers.
+Federated search looks in the local library and in external sources. The query `q` must be at least 2 characters. Each route also has a server-sent events form at `…/stream` that sends results as each source answers. The movie and people streams take `page` (1-based, default 1): page 2 and later return the next 20 TMDB results only, and the final `done` event has `hasMore: true` when TMDB returned a full page.
 
 ### `GET /api/v1/search/movies`
 Search movies.

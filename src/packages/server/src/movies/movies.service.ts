@@ -1407,6 +1407,7 @@ export class MoviesService implements OnModuleInit {
 				backdropUrl: movies.backdropUrl,
 				imdbId: movies.imdbId,
 				tmdbId: movies.tmdbId,
+				source: movies.source,
 				contentRating: movies.contentRating,
 				hidden: movies.hidden,
 				groupId: movies.groupId,
@@ -1421,6 +1422,22 @@ export class MoviesService implements OnModuleInit {
 			.limit(50)
 			.all()
 			.map(this.applyPosterFallback);
+	}
+
+	/** Library movie id per TMDB id, for search hits that never met the local source. */
+	ownedIdsByTmdbId(tmdbIds: number[]): Map<number, string> {
+		const out = new Map<number, string>();
+		if (tmdbIds.length === 0) return out;
+		const rows = this.database.db
+			.select({ id: movies.id, tmdbId: movies.tmdbId, source: movies.source })
+			.from(movies)
+			.where(inArray(movies.tmdbId, tmdbIds))
+			.all();
+		for (const r of rows) {
+			if (r.tmdbId && r.source !== 'bookmark' && r.source !== 'external')
+				out.set(r.tmdbId, r.id);
+		}
+		return out;
 	}
 
 	/**
@@ -1480,7 +1497,8 @@ export class MoviesService implements OnModuleInit {
 				tmdbVotes: meta?.tmdbVotes ?? undefined,
 				imdbRating: meta?.imdbRating ?? undefined,
 				imdbVotes: meta?.imdbVotes ?? undefined,
-				isOwned: true,
+				// Bookmark / external stubs are rows too, but not in the library.
+				isOwned: m.source !== 'bookmark' && m.source !== 'external',
 				sources: ['local'] as Array<'local'>,
 				matchScore: 0,
 			};

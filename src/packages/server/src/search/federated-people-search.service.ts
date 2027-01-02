@@ -25,8 +25,8 @@ export class FederatedPeopleSearchService {
 		for (const src of this.builtinSources()) this.registry.register('person', src);
 	}
 
-	search$(query: string): Observable<SearchEvent<PersonSearchHit>> {
-		return runFederatedSearch(query, {}, this.registry.list('person'), {
+	search$(query: string, page = 1): Observable<SearchEvent<PersonSearchHit>> {
+		return runFederatedSearch(query, { page }, this.registry.list('person'), {
 			dedupKeys: (h) => [personDedupKey(h)],
 			merge: mergePersonHit,
 			cache: this.cache,
@@ -49,8 +49,9 @@ export class FederatedPeopleSearchService {
 				phase: 'external',
 				cache: { type: 'person', source: 'tmdb' },
 				keepEmpty: true,
-				run: async (query) =>
-					(await this.tmdb.searchPerson(query))?.map((r: any) => {
+				paged: 20,
+				run: async (query, ctx) =>
+					(await this.tmdb.searchPerson(query, ctx.page ?? 1))?.map((r: any) => {
 						const hit: PersonSearchHit = {
 							personKey: `tmdb:${r.id}`,
 							tmdbId: r.id,

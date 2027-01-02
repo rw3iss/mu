@@ -10,6 +10,8 @@ export const SOURCE_TIMEOUT_MS = 5000;
 
 export interface SearchContext {
 	userId?: string;
+	/** 1-based result page. Pages after the first run only `paged` sources. */
+	page?: number;
 }
 
 /**
@@ -34,6 +36,11 @@ export interface FederatedSearchSource<T> {
 	 * TMDB, which historically emitted + cached empty arrays.
 	 */
 	keepEmpty?: boolean;
+	/**
+	 * Page size when the source pages upstream (reads `ctx.page`). Only paged
+	 * sources run for page 2+, and a full page sets `hasMore` on `done`.
+	 */
+	paged?: number;
 	/** Cheap predicate — false skips the source silently (e.g. no credentials). */
 	enabled?: () => boolean;
 	/** Resolve hits. `null` means "nothing to say" (e.g. unconfigured) — no emit, no cache. */
@@ -72,6 +79,10 @@ export function runFederatedSearch<T>(
 		const byKey = new Map<string, { hit: T }>();
 		const sourcesQueried: SearchSource[] = [];
 		let cancelled = false;
+		const page = Math.max(1, ctx.page ?? 1);
+		// Cache rows are per page; page 1 keeps the old key.
+		const cacheQuery = page > 1 ? `${query}#page=${page}` : query;
+		let hasMore = false;
 
 		const note = (source: SearchSource) => {
 			if (!sourcesQueried.includes(source)) sourcesQueried.push(source);
@@ -127,8 +138,9 @@ export function runFederatedSearch<T>(
 
 		const runExternal = async (src: FederatedSearchSource<T>) => {
 			if (src.cache && opts.cache) {
-				const cached = opts.cache.get<T>(src.cache.type, query, src.cache.source);
+				const cached = opts.cache.get<T>(src.cache.type, cacheQuery, src.cache.source);
 				if (cached) {
+					if (src.paged && cached.length >= src.paged) hasMore = true;
 					emitResults('cache', cached);
 					return;
 				}
@@ -138,14 +150,16 @@ export function runFederatedSearch<T>(
 				src.id,
 			);
 			if (!items) return;
+			if (src.paged && items.length >= src.paged) hasMore = true;
 			if (items.length === 0 && !src.keepEmpty) return;
 			emitResults(src.id, items);
 			if (src.cache && opts.cache)
-				opts.cache.set(src.cache.type, query, src.cache.source, items);
+				opts.cache.set(src.cache.type, cacheQuery, src.cache.source, items);
 		};
 
 		(async () => {
 			const active = sources.filter((s) => {
+				if (page > 1 && !s.paged) return false;
 				try {
 					return s.enabled ? s.enabled() : true;
 				} catch {
@@ -163,7 +177,7 @@ export function runFederatedSearch<T>(
 			}
 			await Promise.all(active.filter((s) => s.phase === 'external').map(runExternal));
 			if (!cancelled) {
-				subscriber.next({ kind: 'done', sourcesQueried });
+				subscriber.next({ kind: 'done', sourcesQueried, page, hasMore });
 				subscriber.complete();
 			}
 		})();
