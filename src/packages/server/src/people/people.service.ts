@@ -800,15 +800,83 @@ export class PeopleService implements OnModuleInit {
 			.where(sql`lower(${people.name}) like ${q}`)
 			.limit(25)
 			.all();
+		const credits = this.searchLibraryCredits(q);
+		const creditKeys = new Set(credits.map((c) => c.personKey));
+		const creditByKey = new Map(credits.map((c) => [c.personKey, c]));
+
+		type Hit = Awaited<ReturnType<PeopleService['searchPeopleForFederation']>>[number];
+		const out: Hit[] = rows.map((r) => {
+			const credit = creditByKey.get(r.externalId);
+			return {
+				personKey: r.externalId,
+				tmdbId: r.tmdbId ?? undefined,
+				name: r.name,
+				profileUrl: r.profileUrl ?? credit?.profileUrl,
+				role: r.knownForDepartment ?? credit?.role,
+				sources: ['local'] as Array<'local'>,
+				// "In library" = has a credit on a library movie; a person page
+				// row alone (visited once) does not count.
+				isOwned: creditKeys.has(r.externalId),
+				matchScore: 0,
+			};
+		});
+		const seen = new Set(out.map((o) => o.personKey));
+		for (const c of credits) {
+			if (seen.has(c.personKey)) continue;
+			seen.add(c.personKey);
+			out.push({ ...c, sources: ['local'], isOwned: true, matchScore: 0 });
+		}
+		return out;
+	}
+
+	/**
+	 * Cast members and directors of library movies whose name matches the
+	 * LIKE pattern, most credits first. Cast lives as JSON on
+	 * `movie_metadata`, so most of these people have no `people` row yet.
+	 */
+	private searchLibraryCredits(likePattern: string): Array<{
+		personKey: string;
+		tmdbId?: number;
+		name: string;
+		profileUrl?: string;
+		role?: string;
+	}> {
+		const rows = this.database.db.all<{
+			name: string;
+			tmdbId: number | null;
+			profileUrl: string | null;
+			role: string;
+			n: number;
+		}>(sql`
+			SELECT MAX(name) AS name, MAX(tmdb_id) AS tmdbId, MAX(profile_url) AS profileUrl, MAX(role) AS role, COUNT(*) AS n FROM (
+				SELECT trim(CASE WHEN j.type = 'object' THEN json_extract(j.value, '$.name') ELSE j.value END) AS name,
+					CASE WHEN j.type = 'object' THEN CAST(json_extract(j.value, '$.tmdbId') AS INTEGER) END AS tmdb_id,
+					CASE WHEN j.type = 'object' THEN json_extract(j.value, '$.profileUrl') END AS profile_url,
+					'Acting' AS role
+				FROM ${movieMetadata} mm
+				JOIN ${movies} m ON m.id = mm.movie_id AND m.source = 'library'
+				, json_each(CASE WHEN json_valid(mm.cast_members) THEN mm.cast_members ELSE '[]' END) j
+				UNION ALL
+				SELECT trim(j.value), NULL, NULL, 'Directing'
+				FROM ${movieMetadata} mm
+				JOIN ${movies} m ON m.id = mm.movie_id AND m.source = 'library'
+				, json_each(CASE WHEN json_valid(mm.directors) THEN mm.directors ELSE '[]' END) j
+				WHERE j.type = 'text'
+			)
+			WHERE name IS NOT NULL AND name <> '' AND lower(name) LIKE ${likePattern}
+			GROUP BY lower(name)
+			ORDER BY n DESC
+			LIMIT 25
+		`);
 		return rows.map((r) => ({
-			personKey: r.externalId,
-			tmdbId: r.tmdbId ?? undefined,
+			personKey: personKey({
+				tmdbId: r.tmdbId && r.tmdbId > 0 ? r.tmdbId : null,
+				name: r.name,
+			}),
+			tmdbId: r.tmdbId && r.tmdbId > 0 ? r.tmdbId : undefined,
 			name: r.name,
 			profileUrl: r.profileUrl ?? undefined,
-			role: r.knownForDepartment ?? undefined,
-			sources: ['local'] as Array<'local'>,
-			isOwned: true,
-			matchScore: 0,
+			role: r.role,
 		}));
 	}
 }

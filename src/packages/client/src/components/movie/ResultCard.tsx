@@ -144,18 +144,25 @@ export function ResultCard({
 			title={title}
 			subtitle={
 				<>
+					{/* Year row: details on the left, the vote count across from
+					    them in the right corner. */}
 					<span class={styles.metaRow}>
-						<span>{year ?? '—'}</span>
-						{runtimeLabel && <span>{runtimeLabel}</span>}
-						{primaryGenre && (
-							<span
-								title={genres && genres.length > 1 ? genres.join(' · ') : undefined}
-							>
-								{primaryGenre}
-							</span>
-						)}
-						{role && <span class={styles.role}>{role}</span>}
+						<span class={styles.metaLeft}>
+							<span>{year ?? '—'}</span>
+							{runtimeLabel && <span>{runtimeLabel}</span>}
+							{primaryGenre && (
+								<span
+									title={
+										genres && genres.length > 1 ? genres.join(' · ') : undefined
+									}
+								>
+									{primaryGenre}
+								</span>
+							)}
+						</span>
+						{voteLabel && <span class={styles.votes}>{voteLabel}</span>}
 					</span>
+					{role && <span class={styles.roleRow}>{role}</span>}
 					<span class={styles.chipRow}>
 						<MovieScoreChips
 							movie={{
@@ -167,7 +174,6 @@ export function ResultCard({
 								tmdbVotes: tmdbVotes,
 							}}
 						/>
-						{voteLabel && <span class={styles.votes}>{voteLabel}</span>}
 					</span>
 				</>
 			}

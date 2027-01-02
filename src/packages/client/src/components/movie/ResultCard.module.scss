@@ -88,21 +88,39 @@
    side whenever they happened to fit. `flex: 0 0 100%` forces each onto its own
    line regardless of content width. */
 
-/* Row 1: year · runtime · genre (· role). Roomier gaps than the default. */
+/* Row 1: year · runtime · genre on the left, the vote count across from
+   them in the right corner. */
 .metaRow {
 	@include role-text(subtext, 0.68rem);
 	flex: 0 0 100%;
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+}
+
+.metaLeft {
+	display: flex;
 	align-items: center;
 	gap: 4px 12px;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
 }
 
-.role {
+/* The credited role (Known For), on its own line under the year row. */
+.roleRow {
+	@include role-text(subtext, 0.68rem);
+	flex: 0 0 100%;
 	font-style: italic;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-/* Row 2: the rating chips, with the vote count pushed to the right edge. */
+/* Row 2: the rating chips. */
 .chipRow {
 	flex: 0 0 100%;
 	display: flex;
@@ -114,15 +132,13 @@
 	overflow: hidden;
 }
 
-/* `margin-left: auto` eats the leftover space, so the count sits flush right
-   however many chips precede it. It stays on the chips' line (nowrap above),
-   and on a narrow card with all four chips it ellipsises rather than pushing
-   past the card edge. */
+/* `margin-left: auto` pushes the count flush right on the year row; on a
+   narrow card it ellipsizes rather than wrapping. */
 .votes {
 	@include role-text(subtext, 0.62rem);
 	margin-left: auto;
 	padding-left: 6px;
-	flex: 0 1 auto;
+	flex: 0 0 auto;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;

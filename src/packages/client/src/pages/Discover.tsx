@@ -2,6 +2,7 @@ import type { MovieSearchHit, PersonSearchHit } from '@mu/shared';
 import { EMPTY_MOVIE_SEARCH_DEFAULTS } from '@mu/shared';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Button } from '@/components/common/Button';
+import { Icon } from '@/components/common/Icon';
 import { ResultFilterBar } from '@/components/common/ResultFilterBar';
 import { Spinner } from '@/components/common/Spinner';
 import { ZoomArea, ZoomControl } from '@/components/common/ZoomControl';
@@ -13,6 +14,7 @@ import { SeedChip } from '@/components/discover/SeedChip';
 import { SeedSearch } from '@/components/discover/SeedSearch';
 import { useMovieSearchDefaults } from '@/hooks/useMovieSearchDefaults';
 import { useSeo } from '@/hooks/useSeo';
+import { useUiSetting } from '@/hooks/useUiSetting';
 import { useZoom } from '@/hooks/useZoom';
 import { moviesService } from '@/services/movies.service';
 import { wsService } from '@/services/websocket.service';
@@ -78,7 +80,7 @@ export function Discover(_props: DiscoverProps) {
 		type: 'website',
 	});
 	const [genres, setGenres] = useState<string[]>([]);
-	const [showFilters, setShowFilters] = useState(true);
+	const [showFilters, setShowFilters] = useUiSetting('discover_filters_open', true);
 
 	// On mount: parse URL params, load genres.
 	useEffect(() => {
@@ -279,9 +281,6 @@ export function Discover(_props: DiscoverProps) {
 						<span>Refresh</span>
 					</button>
 					<IncludeToggle value={includeMode.value} onChange={setIncludeMode} />
-					<Button variant="ghost" size="sm" onClick={() => setShowFilters((v) => !v)}>
-						{showFilters ? 'Hide filters' : 'Show filters'}
-					</Button>
 				</div>
 			</header>
 
@@ -343,9 +342,25 @@ export function Discover(_props: DiscoverProps) {
 				</div>
 			)}
 
-			<div class={styles.layout}>
-				{showFilters && (
-					<aside class={styles.sidebar}>
+			<button
+				type="button"
+				class={styles.filtersToggle}
+				onClick={() => setShowFilters(!showFilters)}
+				aria-expanded={showFilters}
+				aria-controls="discover-filters"
+			>
+				<Icon name={showFilters ? 'chevron-left' : 'chevron-right'} size={14} />
+				{showFilters ? 'Hide' : 'Show'}
+			</button>
+
+			<div class={`${styles.layout} ${showFilters ? '' : styles.layoutCollapsed}`}>
+				<aside
+					id="discover-filters"
+					class={styles.sidebar}
+					aria-hidden={!showFilters}
+					inert={!showFilters}
+				>
+					<div class={styles.sidebarInner}>
 						<button
 							type="button"
 							class={`${styles.profileToggle} ${useProfile.value ? styles.profileToggleActive : ''}`}
@@ -369,10 +384,10 @@ export function Discover(_props: DiscoverProps) {
 							onChange={setFilters}
 							onClear={clearFilters}
 						/>
-					</aside>
-				)}
+					</div>
+				</aside>
 
-				<main class={`${styles.main} ${!showFilters ? styles.mainFull : ''}`}>
+				<main class={styles.main}>
 					{loading && list.length === 0 ? (
 						<div class={styles.loading}>
 							<Spinner size="lg" />

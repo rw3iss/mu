@@ -129,23 +129,74 @@
 	}
 }
 
+.filtersToggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin: var(--space-xs) 0 var(--space-sm);
+	padding: 2px 4px 2px 0;
+	border: none;
+	background: none;
+	@include role-size(button, sm);
+	color: var(--color-text-muted);
+	cursor: pointer;
+	transition: color var(--transition-fast);
+
+	&:hover {
+		color: var(--color-hover-text);
+	}
+}
+
+/* The filter column width is a variable so the collapse can animate the grid
+   track to 0 while the panel content keeps its width (no reflow mid-slide). */
 .layout {
+	--discover-sidebar-w: 380px;
 	display: grid;
-	grid-template-columns: 380px 1fr;
-	gap: 1.5rem;
+	grid-template-columns: var(--discover-sidebar-w) minmax(0, 1fr);
+	column-gap: 1.5rem;
+	row-gap: 1.5rem;
+	transition:
+		grid-template-columns var(--transition-panel),
+		column-gap var(--transition-panel);
 
 	/* Step the sidebar down before it starts crowding the result grid, rather
 	   than holding 380px until the single-column breakpoint. */
 	@media (max-width: 1280px) {
-		grid-template-columns: 320px 1fr;
+		--discover-sidebar-w: 320px;
 	}
 
 	@media (max-width: 1080px) {
-		grid-template-columns: 280px 1fr;
+		--discover-sidebar-w: 280px;
 	}
 
 	@media (max-width: 900px) {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+.layoutCollapsed {
+	grid-template-columns: 0px minmax(0, 1fr);
+	column-gap: 0;
+
+	.sidebar {
+		opacity: 0;
+		visibility: hidden;
+		overflow: hidden;
+		transition:
+			opacity var(--transition-fast),
+			visibility 0s linear var(--transition-panel);
+	}
+
+	@media (max-width: 900px) {
+		grid-template-columns: minmax(0, 1fr);
+
+		.sidebar {
+			display: none;
+		}
 	}
 }
 
@@ -153,12 +204,22 @@
 	position: sticky;
 	top: 1rem;
 	align-self: start;
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
+	min-width: 0;
+	transition: opacity var(--transition-panel);
 
 	@media (max-width: 900px) {
 		position: static;
+	}
+}
+
+.sidebarInner {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	width: var(--discover-sidebar-w);
+
+	@media (max-width: 900px) {
+		width: auto;
 	}
 }
 
@@ -221,10 +282,6 @@
 
 .main {
 	min-width: 0;
-}
-
-.mainFull {
-	grid-column: 1 / -1;
 }
 
 .grid {
