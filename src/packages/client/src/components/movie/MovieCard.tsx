@@ -9,7 +9,6 @@ import styles from './MovieCard.module.scss';
 import { MovieOptionsMenu } from './MovieOptionsMenu';
 import { MovieScoreChips } from './MovieScoreChips';
 import { ProcessingBadge } from './ProcessingBadge';
-import { RatingBadge } from './RatingBadge';
 import type { MovieDisplayProps } from './types';
 import { useMovieCardBehavior } from './useMovieCardBehavior';
 import { WatchProgressBar } from './WatchProgressBar';
@@ -144,8 +143,7 @@ export function MovieCard({
 	const subtitle = (
 		<div class={styles.details}>
 			<span class={styles.detailsLeft}>
-				<RatingBadge value={rating} class={styles.ratingChip} />
-				<MovieScoreChips movie={movie} />
+				<MovieScoreChips movie={movie} userRating={rating} />
 			</span>
 			<span class={styles.detailsRight}>
 				<PluginSlot name={UI.MOVIE_ITEM_RATING} context={{ movie }} />

@@ -8,7 +8,6 @@ import styles from './MovieLargeCard.module.scss';
 import { MovieOptionsMenu } from './MovieOptionsMenu';
 import { MovieScoreChips } from './MovieScoreChips';
 import { ProcessingBadge } from './ProcessingBadge';
-import { RatingBadge } from './RatingBadge';
 import type { MovieDisplayProps } from './types';
 import { useMovieCardBehavior } from './useMovieCardBehavior';
 import { WatchProgressBar } from './WatchProgressBar';
@@ -112,8 +111,7 @@ export function MovieLargeCard({
 
 			<div class={styles.info}>
 				<div class={styles.meta}>
-					<RatingBadge value={rating} class={styles.ratingBadge} />
-					<MovieScoreChips movie={movie} />
+					<MovieScoreChips movie={movie} userRating={rating} />
 					<PluginSlot name={UI.MOVIE_ITEM_RATING} context={{ movie }} />
 					{!selectionMode && !movie.remoteOrigin && (
 						<span class={styles.metaOptions}>

@@ -84,7 +84,7 @@ export function GroupTile({ group, viewMode = 'grid' }: GroupTileProps) {
 						</span>
 						{rating > 0 && (
 							<span class={styles.ratingsRow}>
-								<RatingBadge value={rating} class={styles.ratingChip} />
+								<RatingBadge value={rating} />
 							</span>
 						)}
 					</div>

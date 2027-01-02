@@ -219,19 +219,6 @@
   align-self: center;
 }
 
-// Personal rating shown first in the meta row, a bit bigger than the 10px
-// score chips.
-.ratingChip {
-  display: inline-block;
-  padding: 1px 7px;
-  border-radius: 3px;
-  font-size: 13px;
-  line-height: 1.5;
-  font-weight: var(--font-weight-bold);
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 
 .hiddenTag {
   display: inline-block;

@@ -40,3 +40,13 @@
 	background: #01b4e4; // TMDB cyan
 	color: #fff;
 }
+
+// Your rating stacked over the Mu average (either may be alone).
+.muStack {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1px;
+	vertical-align: middle;
+}

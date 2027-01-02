@@ -1,26 +1,34 @@
 import { JSX } from 'preact';
 import { getRatingColor } from '@/utils/rating-color';
+import styles from './RatingBadge.module.scss';
 
 interface RatingBadgeProps {
 	value: number;
-	/** Class to apply for positioning / sizing (each card variant has its own). */
+	/** Extra class for positioning / sizing. */
 	class?: string;
-	/** Extra inline style; merged after the background-color from the rating. */
+	/** Extra inline style. */
 	style?: JSX.CSSProperties;
+	/** Tooltip; defaults to "Your rating: N". */
+	title?: string;
 }
 
 /**
- * Renders a movie rating chip. Returns null when value <= 0 so callers
- * don't have to gate it themselves. Designed as a drop-in for the
- * `{rating > 0 && <span class={ratingBadge} style={{background: ratingColor}}>{rating.toFixed(1)}</span>}`
- * pattern that was duplicated across MovieCard / MovieLargeCard / MovieListItem.
+ * The viewer's own rating: a larger number tinted by score (red → yellow →
+ * green) plus a small ★, no chip background. Returns null when value <= 0
+ * so callers don't have to gate it.
  */
-export function RatingBadge({ value, class: className, style }: RatingBadgeProps) {
+export function RatingBadge({ value, class: className, style, title }: RatingBadgeProps) {
 	if (value <= 0) return null;
-	const background = getRatingColor(value);
 	return (
-		<span class={className} style={{ background, ...style }}>
+		<span
+			class={`${styles.mine} ${className ?? ''}`}
+			style={{ color: getRatingColor(value), ...style }}
+			title={title ?? `Your rating: ${value.toFixed(1)}`}
+		>
 			{value.toFixed(1)}
+			<span class={styles.star} aria-hidden="true">
+				★
+			</span>
 		</span>
 	);
 }

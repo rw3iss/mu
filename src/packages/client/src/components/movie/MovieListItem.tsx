@@ -7,7 +7,6 @@ import { MovieOptionsMenu } from './MovieOptionsMenu';
 import { MovieScoreChips } from './MovieScoreChips';
 import { PlayResumeButton } from './PlayResumeButton';
 import { ProcessingBadge } from './ProcessingBadge';
-import { RatingBadge } from './RatingBadge';
 import type { MovieDisplayProps } from './types';
 import { useMovieCardBehavior } from './useMovieCardBehavior';
 import { WatchProgressBar } from './WatchProgressBar';
@@ -115,8 +114,7 @@ export function MovieListItem({
 							</div>
 						)}
 						<div class={styles.metaLine}>
-							<RatingBadge value={rating} class={styles.ratingChip} />
-							<MovieScoreChips movie={movie} />
+							<MovieScoreChips movie={movie} userRating={rating} />
 						</div>
 					</div>
 					<div class={styles.actions}>
