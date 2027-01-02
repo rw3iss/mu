@@ -1,3 +1,4 @@
+import { Link } from '@/components/common/Link';
 import styles from './SeedChip.module.scss';
 
 interface SeedChipProps {
@@ -5,21 +6,34 @@ interface SeedChipProps {
 	onRemove: () => void;
 	/** Visual variant — defaults to movie. */
 	kind?: 'movie' | 'person';
+	/** Details page; the label becomes a link when set. */
+	href?: string;
 }
 
 /**
  * Pill showing one seed (movie or person) feeding the recommendation
- * request. Clicking the × removes it; clearing all seeds reverts to
- * personalised mode. Person chips have a slightly different tint plus
- * a leading 👤 glyph so they're scannable in mixed lists.
+ * request. The label opens the seed's page (when `href` is set); the ×
+ * removes the seed. Person chips have a slightly different tint plus a
+ * leading 👤 glyph so they're scannable in mixed lists.
  */
-export function SeedChip({ label, onRemove, kind = 'movie' }: SeedChipProps) {
+export function SeedChip({ label, onRemove, kind = 'movie', href }: SeedChipProps) {
 	return (
 		<span class={`${styles.chip} ${kind === 'person' ? styles.person : ''}`}>
-			<span class={styles.label}>{label}</span>
+			{href ? (
+				<Link href={href} class={`${styles.label} ${styles.link}`} title={`Open ${label}`}>
+					{label}
+				</Link>
+			) : (
+				<span class={styles.label}>{label}</span>
+			)}
 			<button
+				type="button"
 				class={styles.x}
-				onClick={onRemove}
+				onClick={(e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					onRemove();
+				}}
 				aria-label={`Remove ${label}`}
 				title="Remove"
 			>

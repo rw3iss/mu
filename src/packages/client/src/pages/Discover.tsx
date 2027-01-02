@@ -315,6 +315,7 @@ export function Discover(_props: DiscoverProps) {
 							key={id}
 							kind="movie"
 							label={seedLabelMap[id] ?? id.slice(0, 8)}
+							href={`/movie/${id}`}
 							onRemove={() => removeSeed(id)}
 						/>
 					))}
@@ -323,6 +324,7 @@ export function Discover(_props: DiscoverProps) {
 							key={key}
 							kind="person"
 							label={personSeedLabels.value[key] ?? key}
+							href={/^(tmdb|name):/.test(key) ? `/person/${key}` : undefined}
 							onRemove={() => removePersonSeed(key)}
 						/>
 					))}

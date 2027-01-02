@@ -35,6 +35,22 @@
 	white-space: nowrap;
 }
 
+.link {
+	color: inherit;
+	text-decoration: none;
+	border-radius: var(--radius-sm);
+
+	&:hover {
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	&:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus-ring-color);
+		outline-offset: 2px;
+	}
+}
+
 .x {
 	display: inline-flex;
 	align-items: center;
