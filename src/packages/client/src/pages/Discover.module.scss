@@ -133,8 +133,11 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	margin: var(--space-xs) 0 var(--space-sm);
-	padding: 2px 4px 2px 0;
+	align-self: flex-start;
+	/* Cancel the page's 1rem flex gap on both sides: the link's own padding
+	   is the only space between the search and the results. */
+	margin: -1rem 0;
+	padding: var(--space-sm) 4px var(--space-sm) 0;
 	border: none;
 	background: none;
 	@include role-size(button, sm);

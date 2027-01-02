@@ -308,29 +308,31 @@ export function Discover(_props: DiscoverProps) {
 				onPickPerson={(p: PersonSearchHit) => addPersonSeed(p.personKey, p.name)}
 			/>
 
-			<div class={styles.seedRow}>
-				{seeds.map((id) => (
-					<SeedChip
-						key={id}
-						kind="movie"
-						label={seedLabelMap[id] ?? id.slice(0, 8)}
-						onRemove={() => removeSeed(id)}
-					/>
-				))}
-				{personSeedKeys.value.map((key) => (
-					<SeedChip
-						key={key}
-						kind="person"
-						label={personSeedLabels.value[key] ?? key}
-						onRemove={() => removePersonSeed(key)}
-					/>
-				))}
-				{(seeds.length > 0 || personSeedKeys.value.length > 0) && (
-					<button class={styles.clearLink} onClick={clearSeeds}>
-						Clear seed{seeds.length + personSeedKeys.value.length > 1 ? 's' : ''}
-					</button>
-				)}
-			</div>
+			{(seeds.length > 0 || personSeedKeys.value.length > 0) && (
+				<div class={styles.seedRow}>
+					{seeds.map((id) => (
+						<SeedChip
+							key={id}
+							kind="movie"
+							label={seedLabelMap[id] ?? id.slice(0, 8)}
+							onRemove={() => removeSeed(id)}
+						/>
+					))}
+					{personSeedKeys.value.map((key) => (
+						<SeedChip
+							key={key}
+							kind="person"
+							label={personSeedLabels.value[key] ?? key}
+							onRemove={() => removePersonSeed(key)}
+						/>
+					))}
+					{(seeds.length > 0 || personSeedKeys.value.length > 0) && (
+						<button class={styles.clearLink} onClick={clearSeeds}>
+							Clear seed{seeds.length + personSeedKeys.value.length > 1 ? 's' : ''}
+						</button>
+					)}
+				</div>
+			)}
 
 			{unresolvedPersonKeys.value.length > 0 && (
 				<div class={styles.enrichBanner}>
@@ -350,7 +352,7 @@ export function Discover(_props: DiscoverProps) {
 				aria-controls="discover-filters"
 			>
 				<Icon name={showFilters ? 'chevron-left' : 'chevron-right'} size={14} />
-				{showFilters ? 'Hide' : 'Show'}
+				{showFilters ? 'Hide Filters' : 'Show Filters'}
 			</button>
 
 			<div class={`${styles.layout} ${showFilters ? '' : styles.layoutCollapsed}`}>
