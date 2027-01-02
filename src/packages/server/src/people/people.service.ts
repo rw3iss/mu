@@ -370,6 +370,39 @@ export class PeopleService implements OnModuleInit {
 	}
 
 	/**
+	 * TMDB ids of a person's best-known **movie** credits, for people with no
+	 * film in the library (Discover person seeds). Credits in the person's
+	 * main department come first (directors: Director jobs; actors: roles),
+	 * then by TMDB vote count. Empty when the key has no TMDB filmography.
+	 */
+	async topExternalMovieTmdbIds(key: string, limit = 3): Promise<number[]> {
+		const view = await this.getOrFetch(key);
+		if (!view) return [];
+		const dept = (view.knownForDepartment ?? '').toLowerCase();
+		const inDept = (c: PersonCreditView) =>
+			dept === 'acting'
+				? c.character != null
+				: dept === 'directing'
+					? c.job === 'Director'
+					: dept
+						? (c.department ?? '').toLowerCase() === dept
+						: true;
+		const ranked = view.knownForMovies
+			.filter((c) => c.mediaType === 'movie' && c.tmdbId)
+			.sort(
+				(a, b) =>
+					Number(inDept(b)) - Number(inDept(a)) ||
+					(b.tmdbVotes ?? 0) - (a.tmdbVotes ?? 0),
+			);
+		const out: number[] = [];
+		for (const c of ranked) {
+			if (!out.includes(c.tmdbId)) out.push(c.tmdbId);
+			if (out.length >= limit) break;
+		}
+		return out;
+	}
+
+	/**
 	 * Resolve a set of person keys (`tmdb:N` / `name:slug`) to **local
 	 * movie ids** for credits already in the library. Used by the
 	 * Discover endpoint as the canonical bridge between a favorited

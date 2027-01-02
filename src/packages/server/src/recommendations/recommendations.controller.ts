@@ -103,7 +103,15 @@ export class RecommendationsController {
 			if (keys.length > 0) {
 				const r = await this.people.resolveOwnedMovieIds(keys);
 				personDerivedIds.push(...r.movieIds);
-				unresolvedPersonKeys.push(...r.unresolvedKeys);
+				// People with no film in the library: seed from their best-known
+				// films on TMDB (as stub rows, like not-in-library movie seeds).
+				await Promise.all(
+					r.unresolvedKeys.map(async (key) => {
+						const ids = await this.externalPersonSeedIds(key, user.sub);
+						if (ids.length > 0) personDerivedIds.push(...ids);
+						else unresolvedPersonKeys.push(key);
+					}),
+				);
 			}
 		}
 
@@ -230,6 +238,19 @@ export class RecommendationsController {
 			}
 		}
 		return seeds.slice(0, 5);
+	}
+
+	/** Stub-row seed ids for a person's top TMDB films (none when unknown). */
+	private async externalPersonSeedIds(key: string, userId: string): Promise<string[]> {
+		try {
+			const tmdbIds = await this.people.topExternalMovieTmdbIds(key, 3);
+			const ids = await Promise.all(
+				tmdbIds.map((id) => this.movies.resolveSeedMovieId(`tmdb:${id}`, userId)),
+			);
+			return ids.filter((id): id is string => !!id);
+		} catch {
+			return [];
+		}
 	}
 
 	private augmentWithPersonMeta<T>(

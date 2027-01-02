@@ -45,6 +45,7 @@ import {
 	useProfile,
 } from '@/state/discover.state';
 import { movieSearchDefaults } from '@/state/movie-search-defaults.state';
+import { notifyError } from '@/state/notifications.state';
 import { watchPositions } from '@/state/watchPositions.state';
 import {
 	defaultsToFilters,
@@ -294,16 +295,21 @@ export function Discover(_props: DiscoverProps) {
 
 			<div class={styles.seedSearchRow}>
 				<MovieSearchInput
-					placeholder="Add a movie seed…"
+					placeholder="Add a movie…"
 					disabledKeys={seeds}
 					onSelect={(hit: SearchHit) => {
 						const m = hit as MovieSearchHit;
-						const id = m.movieId ?? (m.tmdbId ? `tmdb:${m.tmdbId}` : null);
-						if (id) addSeed(id, m.title);
+						// Not-in-library films seed by external key; the server
+						// turns `tmdb:` / `imdb:` into a stub row with metadata.
+						const id =
+							m.movieId ??
+							(m.tmdbId ? `tmdb:${m.tmdbId}` : m.imdbId ? `imdb:${m.imdbId}` : null);
+						if (id) addSeed(id, m.year ? `${m.title} (${m.year})` : m.title);
+						else notifyError(`Can't use “${m.title}” as a seed: no TMDB or IMDb id.`);
 					}}
 				/>
 				<PersonSearchInput
-					placeholder="Add a person seed (cast, director, …)"
+					placeholder="Add a person…"
 					disabledKeys={personSeedKeys.value}
 					onSelect={(hit: SearchHit) => {
 						const p = hit as PersonSearchHit;
@@ -342,7 +348,7 @@ export function Discover(_props: DiscoverProps) {
 					{unresolvedPersonKeys.value
 						.map((k) => personSeedLabels.value[k] ?? k)
 						.join(', ')}
-					. Add at least one of their films to use them as a seed.
+					. No film credits were found for them, so they are not used as seeds.
 				</div>
 			)}
 

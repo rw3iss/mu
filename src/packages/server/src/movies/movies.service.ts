@@ -721,8 +721,27 @@ export class MoviesService implements OnModuleInit {
 		if (!key.includes(':')) {
 			return this.findById(key, userId);
 		}
-		const [scheme, idStr] = key.split(':', 2);
-		if (scheme !== 'tmdb') {
+		const [scheme, rawId] = key.split(':', 2);
+		let idStr = rawId;
+		if (scheme === 'imdb') {
+			// IMDb-only search hits (local IMDb dataset / OMDB): use the library
+			// row when one has this IMDb id, else map it to TMDB and continue.
+			const imdbId = (rawId ?? '').trim();
+			if (!/^tt\d+$/.test(imdbId)) {
+				throw new BadRequestException(`Invalid IMDb id: ${rawId}`);
+			}
+			const owned = this.database.db
+				.select({ id: movies.id })
+				.from(movies)
+				.where(eq(movies.imdbId, imdbId))
+				.get();
+			if (owned) return this.findById(owned.id, userId);
+			const found = await this.tmdb.findByImdbId(imdbId);
+			if (!found?.movie?.id) {
+				throw new NotFoundException(`No TMDB movie for IMDb id ${imdbId}`);
+			}
+			idStr = String(found.movie.id);
+		} else if (scheme !== 'tmdb') {
 			throw new BadRequestException(`Unsupported movie key scheme: ${scheme}`);
 		}
 		const tmdbId = Number.parseInt(idStr ?? '', 10);

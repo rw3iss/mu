@@ -349,7 +349,7 @@ Counts of new titles since your last session and over recent periods.
 ```
 
 ### `GET /api/v1/movies/:id`
-Full movie detail: metadata, cast, file information and your state. `:id` is a library id, or `tmdb:<id>` for a title that is not in the library (this creates a stub entry that cannot be played).
+Full movie detail: metadata, cast, file information and your state. `:id` is a library id, or `tmdb:<id>` / `imdb:tt<id>` for a title that is not in the library (this creates a stub entry that cannot be played; an IMDb id is mapped to TMDB first).
 
 **Scope:** `library:read`
 
@@ -403,8 +403,8 @@ Filtered discovery, with optional seed movies or people.
 
 | Param | In | Type | Notes |
 |---|---|---|---|
-| seedMovieId / seedMovieIds | query | string | One id, or a comma list; `tmdb:<id>` accepted |
-| personKeys | query | string | Comma list of person keys |
+| seedMovieId / seedMovieIds | query | string | One id, or a comma list; `tmdb:<id>` and `imdb:tt<id>` accepted |
+| personKeys | query | string | Comma list of person keys. A person with no film in the library seeds from their 3 best-known TMDB films |
 | include | query | string | `owned` (default), `notOwned`, `all` |
 | genres, keyword, person, language | query | string | Filters |
 | yearFrom, yearTo, minRating, minVotes, minRuntime, maxRuntime | query | number | Filters |

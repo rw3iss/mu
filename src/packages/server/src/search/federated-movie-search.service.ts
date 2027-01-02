@@ -5,7 +5,7 @@ import { OmdbProvider } from '../metadata/providers/omdb.provider.js';
 import { TmdbProvider } from '../metadata/providers/tmdb.provider.js';
 import { MoviesService } from '../movies/movies.service.js';
 import { TraktSearchProvider } from '../providers/sources/trakt/trakt-search.provider.js';
-import { mergeMovieHit, movieDedupKey, scoreMovie } from './dedup.js';
+import { mergeMovieHit, movieDedupKeys, scoreMovie } from './dedup.js';
 import { type FederatedSearchSource, runFederatedSearch } from './federated-search.orchestrator.js';
 import { SearchCacheService } from './search-cache.service.js';
 import { SearchSourceRegistry } from './search-source.registry.js';
@@ -36,7 +36,7 @@ export class FederatedMovieSearchService {
 
 	search$(query: string, userId: string): Observable<SearchEvent<MovieSearchHit>> {
 		return runFederatedSearch(query, { userId }, this.registry.list('movie'), {
-			dedupKeys: (h) => [movieDedupKey(h)],
+			dedupKeys: movieDedupKeys,
 			merge: mergeMovieHit,
 			cache: this.cache,
 		});

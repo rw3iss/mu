@@ -25,6 +25,21 @@ export function movieDedupKey(hit: MovieSearchHit): string {
 	return `slug:${slug(hit.title)}|${hit.year ?? ''}`;
 }
 
+/**
+ * Every key a movie hit is known by. Hits sharing any key merge, so an
+ * IMDb-only hit (local IMDb dataset / OMDB) joins the TMDB hit for the same
+ * film through title + year and the merged hit carries both ids.
+ */
+export function movieDedupKeys(hit: MovieSearchHit): string[] {
+	const keys: string[] = [];
+	if (hit.imdbId) keys.push(`imdb:${hit.imdbId}`);
+	if (hit.tmdbId) keys.push(`tmdb:${hit.tmdbId}`);
+	if (hit.movieId) keys.push(`local:${hit.movieId}`);
+	if (hit.year) keys.push(`slug:${slug(hit.title)}|${hit.year}`);
+	if (keys.length === 0) keys.push(`slug:${slug(hit.title)}|`);
+	return keys;
+}
+
 export function personDedupKey(hit: PersonSearchHit): string {
 	if (hit.tmdbId) return `tmdb:${hit.tmdbId}`;
 	if (hit.traktId) return `trakt:${hit.traktId}`;

@@ -3,6 +3,7 @@ import {
 	mergeMovieHit,
 	mergePersonHit,
 	movieDedupKey,
+	movieDedupKeys,
 	normalizeQuery,
 	personDedupKey,
 	scoreMovie,
@@ -13,6 +14,41 @@ import type { MovieSearchHit, PersonSearchHit } from '../search-types.js';
 describe('normalizeQuery', () => {
 	it('lowercases, trims, collapses whitespace', () => {
 		expect(normalizeQuery('  The   Matrix  ')).toBe('the matrix');
+	});
+});
+
+describe('movieDedupKeys', () => {
+	const base: Omit<MovieSearchHit, 'title'> = { sources: [], isOwned: false, matchScore: 0 };
+	it('lists every id plus title + year', () => {
+		expect(
+			movieDedupKeys({
+				...base,
+				sources: ['tmdb'],
+				tmdbId: 30368,
+				title: 'Rashomon',
+				year: 1950,
+			}),
+		).toEqual(['tmdb:30368', 'slug:rashomon|1950']);
+	});
+	it('lets an IMDb-only hit share a key with the TMDB hit', () => {
+		const imdb = movieDedupKeys({
+			...base,
+			sources: ['imdb'],
+			imdbId: 'tt0042876',
+			title: 'Rashomon',
+			year: 1950,
+		});
+		const tmdb = movieDedupKeys({
+			...base,
+			sources: ['tmdb'],
+			tmdbId: 30368,
+			title: 'Rashomon',
+			year: 1950,
+		});
+		expect(imdb.some((k) => tmdb.includes(k))).toBe(true);
+	});
+	it('falls back to title alone without ids or year', () => {
+		expect(movieDedupKeys({ ...base, title: 'Untitled' })).toEqual(['slug:untitled|']);
 	});
 });
 

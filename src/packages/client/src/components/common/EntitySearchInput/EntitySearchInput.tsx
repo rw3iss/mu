@@ -41,7 +41,11 @@ function defaultOnView(hit: SearchHit) {
 	}
 	if (hit.tmdbId) {
 		route(`/movie/tmdb:${hit.tmdbId}`);
+		return;
 	}
+	// IMDb-only hits (local IMDb dataset / OMDB): the server maps the id to
+	// TMDB and opens the not-in-library page.
+	if (hit.imdbId) route(`/movie/imdb:${hit.imdbId}`);
 }
 
 function formatVotes(n: number): string {
@@ -206,6 +210,7 @@ export function EntitySearchInput({
 								</div>
 								<div
 									class={styles.sourceDots}
+									role="img"
 									aria-label={`Sources: ${hit.sources.join(', ')}`}
 								>
 									{hit.sources.map((s) => (

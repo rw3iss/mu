@@ -39,6 +39,15 @@ function movieKey(h: MovieSearchHit): string {
 	if (h.movieId) return `local:${h.movieId}`;
 	return `slug:${h.title.toLowerCase().replace(/\s+/g, '-')}|${h.year ?? ''}`;
 }
+/** Every key a movie hit is known by (the server merges hits sharing any). */
+function movieAliases(h: MovieSearchHit): string[] {
+	const keys: string[] = [];
+	if (h.imdbId) keys.push(`imdb:${h.imdbId}`);
+	if (h.tmdbId) keys.push(`tmdb:${h.tmdbId}`);
+	if (h.movieId) keys.push(`local:${h.movieId}`);
+	keys.push(movieKey(h));
+	return keys;
+}
 function personKey(h: PersonSearchHit): string {
 	if (h.tmdbId) return `tmdb:${h.tmdbId}`;
 	if (h.traktId) return `trakt:${h.traktId}`;
@@ -107,7 +116,11 @@ export function useSearchStream<T extends SearchStreamType>(
 					? personKey(h as PersonSearchHit)
 					: musicHitKey(h as MusicSearchHit);
 		const aliasesOf = (h: Hit<T>): string[] =>
-			type === 'music' ? musicAliases(h as MusicSearchHit) : [keyOf(h)];
+			type === 'music'
+				? musicAliases(h as MusicSearchHit)
+				: type === 'movie'
+					? movieAliases(h as MovieSearchHit)
+					: [keyOf(h)];
 
 		es.onmessage = (msg) => {
 			let ev: SearchEvent<Hit<T>>;
